@@ -155,8 +155,8 @@ const gateBits = [0, 1, 2].map(i => {
 });
 function sign(i, w, how = '', keep = false) {
   const b = gateBits[i], x = b.tex.image.getContext('2d'), c = how === 'good' ? '#13743e' : how === 'bad' ? '#d0211c' : VERB; x.fillStyle = how === 'good' ? '#e2f8e8' : how === 'bad' ? '#ffe5e2' : '#fffaf0'; x.fillRect(0, 0, 512, 320); x.strokeStyle = c; x.lineWidth = 26; x.strokeRect(13, 13, 486, 294);
-  let s = 170; x.textAlign = 'center'; x.textBaseline = 'middle'; do { x.font = `700 ${s}px Andika, Verdana, sans-serif`; s -= 8; } while (x.measureText(w).width > 440 && s > 40);
-  x.fillStyle = how ? c : '#b35200'; x.fillText(w, 256, 160); if (how === 'bad') { x.lineWidth = 18; x.beginPath(); x.moveTo(60, 270); x.lineTo(452, 50); x.stroke(); }
+  const two = w.split(' '), widest = () => Math.max(...two.map(p => x.measureText(p).width)); let s = two.length > 1 ? 122 : 170; x.textAlign = 'center'; x.textBaseline = 'middle'; do { x.font = `700 ${s}px Andika, Verdana, sans-serif`; s -= 8; } while (widest() > 440 && s > 40);
+  x.fillStyle = how ? c : '#b35200'; two.forEach((p, k) => x.fillText(p, 256, 160 + (k - (two.length - 1) / 2) * 126)); if (how === 'bad') { x.lineWidth = 18; x.beginPath(); x.moveTo(60, 270); x.lineTo(452, 50); x.stroke(); }
   b.tex.needsUpdate = true; if (!keep) { b.door.visible = true; b.door.material.color.set(how === 'bad' ? '#d0211c' : '#ffb648'); }
 }
 // ---------- Actors ----------
@@ -215,7 +215,7 @@ function drawMenu() {
   $('purse').innerHTML = I.coin + P.coins; $('sndBtn').innerHTML = I.snd; $('voiceBtn').innerHTML = I.voice;
   $('sndBtn').setAttribute('aria-pressed', DB.sound); $('voiceBtn').setAttribute('aria-pressed', DB.voice);
 }
-$('playBtn').innerHTML = I.play + 'Play story'; $('endBtn').innerHTML = I.run + 'Endless run'; $('charBtn').innerHTML = I.who + 'Characters'; $('shopBtn').innerHTML = I.shop + 'Shop'; $('boardBtn').innerHTML = I.cup + 'Leaderboard'; $('pauseBtn').innerHTML = I.pause; $('swordBtn').innerHTML = I.sword + '<small>Space</small>'; $('shieldBtn').innerHTML = I.guard + '<small>F</small>';
+$('playBtn').innerHTML = I.play + 'Play story'; $('endBtn').innerHTML = I.run + 'Endless run'; $('charBtn').innerHTML = I.who + 'Characters'; $('shopBtn').innerHTML = I.shop + 'Shop'; $('boardBtn').innerHTML = I.cup + 'Leaderboard'; $('pauseBtn').innerHTML = I.pause; $('swordBtn').innerHTML = I.sword + '<small><i>Space</i><b>Sword</b></small>'; $('shieldBtn').innerHTML = I.guard + '<small><i>F</i><b>Shield</b></small>';
 document.querySelectorAll('[data-close]').forEach(b => { b.innerHTML = I.x; b.onclick = () => { if (!DB.cur) addPlayer('Knight'); toMenu(); }; });
 document.addEventListener('click', e => { if (e.target.closest('button')) { Sound.start(); if (!e.target.closest('#answers')) Sound.fx('tap'); } });
 // Full screen, on phones and tablets that allow it
@@ -226,7 +226,7 @@ $('voiceBtn').onclick = () => { DB.voice = !DB.voice; Sound.set({ voice: DB.voic
 
 // Players
 let after = null;
-const STDNOTE = ['', 'Easy words, fast run, 8 seconds for each question.', 'Longer sentences, faster run, 6 and a half seconds for each question.', 'Tricky sentences, fastest run, 5 seconds for each question.'];
+const STDNOTE = ['', 'You learn: am, is, are, not, has, have, like, likes, don\'t and doesn\'t. You have 8 seconds for each question.', 'You learn: play and plays, there is and there are, can, is wearing, Do and Does. You have 6 and a half seconds for each question.', 'You learn: every day or now, was, were, had, past verbs and will. You have 5 seconds for each question.'];
 function addPlayer(name) { const id = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 99); DB.players[id] = newPlayer(name, P.std); DB.cur = id; P = DB.players[id]; save(); }
 function openPlayers(then) { after = then || null; show('players'); drawPlayers(); }
 function drawPlayers() {
@@ -245,7 +245,7 @@ $('endBtn').onclick = needPlayer(() => { newRun(false, Math.floor(Math.random() 
 $('charBtn').onclick = needPlayer(() => openShop(0)); $('shopBtn').onclick = needPlayer(() => openShop(1)); $('boardBtn').onclick = () => { bTab = P.std; drawBoard(); show('board'); };
 
 function drawMap() {
-  $('chapters').innerHTML = CHAPTERS.map((c, i) => `<li><button ${i > P.open ? 'disabled' : ''} style="background:${c.col};box-shadow:inset 0 -6px 0 #0003"><span class="n">${i + 1}</span><span><b>${THEMES[i].name}</b>${c.topic}</span><span>${i > P.open ? 'Locked' : I.play}</span></button></li>`).join('');
+  $('chapters').innerHTML = CHAPTERS.map((c, i) => `<li><button ${i > P.open ? 'disabled' : ''} style="background:${c.col};box-shadow:inset 0 -6px 0 #0003"><span class="n">${i + 1}</span><span><b>${THEMES[i].name}</b>${esc(planOf(i).topic)}</span><span>${i > P.open ? 'Locked' : I.play}</span></button></li>`).join('');
   [...$('chapters').querySelectorAll('button')].forEach((b, i) => b.onclick = () => startStory(i));
 }
 
@@ -281,40 +281,41 @@ function postScore() {
 
 // ---------- Story ----------
 // Colour marks as in questions.js: [who] ~verb~ {when} ^wrong^. Lines with a recorded voice are listed in audio.js.
-// 'lesson' is where Wizard Moss teaches (lessons.js). After it, the pupil uses the new idea on Grumble's sentence.
+// 'grumble' is Grumble's wrong sentence, 'lesson' is where Wizard Moss teaches, and 'fix' is where the pupil repairs the sentence.
+// All three are different in each Standard: see PLAN in questions.js. A line with { std, line } is only for those Standards.
 const CHAPTERS = [
-  { col: '#2f9e44', topic: 'am, is, are', lines: [
+  { col: '#2f9e44', lines: [
     ['Story', 'It is a happy day in Sunny Village. Then a big shadow covers the sun!'],
-    ['Grumble', 'Ha ha! [I] ^is^ Grumble the dragon! [I] ^is^ taking the princess!', 'roar'],
+    'grumble',
     ['Princess Aria', 'Help! And Grumble, your grammar is not right!'],
     'lesson',
-    { ask: '[I] _ Grumble the dragon.', opts: ['am', 'is'], tip: TIPS.am },
+    'fix',
     ['Grumble', 'Ow! Good grammar hurts me! Goodbye!', '', 'fly'],
     ['me', '[I] ~am~ a knight. [I] ~am~ brave. [I] ~will save~ you, Princess Aria!'],
     ['Wizard Moss', 'Hit monsters with your sword! Stop fire with your shield!']] },
-  { col: '#23626e', topic: 'was, were', lines: [
+  { col: '#23626e', lines: [
     ['Story', 'The road goes into the Whispering Forest. It is dark and quiet.'],
-    ['Grumble', 'Ha! [The trees] ^was^ scared of me!', 'roar'],
+    'grumble',
     'lesson',
-    { ask: '[The trees] _ scared of me.', opts: ['was', 'were'], right: 'were', tip: TIPS.were }] },
-  { col: '#3a74d8', topic: 'has, have', lines: [
+    'fix'] },
+  { col: '#3a74d8', lines: [
     ['Story', 'High on Frosty Mountain, the wind is cold and the snow is deep.'],
     ['me', 'Brrr! [I] ~have~ cold feet, but [I] ~have~ a brave heart!'],
-    ['Grumble', '[I] ^has^ no friends. [I] ^has^ only snow.', 'roar'],
+    'grumble',
     'lesson',
-    { ask: '[I] _ no friends.', opts: ['have', 'has'], tip: TIPS.have },
+    'fix',
     ['Princess Aria', '[Grumble] ~is~ lonely. [That] ~is~ his secret!']] },
-  { col: '#b0530f', topic: 'present and past verbs', lines: [
+  { col: '#b0530f', lines: [
     ['Story', 'The Golden Desert is hot, and the castle is near.'],
-    ['Grumble', '{Yesterday} [I] ^fly^ over this desert!', 'roar'],
+    'grumble',
     'lesson',
-    { ask: '{Yesterday} [I] _ over this desert.', opts: ['flew', 'fly'], tip: TIPS.irr },
-    ['Princess Aria', '{Every day} [he] ~flies~. {Yesterday} [he] ~flew~. Look, {now} [he] ~is flying~!']] },
-  { col: '#6a3fb5', topic: 'will and going to', lines: [
+    'fix',
+    { std: [3], line: ['Princess Aria', '{Every day} [he] ~flies~. {Yesterday} [he] ~flew~. Look, {now} [he] ~is flying~!'] }] },
+  { col: '#6a3fb5', lines: [
     ['Story', 'At last! Dragon Castle stands above rivers of fire.'],
-    ['Grumble', '{Tomorrow} [I] ^won^! [You] will never open my gates!', 'roar'],
+    'grumble',
     'lesson',
-    { ask: '{Tomorrow} [I] _.', opts: ['will win', 'won'], tip: TIPS.will },
+    'fix',
     ['Princess Aria', 'Do not give up! [You] ~will do~ it!']] }
 ];const ENDING = { lines: [
   ['Grumble', 'Stop, please! [I] ~was~ wrong. [I] ~have~ no friends, so [I] ~took~ the princess.'],
@@ -324,19 +325,23 @@ const CHAPTERS = [
   ['Grumble', 'Really? [I] ~am~ so happy! [I] ~will be~ a good dragon.'],
   ['Story', 'The princess was safe, Grumble had friends, and they had a big party. The end!']] };
 // ---------- Wizard Moss's lesson ----------
-const learnKey = ch => ch + '-' + P.std;
+const planOf = ch => PLAN[P.std][ch], lessonOf = ch => LESSONS[planOf(ch).lesson], learnKey = ch => planOf(ch).lesson + '-' + P.std;
+// The lines of a story for this Standard
+function linesFor(def, ch) {
+  const p = planOf(ch);
+  return def.lines.flatMap(l => l === 'lesson' ? lessonLines(ch) : l === 'grumble' ? [['Grumble', p.say, 'roar']] : l === 'fix' ? [{ ask: p.ask, opts: p.opts, tip: TIPS[p.tip] }] : l.std ? (l.std.includes(P.std) ? [l.line] : []) : [l]);
+}
 function lessonLines(ch) {
-  const l = LESSONS[ch], teach = l.teach.filter(x => !x.std || x.std.includes(P.std));
-  const topic = CHAPTERS[ch].topic.split(', ').map(x => `~${x}~`).join(' ');
-  return [{ ...teach[0], h: "Today's lesson", b: teach[0].b || [topic] }, ...teach.slice(1), { m: 'Your turn! Nothing can hurt you here. There is no clock, so take your time and think.', h: 'Safe practice', b: ['1. Look', '2. Think', '3. Choose'] }, ...l.tries[P.std].map((x, i) => ({ ...x, turn: i + 1 })), { m: 'Good. You did not guess. You looked, and you thought. Now use it!', b: ['&' + l.wise], done: learnKey(ch) }].map(x => ({ ...x, lesson: 1 }));
+  const l = lessonOf(ch), teach = l.teach.filter(x => !x.std || x.std.includes(P.std));
+  const topic = planOf(ch).topic.split(', ').map(x => `~${x}~`).join(' ');
+  return [{ ...teach[0], h: "Today's lesson", b: teach[0].b || [topic] }, ...teach.slice(1), { m: 'Your turn! Nothing can hurt you here. There is no clock, so take your time and think.', h: 'Safe practice', b: ['1. Look', '2. Think', '3. Choose'] }, ...(Array.isArray(l.tries) ? l.tries : l.tries[P.std]).map((x, i) => ({ ...x, turn: i + 1 })), { m: 'Good. You did not guess. You looked, and you thought. Now use it!', b: ['&' + l.wise], done: learnKey(ch) }].map(x => ({ ...x, lesson: 1 }));
 }
 function startLesson(ch) { R = fresh(true, ch); startScene({ lines: ['lesson'] }, ch, "Wizard Moss's lesson", () => beginRun(ch)); }
 const row = b => Array.isArray(b) ? `<li class="pair"><span>${paint(b[0])}</span><i>&#10140;</i><span>${paint(b[1])}</span><small>${b[2] ? paint(b[2]) : ''}</small></li>` : b[0] === '&' ? `<li class="wise">${esc(b.slice(1))}</li>` : `<li>${paint(b)}</li>`;
 function board(html, head = '') { $('lesson').hidden = !html; $('lesson').innerHTML = (head ? `<b>${head}</b>` : '') + `<ul>${html}</ul>`; }
 const tell = (text, rate, who) => { S.said = [[].concat(text).map(plain), rate, who]; $('again').style.visibility = Sound.silent(S.said[0], who) ? 'hidden' : ''; Sound.say(...S.said); };
-// If you write a new hint, Moss says the chapter's main question until the hint is recorded (see voice/RECORDING-SCRIPT.md).
-const ASK = ['First I ask: who is the sentence about?', 'When? Then who?', 'He, she and it love the letter s.', 'Follow the footprint: yesterday. Is it finished?', 'Will does all the work. Is the next verb plain?'];
-const recordedOr = (text, other) => Sound.clips[plain(text)] ? text : other;
+// A hint with no recording: Moss says the main question of the lesson instead, or nothing (see voice/RECORDING-SCRIPT.md).
+const recordedOr = (text, other) => Sound.clips[plain(text)] || !other ? text : other;
 function lessonLine(L) {
   S.who = 'Wizard Moss'; $('speaker').textContent = 'Wizard Moss'; cast('Wizard Moss'); if (camMode !== 'lesson') setCam('lesson');
   hero.position.set(-1.15, 0, .2); hero.rotation.y = .75; wizard.position.set(1.05, 0, 0); wizard.rotation.y = -.35;
@@ -345,13 +350,13 @@ function lessonLine(L) {
   // Try it: no clock, no hearts. A wrong choice gives a hint, and the pupil tries again.
   const spot = !!L.spot, head = `Safe practice ${L.turn} of 3`, words = spot ? L.spot.split(' ') : shuffle(L.o.split('|')), right = spot ? L.bad : L.o.split('|')[0], bare = w => w.replace(/[.?!,]/g, '');
   const start = spot ? 'Grumble wrote this. Which word is wrong? Tap it.' : L.turn === 1 ? L.hint : 'Now with less help. Think first, then choose.';
-  $('nextBtn').hidden = true; $('line').innerHTML = paint(start); tell([!spot && L.turn === 1 ? recordedOr(L.hint, ASK[R.ch]) : start, spot ? L.spot : L.t], 1, 'Wizard Moss');
+  $('nextBtn').hidden = true; $('line').innerHTML = paint(start); tell([!spot && L.turn === 1 ? recordedOr(L.hint, lessonOf(R.ch).ask) : start, spot ? L.spot : L.t], 1, 'Wizard Moss');
   board(spot ? '<li class="big">' + words.map(w => `<button class="word">${esc(w)}</button>`).join(' ') + '</li>' : `<li class="big">${paint(L.t, '<span class="gapp">_____</span>')}</li>`, head);
   if (!spot) $('picks').innerHTML = words.map(w => `<button class="btn verb">${esc(w)}</button>`).join('');
   const buttons = [...(spot ? $('lesson') : $('picks')).querySelectorAll('button')];
   buttons.forEach(b => b.onclick = () => {
     if (S.lines[S.i] !== L || !$('nextBtn').hidden) return; const w = bare(b.textContent);
-    if (w !== right) { b.disabled = true; if (!spot) b.classList.add('crossed'); else b.classList.add('seen'); Sound.fx('no'); $('line').innerHTML = (spot ? 'That word is fine. ' : 'Not yet. Look again. ') + paint(L.hint); return tell([spot ? 'That word is fine.' : 'Not yet. Look again.', recordedOr(L.hint, ASK[R.ch])], 1, 'Wizard Moss'); }
+    if (w !== right) { b.disabled = true; if (!spot) b.classList.add('crossed'); else b.classList.add('seen'); Sound.fx('no'); $('line').innerHTML = (spot ? 'That word is fine. ' : 'Not yet. Look again. ') + paint(L.hint); return tell([spot ? 'That word is fine.' : 'Not yet. Look again.', recordedOr(L.hint, lessonOf(R.ch).ask)], 1, 'Wizard Moss'); }
     Sound.fx('right'); burst(-1.1, 2.4, .6, ['#ffe14d', '#fff', '#7dff9a'], 22, 5); S.joy = 1.4; if (R) { R.coins += 2; P.coins += 2; save(); }
     const good = `<span class="fill">${esc(spot ? L.fix : right)}</span>`;
     board('<li class="big">' + (spot ? words.map(x => bare(x) === L.bad ? `<span class="bad-w cross">${esc(L.bad)}</span> ${good}${esc(x.slice(L.bad.length))}` : esc(x)).join(' ') : paint(L.t, good)) + '</li>', head);
@@ -368,8 +373,8 @@ function skip() {
 let S = null;
 function startStory(ch) { newRun(true, ch); }
 function startScene(def, ch, title, done) {
-  mode = 'scene'; Sound.moss(ch); flash(); setTheme(ch); clearAll(); gates.visible = false; scenery(0); R && (R.d = 0); for (let i = live.length - 1; i >= 0; i--) if (Math.abs(live[i].x) < 9 && live[i].w < 14) drop(i);
-  dress(); setCam('scene'); $('quiz').hidden = true; $('slowmo').style.opacity = 0; S = { lines: def.lines.flatMap(l => l === 'lesson' ? lessonLines(ch) : [l]), i: -1, done, who: '', end: def === ENDING }; $('place').textContent = title; Sound.music(S.end ? 5 : ch); Sound.calm(true); Sound.tempo(1);
+  mode = 'scene'; flash(); setTheme(ch); clearAll(); gates.visible = false; scenery(0); R && (R.d = 0); for (let i = live.length - 1; i >= 0; i--) if (Math.abs(live[i].x) < 9 && live[i].w < 14) drop(i);
+  dress(); setCam('scene'); $('quiz').hidden = true; $('slowmo').style.opacity = 0; S = { lines: linesFor(def, ch), i: -1, done, who: '', end: def === ENDING }; $('place').textContent = title; Sound.moss(S.lines.flatMap(x => [x.m, x.t, x.spot, x.hint, x.why, x.ask, x.lesson && lessonOf(ch).ask]).filter(Boolean).map(plain)); Sound.music(S.end ? 5 : ch); Sound.calm(true); Sound.tempo(1);
   Object.assign(DG, { hurt: 0, red: 0, bump: S.end || ch > 1 }); dragon.userData.g.position.set(0, 0, 0); dragon.rotation.set(0, 0, 0);
   princess.visible = dragon.visible = wizard.visible = false; show('scene'); nextLine();
 }
@@ -577,20 +582,21 @@ const act = { left: () => goLane(R.lane - 1), right: () => goLane(R.lane + 1), u
 
 function hit(e) {
   R.guard = !R.safe && R.armour > 0; if (!R.guard) HA.red = RED; R.trip = .7; R.inv = 1.5; e.gone = .01; Sound.fx('hit'); if (!calmMotion) shake = .6; burst(e.x, 1, 0, ['#fff', '#ffe14d', '#c9d3e6'], 16, 6); R.sp *= .6; R.secs = Math.max(0, R.secs - 6);
-  if (R.safe) hint(e.type === 'foe' || e.type === 'crate' ? 'No heart lost. Use your sword!' : e.type === 'ball' ? 'No heart lost. Use your shield!' : 'No heart lost. Try the next one!', 1.4); else if (R.armour > 0) { R.armour--; hint('Magic armour saved you!', 1.2); } else { R.hearts--; if (e.type === 'foe' || e.type === 'crate') hint('Use your sword!', 1.2); if (e.type === 'ball') hint('Use your shield!', 1.2); if (R.hearts <= 0) R.over = 1.6; } hud();
+  if (R.safe) hint(e.type === 'foe' || e.type === 'crate' ? 'No heart lost. ' + useSword : e.type === 'ball' ? 'No heart lost. ' + useShield : 'No heart lost. Try the next one!', 1.4); else if (R.armour > 0) { R.armour--; hint('Magic armour saved you!', 1.2); } else { R.hearts--; if (e.type === 'foe' || e.type === 'crate') hint(useSword, 1.4); if (e.type === 'ball') hint(useShield, 1.4); if (R.hearts <= 0) R.over = 1.6; } hud();
 }
 function smash(e) {
   const foe = e.type === 'foe'; if (foe) redden(e.m, true); e.gone = .01; R.slain++; addCoins(3); R.score += 20; Sound.fx(foe ? 'bonk' : 'crack'); stop = Math.max(stop, calmMotion ? 0 : .035); burst(e.x, 1, e.m.position.z, foe ? ['#23a890', '#a8f0d2', '#fff'] : ['#b87742', '#ffc928', '#7a4a26'], 18, 7);
   if (!R.said && foe) { R.said = 1; Sound.clip('Take that!', by(CHARS, P.eq.char).rate); }
 }
-const TUT = { move: ['Press the left or right arrow to move', 'Swipe left or right to move'], jump: ['Press the up arrow to jump', 'Swipe up to jump'], duck: ['Press the down arrow to slide', 'Swipe down to slide'], sword: ['Press Space to use your sword', 'Tap to use your sword'], shield: ['Press F to hold up your shield', 'Tap the shield button to stop the fire'] };
+const TOUCH = matchMedia('(pointer: coarse)').matches, useSword = 'Use your sword!' + (TOUCH ? ' Tap the right side.' : ''), useShield = 'Use your shield!' + (TOUCH ? ' Tap the left side.' : '');
+const TUT = { move: ['Press the left or right arrow to move', 'Swipe left or right to move'], jump: ['Press the up arrow to jump', 'Swipe up to jump'], duck: ['Press the down arrow to slide', 'Swipe down to slide'], sword: ['Press Space to use your sword', 'Tap the right side to use your sword'], shield: ['Press F to hold up your shield', 'Fire! Tap the left side to use your shield'] };
 
 function runStep(dt) {
   // Speed of time. A question slows the world so that the gate arrives exactly when the time is up.
   const goal = topSpeed(); let want = 1, left = R.gate.w - R.d; stop -= dt;
   if (R.back > 0) { const b = Math.min(R.back, dt * 34); R.back -= b; R.d -= b; left += b; }
   if (R.phase === 'ask' && R.safe) { want = R.dash ? 1.7 : Math.max(0, Math.min(.7, (left - 14) / 12)); R.step += dt * 7; } else if (R.phase === 'ask') { R.q -= dt * (R.dash ? 0 : 1); want = R.dash ? 1.7 : Math.max(0, left) / Math.max(.02, R.q) / R.sp; } else if (R.phase === 'told' && R.miss.length && R.wait > 1.8 && $('quiz').className === 'bad') want = .32;
-  let near = null; if (R.phase === 'run' && R.tut.length) { const t = R.tut[0], z = t.w - R.d; if (z < -1) R.tut.shift(); else if (z < 30) { near = t; hint(TUT[t.k][matchMedia('(pointer: coarse)').matches ? 1 : 0], .2); const done = { move: R.lane !== 1, jump: R.y > .1, duck: R.slide > 0, sword: HA.slash > 0, shield: HA.block > 0 }[t.k]; if (z < 14 && !done) want = .3; } }
+  let near = null; if (R.phase === 'run' && R.tut.length) { const t = R.tut[0], z = t.w - R.d; if (z < -1) R.tut.shift(); else if (z < 30) { near = t; hint(TUT[t.k][TOUCH ? 1 : 0], .2); const done = { move: R.lane !== 1, jump: R.y > .1, duck: R.slide > 0, sword: HA.slash > 0, shield: HA.block > 0 }[t.k]; if (z < 14 && !done) want = .3; } }
   if (R.over > 0) want = 0; TS = R.phase === 'ask' && !R.dash && R.q < QT[R.std] - .4 ? want : lerp(TS, want, dt * (want < TS ? 11 : 4)); const s = stop > 0 ? 0 : dt * TS;
   if (R.phase === 'run') R.secs += s; R.sp = lerp(R.sp, goal, dt * 1.5); const v = R.sp * s; R.v = dt > 0 ? v / dt : 0; R.d += v; R.score += v * .5; R.step += v; left -= v;
   for (const k in R.pow) if (R.phase !== 'ask') R.pow[k] -= s; R.inv -= dt; R.trip -= dt;
@@ -611,7 +617,7 @@ function runStep(dt) {
   if (Math.random() < s * (P.eq.trail === 'none' ? 9 : 42) && R.y < .2) bit(R.x + rnd(-.35, .35), rnd(.1, P.eq.trail === 'none' ? .2 : .7), .5, rnd(-.6, .6), rnd(.5, 2.2), 0, pick(by(TRAILS, P.eq.trail).cols), P.eq.trail === 'none' ? .16 : .27, .6, 3);
   if (R.sp > 21 && TS > .8 && !calmMotion && Math.random() < s * (R.sp - 18) * 2) bit(pick([-1, 1]) * rnd(4.5, 8), rnd(1, 6), -28, 0, 0, 20, '#ffffff', .1, 1, 0);
   // Things on the road
-  const reach = 3.2 + R.sp * .15;
+  const reach = 3.2 + R.sp * .15; let fire = false, foeNear = false;
   for (let i = live.length - 1; i >= 0; i--) {
     const e = live[i], z = R.d - e.w, dx = Math.abs(e.x - R.x); if (e.type === 'deco') continue;
     if (e.gone) { e.gone += dt; e.y += dt * 14; e.x += dt * (e.x >= R.x ? 11 : -11); e.w += dt * 14; e.m.rotation.x += dt * 11; e.m.rotation.z += dt * 7; if (e.gone > .8) drop(i); continue; }
@@ -624,7 +630,7 @@ function runStep(dt) {
       if (Math.abs(z) < 1 && dx < 1.3) { gain(e.k); drop(i); }
     } else if (e.type === 'ball') {
       // A fireball leaves Grumble's mouth and reaches the knight exactly at its place on the road.
-      const far = Math.max(34, R.sp * 1.7), k = -z / far; if (k > 1) { e.y = -50; continue; } if (!e.lit) { e.lit = 1; R.spit = .45; Sound.fx('fire'); }
+      const far = Math.max(34, R.sp * 1.7), k = -z / far; if (k > 1) { e.y = -50; continue; } if (dx < 1.4 && z < 0) fire = true; if (!e.lit) { e.lit = 1; R.spit = .45; Sound.fx('fire'); }
       e.fly = [lerp(e.x, dragon.position.x, k), 1.2 + (dragon.position.y + 1.4) * k * k, dragon.position.z * k]; e.y = e.fly[1]; e.m.rotation.z = T * 9; if (Math.random() < dt * 40) bit(...e.fly, rnd(-1, 1), rnd(0, 2), -4, pick(['#ff5a1f', '#ffb02e', '#ffe14d']), .3, .4, 0);
       if (z > -1.1 && dx < 1.4 && R.over <= 0) {
         if (HA.block > 0) { R.blocked++; R.score += 30; addCoins(3); Sound.fx('clang'); stop = calmMotion ? 0 : .05; burst(R.x, 1.3, -1.2, ['#6fd6ff', '#fff', '#ffb02e'], 22, 7); starShot(R.x, 1.4, -1.4, () => { wound(.5); hurtDragon(false, ['#ff5a1f', '#ffb02e', '#ffe14d']); }, ['#ff5a1f', '#ffb02e']); drop(i); }
@@ -632,10 +638,13 @@ function runStep(dt) {
       } else if (z > 2) drop(i);
     } else {
       const foe = e.type === 'foe'; if (foe && !e.gone) { e.y = Math.abs(Math.sin(T * 7 + e.x)) * .22; e.m.rotation.z = Math.sin(T * 7 + e.x) * .08; }
+      if ((foe || e.type === 'crate') && dx < 1.4 && z > -reach * 2.2 && z < 0) foeNear = true;
       if ((foe || e.type === 'crate') && HA.slash > .02 && z > -reach && z < 1 && dx < 1.7) { smash(e); continue; }
       if (R.inv <= 0 && R.over <= 0 && Math.abs(z) < .75 && dx < 1.45 && (e.type === 'low' ? R.y < .72 : e.type === 'high' ? !sl : e.type === 'crate' ? R.y < 1.5 : R.y < 2.6)) hit(e);
     }
   }
+  // The button that you need lights up.
+  $('shieldBtn').classList.toggle('now', fire && HA.block <= 0); $('swordBtn').classList.toggle('now', foeNear && !fire);
   // Questions
   gates.position.z = -left; gates.position.y = Math.max(0, -left) * 4;
   if (R.phase === 'run' && left <= ASKD) { if (R.n + 1 < PER || !R.story) R.next = segment(); ask(); }
@@ -672,7 +681,7 @@ function results(title, text, stars, right, asked, coins, miss, next, fn) {
 function chapterDone() {
   const ch = R.ch, r = R.chRight; P.open = Math.max(P.open, Math.min(4, ch + 1)); Sound.fx('win'); const st = r >= PER ? 3 : r >= 3 ? 2 : 1; hero.visible = true;
   if (ch === 4) { P.coins += 50; R.coins += 50; save(); return startScene(ENDING, 4, 'The end of the road', () => { mode = 'result'; postScore(); R.party = 1; hero.position.set(0, 0, 0); hero.rotation.y = 0; results('You saved the princess!', 'Thank you, brave knight! A bonus of 50 coins is yours.', st, R.right, R.asked, R.coins, R.miss, 'Leaderboard', () => { toMenu(); bTab = P.std; drawBoard(); show('board'); }); }); }
-  results(`${THEMES[ch].name}: done!`, 'Wizard Moss says: ' + LESSONS[ch].wise, st, r, PER, R.chCoins, R.chMiss, 'Next chapter', () => { R.hearts = Math.min(MAXH, R.hearts + 2); startScene(CHAPTERS[ch + 1], ch + 1, `Chapter ${ch + 2}: ${THEMES[ch + 1].name}`, () => beginRun(ch + 1)); });
+  results(`${THEMES[ch].name}: done!`, 'Wizard Moss says: ' + lessonOf(ch).wise, st, r, PER, R.chCoins, R.chMiss, 'Next chapter', () => { R.hearts = Math.min(MAXH, R.hearts + 2); startScene(CHAPTERS[ch + 1], ch + 1, `Chapter ${ch + 2}: ${THEMES[ch + 1].name}`, () => beginRun(ch + 1)); });
 }
 function gameOver() {
   Sound.fx('over'); postScore(); const best = DB.scores.filter(s => s.id === DB.cur && s.std === R.std)[0], top = best && Math.round(R.score) >= best.score && R.score > 0;
@@ -691,7 +700,7 @@ addEventListener('keydown', e => {
   else if (mode === 'pause' && e.key === 'Escape') $('goOn').click();
   else if (mode === 'scene' && (e.key === 'Enter' || e.key === ' ') && !e.target.closest('button') && !$('nextBtn').hidden) { e.preventDefault(); if (!e.repeat) nextLine(); }
 });
-// Swipe to move, tap to use the sword. One finger can make several moves without lifting, if each one has a new direction.
+// Swipe to move. Tap the right side for the sword and the left side for the shield, the same sides as the two buttons. A mouse click is always the sword. One finger can make several moves without lifting, if each one has a new direction.
 let sw = null;
 // One hand can hold the shield button while the other hand swipes. A swipe that starts on an answer does not also choose that answer.
 let swiped = false;
@@ -701,7 +710,7 @@ addEventListener('pointermove', e => {
   if (!sw || e.pointerId !== sw.id || mode !== 'run') return; const x = e.clientX - sw.x, y = e.clientY - sw.y; if (Math.max(Math.abs(x), Math.abs(y)) < 26) return;
   const d = Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'); sw.x = e.clientX; sw.y = e.clientY; if (d !== sw.dir) { sw.dir = d; act[d](); }
 });
-addEventListener('pointerup', e => { if (!sw || e.pointerId !== sw.id) return; swiped = !!sw.dir; if (!sw.dir && !sw.btn && mode === 'run' && !(R.safe && R.phase === 'ask')) sword(); sw = null; }); addEventListener('pointercancel', e => { if (sw && e.pointerId === sw.id) sw = null; });
+addEventListener('pointerup', e => { if (!sw || e.pointerId !== sw.id) return; swiped = !!sw.dir; if (!sw.dir && !sw.btn && mode === 'run' && !(R.safe && R.phase === 'ask')) (e.pointerType !== 'mouse' && e.clientX < innerWidth / 2 ? shield : sword)(); sw = null; }); addEventListener('pointercancel', e => { if (sw && e.pointerId === sw.id) sw = null; });
 $('shieldBtn').addEventListener('pointerdown', shield); $('swordBtn').addEventListener('pointerdown', sword);
 // ---------- Main loop ----------
 function update(dt) {

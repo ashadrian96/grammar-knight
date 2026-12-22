@@ -12,7 +12,7 @@ const Sound = (() => {
         noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
         const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
         voiceBus = ac.createGain(); voiceBus.gain.value = 2.1; const press = ac.createDynamicsCompressor(); voiceBus.connect(press); press.connect(master);
-        moss(chapter);
+        moss();
         next = ac.currentTime + .1;
         setInterval(schedule, 50);
       }
@@ -21,16 +21,16 @@ const Sound = (() => {
   }
   // Recordings are unpacked only when a chapter needs them, and the last chapter's are let go, so phones use less memory.
   const ALWAYS = ['grumbleB', 'leoB', 'ariaB', 'aria2', 'storyB', 'moss3', 'short', 'tips'];
-  const FILES = [['teach0', 'hints1', 'why0', 'sent0', 'sent1'], ['teach1', 'hints1', 'hints2', 'why0', 'why1', 'sent0', 'sent1'], ['teach2', 'hints2', 'why1', 'sent0', 'sent1'], ['teach3', 'hints2', 'hints3', 'why1', 'why2', 'sent1'], ['teach4', 'hints3', 'why2', 'sent1']];
-  const asked = {}; let chapter = -1, opener = null;
+  const asked = {}; let more = [], opener = null;
   function load(k) {
     if (asked[k] || !ac || !VOICES[k]) return; asked[k] = 1; const s = atob(VOICES[k]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
     // Speech does not need more than 24,000 samples a second. That is half the memory.
     if (!opener) try { opener = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 24000); } catch (e) { opener = ac; }
     opener.decodeAudioData(u.buffer, b => { bufs[k] = b; if (pending) { const p = pending; pending = null; p(); } }, () => {});
   }
-  function moss(ch) {
-    chapter = ch; const want = ALWAYS.concat(FILES[ch] || []); for (const k in bufs) if (!want.includes(k)) { delete bufs[k]; asked[k] = 0; }
+  // texts: every line that this chapter can say. Only the recordings of those lines are kept.
+  function moss(texts) {
+    if (texts) more = [...new Set(texts.filter(t => CLIPS[t]).map(t => CLIPS[t][0]))]; const want = [...new Set(ALWAYS.concat(more))]; for (const k in bufs) if (!want.includes(k)) { delete bufs[k]; asked[k] = 0; }
     want.forEach(load);
   }
   function note(f, t, len, type = 'square', vol = .2, to = 0, bus = master) {
@@ -388,11 +388,11 @@ const Sound = (() => {
     musicBus.gain.setTargetAtTime(.2, ac.currentTime, .1); s.onended = () => { if (playing !== s) return; if (list.length > 1) chain(list.slice(1), rate); else stopClip(); };
   }
   // text is one line or a list of lines. Recorded lines are played. Other lines are read by the device,
-  // but never for Moss: he has one voice, so a line of his with no recording is only shown.
-  const heard = text => [].concat(text).filter(t => CLIPS[t]), silent = (text, who) => who === 'Wizard Moss' && !heard(text).length;
+  // but never for a character: each one has one voice, so a line of theirs with no recording is only shown.
+  const heard = text => [].concat(text).filter(t => CLIPS[t]), silent = (text, who) => !!who && !heard(text).length;
   function say(text, rate = 1, who = '') {
     if (!voice || !on) return; hush(); const list = heard(text);
-    if (list.length) return chain(list, rate); if (who === 'Wizard Moss') return;
+    if (list.length) return chain(list, rate); if (who) return;
     try { speak([].concat(text).join(' ').replace('_', ', blank, '), who); } catch (e) {}
   }
   return {

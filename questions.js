@@ -28,110 +28,156 @@ const TIPS = {
   doesnt: 'After ~does not~ or ~did~, use the plain verb.',
   will: 'It is in the {future}. Use ~will~.',
   willv: 'After ~will~, use the plain verb: ~will help~.',
-  going: 'For a {future} plan, say ~going to~ and a plain verb: ~going to swim~.'
+  going: 'For a {future} plan, say ~going to~ and a plain verb: ~going to swim~.',
+  not: 'To say no, put ~not~ after the verb: [I] ~am not~, [he] ~is not~, [they] ~are not~.',
+  dont: "To say no with [I], [you], [we] and [they], use ~don't~.",
+  doesntuse: "To say no with [he], [she] and [it], use ~doesn't~.",
+  helper: 'After ~do~ or ~does~, use the plain verb.',
+  thereis: 'Look at the word after the gap. For one thing, use ~is~.',
+  thereare: 'Look at the word after the gap. For more than one, use ~are~.',
+  can: '~Can~ is the same for everyone. After ~can~, use the plain verb: [she] ~can swim~.',
+  cannot: "To say no, use ~can't~ and a plain verb: [fish] ~can't walk~.",
+  doq: 'To ask with [I], [you], [we] and [they], use ~Do~.',
+  doesq: 'To ask with [he], [she] and [it], use ~Does~.'
 };
 
 const QUESTIONS = [
-  { // Chapter 1: am, is, are
-    1: ['[I] _ happy {today}.|am|is|are|am',
+  { // Chapter 1
+    1: [ // am, is, are
+        '[I] _ happy {today}.|am|is|are|am',
         '[She] _ my sister.|is|am|are|is',
         '[They] _ my friends.|are|is|am|are',
         '[He] _ a teacher.|is|are|am|is',
         '[We] _ at school.|are|is|am|are',
         '[It] _ a small cat.|is|are|am|is'],
-    2: ['[You] _ very kind.|are|is|am|are',
-        '[My father] _ a doctor.|is|are|am|is',
-        '[The books] _ on the table.|are|is|am|are',
-        '[I] _ not hungry.|am|is|are|am',
-        '[Siti and Mei Ling] _ in the garden.|are|is|am|are',
-        '[The elephant] _ big.|is|are|am|is'],
-    3: ['_ [you] ready for the race?|Are|Is|Am|are',
-        '[My brother and I] _ in the same team.|are|am|is|are',
-        'There _ [five apples] in the basket.|are|is|am|are',
-        'There _ [a spider] on the wall.|is|are|am|is',
-        '[The children] _ not in the classroom.|are|is|am|are',
-        '_ [your mother] at home?|Is|Are|Am|is']
+    2: [ // play, plays, on Sundays
+        '[I] _ football {on Sundays}.|play|plays|playing|plain',
+        '[He] _ his bike {on Mondays}.|rides|ride|riding|s',
+        '[We] _ {on Fridays}.|swim|swims|swimming|plain',
+        '[Siti] _ the piano {on Tuesdays}.|plays|play|playing|s',
+        '[My brothers] _ TV {on Saturdays}.|watch|watches|watching|plain',
+        '[My sister] _ pictures {on Sundays}.|draws|draw|drawing|s'],
+    3: [ // every day or now?
+        '[Ali] {always} _ his teeth.|brushes|brush|brushing|s',
+        '[Mei Ling] _ a kite {now}.|is flying|flies|fly|ing',
+        '[We] {never} _ litter.|drop|drops|dropping|plain',
+        '{Listen!} [The birds] _.|are singing|is singing|sings|ing',
+        '[My father] {often} _ rice.|cooks|cook|cooking|s',
+        '[They] _ dinner {now}.|are eating|eat|eats|ing']
   },
-  { // Chapter 2: was, were
-    1: ['[I] _ sick {yesterday}.|was|were|am|was',
-        '[They] _ at the zoo {yesterday}.|were|was|are|were',
-        '[She] _ sad {last night}.|was|were|is|was',
-        '[We] _ at home {yesterday}.|were|was|are|were',
-        '[He] _ late {yesterday}.|was|were|is|was',
-        '[You] _ at the park {yesterday}.|were|was|are|were'],
-    2: ['[The boys] _ noisy {last night}.|were|was|are|were',
-        '[My shoes] _ dirty {yesterday}.|were|was|are|were',
-        '[The cake] _ yummy {last night}.|was|were|is|was',
-        '[Ravi] _ at the library {last Monday}.|was|were|is|was',
-        '[My parents] _ in Ipoh {last week}.|were|was|are|were',
-        '[It] _ very hot {yesterday}.|was|were|is|was'],
-    3: ['_ [you] at school {yesterday}?|Were|Was|Are|were',
+  { // Chapter 2
+    1: [ // is not, are not, and questions
+        '[I] _ a dragon.|am not|is not|are not|not',
+        '[She] _ sad. She is happy.|is not|are not|am not|not',
+        '[They] _ at home.|are not|is not|am not|not',
+        '_ [he] your friend?|Is|Are|Am|is',
+        '_ [you] happy?|Are|Is|Am|are',
+        '[The cat] _ big. It is small.|is not|are not|am not|not'],
+    2: [ // there is, there are
+        'There _ [a sofa] in the hall.|is|are|am|thereis',
+        'There _ [two beds] in the bedroom.|are|is|am|thereare',
+        'There _ [a lamp] on the table.|is|are|am|thereis',
+        'There _ [four chairs] in the kitchen.|are|is|am|thereare',
+        '_ there [a spider] in the house?|Is|Are|Am|thereis',
+        '_ there [any books] on the table?|Are|Is|Am|thereare'],
+    3: [ // was, were
+        '_ [you] at school {yesterday}?|Were|Was|Are|were',
         'There _ [many people] at the fair {last night}.|were|was|are|were',
         'There _ [a rainbow] in the sky {yesterday}.|was|were|is|was',
         '[Ali and I] _ not tired {yesterday}.|were|was|am|were',
         '_ [the door] open {last night}?|Was|Were|Is|was',
         '[The puppies] _ very small {last year}.|were|was|are|were']
   },
-  { // Chapter 3: has, have
-    1: ['[I] _ a red ball.|have|has|having|have',
+  { // Chapter 3
+    1: [ // has, have
+        '[I] _ a red ball.|have|has|having|have',
         '[She] _ a new bag.|has|have|having|has',
         '[We] _ two cats.|have|has|having|have',
         '[He] _ a bicycle.|has|have|having|has',
         '[They] _ a big house.|have|has|having|have',
         '[It] _ a long tail.|has|have|having|has'],
-    2: ['[My sister] _ long hair.|has|have|having|has',
-        '[You] _ a nice smile.|have|has|having|have',
-        '[A rabbit] _ two long ears.|has|have|having|has',
-        '[The girls] _ blue skirts.|have|has|having|have',
-        '[Mei Ling] _ three pencils.|has|have|having|has',
-        '[Birds] _ wings.|have|has|having|have'],
-    3: ['[Ravi] ~does not~ _ a pet.|have|has|had|havedo',
+    2: [ // can, can't
+        '[I] ~can~ _ very high.|jump|jumps|jumping|can',
+        '[The robot] ~can~ _ its arms.|lift|lifts|lifting|can',
+        "[Fish] _ ~walk~. They swim.|can't|are|is|cannot",
+        '[A bird] _ ~fly~.|can|is|are|can',
+        '[She] ~can~ _ the piano.|play|plays|playing|can',
+        '_ [you] ~swim~? Yes, I can.|Can|Are|Is|can'],
+    3: [ // has, have, had
+        '[Ravi] ~does not~ _ a pet.|have|has|had|havedo',
         '~Do~ [you] _ a ruler?|have|has|had|havedo',
         '[I] _ a toothache {yesterday}.|had|have|has|had',
         '[My uncle and aunt] _ a farm.|have|has|having|have',
         '[Every child] _ a book.|has|have|having|every',
         '[We] _ a party {last Friday}.|had|have|has|had']
   },
-  { // Chapter 4: present and past
-    1: ['[I] _ to school {every day}.|walk|walks|walking|plain',
-        '[She] _ milk {every morning}.|drinks|drink|drinking|s',
-        '[They] _ football {every day}.|play|plays|playing|plain',
-        '[He] _ his teeth {every night}.|brushes|brush|brushing|s',
-        '{Yesterday} [I] _ football.|played|play|plays|ed',
-        '{Look!} [The baby] ~is~ _.|sleeping|sleep|sleeps|ing'],
-    2: ['[The sun] _ in the east.|rises|rise|rising|s',
-        '[We] _ a movie {last night}.|watched|watch|watches|ed',
-        '[Siti] _ her grandmother {last week}.|visited|visit|visits|ed',
-        '{Look!} [The birds] ~are~ _.|flying|fly|flies|ing',
-        '[My mother] _ rice {every day}.|cooks|cook|cooking|s',
-        '[He] _ his room {yesterday}.|cleaned|clean|cleans|ed'],
-    3: ['[We] _ to the beach {last Sunday}.|went|go|goes|irr',
+  { // Chapter 4
+    1: [ // like, likes
+        '[I] _ cats.|like|likes|liking|plain',
+        '[She] _ milk.|likes|like|liking|s',
+        '[They] _ football.|play|plays|playing|plain',
+        '[He] _ an apple {every day}.|eats|eat|eating|s',
+        '[We] _ to school {every day}.|walk|walks|walking|plain',
+        '[My cat] _ fish.|eats|eat|eating|s'],
+    2: [ // is wearing, are building
+        '[She] _ a red dress {now}.|is wearing|are wearing|wear|ing',
+        '[They] _ hats {now}.|are wearing|is wearing|wears|ing',
+        '{Look!} [He] ~is~ _ on his coat.|putting|put|puts|ing',
+        '[I] ~am~ _ blue shoes {today}.|wearing|wear|wears|ing',
+        '_ [he] ~wearing~ a jacket?|Is|Are|Does|is',
+        '{Look!} [The boys] ~are~ _ a sandcastle.|building|build|builds|ing'],
+    3: [ // past verbs
+        '[We] _ to the beach {last Sunday}.|went|go|goes|irr',
         '[I] _ a big fish {yesterday}.|saw|see|seen|irr',
         '[She] _ all the cookies {last night}.|ate|eat|eaten|irr',
         '{Listen!} [Ali] ~is~ _ a song.|singing|sings|sang|ing',
         '[My cat] ~does not~ _ fish.|eat|eats|ate|doesnt',
         '~Did~ [you] _ your homework {yesterday}?|do|did|does|doesnt']
   },
-  { // Chapter 5: future
-    1: ['[I] ~will~ _ {tomorrow}.|sing|sings|sang|willv',
-        '[She] _ ~come~ {tomorrow}.|will|is|was|will',
-        '[We] ~will~ _ a cake {tomorrow}.|bake|baked|bakes|willv',
-        '[They] _ ~play~ {tomorrow}.|will|are|were|will',
-        '[He] ~will~ _ you {later}.|help|helps|helped|willv',
-        '{Tomorrow} [I] _ ~go~ to the zoo.|will|am|was|will'],
-    2: ['[It] _ ~rain~ {tomorrow}.|will|is|was|will',
-        '[We] _ our teacher {tomorrow}.|will meet|met|meets|will',
-        '[I] ~am~ _ ~to swim~ {tomorrow}.|going|go|went|going',
-        '[Ravi] _ ten years old {next year}.|will be|was|were|will',
-        '[They] _ to Penang {next week}.|will go|went|goes|will',
-        '[She] ~is going to~ _ a picture {later}.|draw|draws|drew|going'],
-    3: ['[They] ~are going to~ _ a new game {tomorrow}.|play|played|plays|going',
+  { // Chapter 5
+    1: [ // don't, doesn't
+        "[I] _ like frogs.|don't|doesn't|isn't|dont",
+        "[She] _ like spiders.|doesn't|don't|isn't|doesntuse",
+        "[They] _ eat fish.|don't|doesn't|isn't|dont",
+        "[He] _ drink tea.|doesn't|don't|isn't|doesntuse",
+        "[We] ~don't~ _ mice.|like|likes|liking|helper",
+        "[It] ~doesn't~ _ rice.|eat|eats|eating|helper"],
+    2: [ // Do you ...? Does she ...?
+        '_ [you] ~like~ this hat?|Do|Does|Are|doq',
+        '_ [she] ~like~ these shoes?|Does|Do|Is|doesq',
+        '_ [they] ~play~ football {on Sundays}?|Do|Does|Are|doq',
+        '_ [Ravi] ~swim~ {on Fridays}?|Does|Do|Is|doesq',
+        '~Does~ [he] _ the robot?|like|likes|liking|helper',
+        '~Do~ [you] _ to the beach {on Sundays}?|go|goes|going|helper'],
+    3: [ // will, going to
+        '[They] ~are going to~ _ a new game {tomorrow}.|play|played|plays|going',
         '[I] _ not ~be~ late {tomorrow}.|will|am|was|will',
         '_ [you] ~come~ to my party {next week}?|Will|Are|Did|will',
         '{Yesterday} it rained. {Tomorrow} [it] _ sunny.|will be|was|were|will',
         '[My friends] _ here {now}.|are|were|is|are',
         'Last year I was eight. {Next year} [I] _ ten.|will be|was|am|will']
   }
+];
+
+// What each Standard learns in each chapter. It follows the Malaysian syllabus: DSKP Year 1 (2027), DSKP KSSR Year 2 and Year 3.
+// The past tense starts in Year 3. "will" and "going to" are extra: they are not in the Year 3 grammar list.
+// lesson: a name in lessons.js. say: Grumble's wrong sentence. ask, opts: the pupil fixes it (the first option is right).
+const PLAN = [0,
+  [ { topic: 'am, is, are', lesson: 'amis', say: 'Ha ha! [I] ^is^ Grumble the dragon! [I] ^is^ taking the princess!', ask: '[I] _ Grumble the dragon.', opts: ['am', 'is'], tip: 'am' },
+    { topic: 'is not, are not', lesson: 'not', say: 'Ha! [I] ^are not^ scared of you!', ask: '[I] _ scared of you.', opts: ['am not', 'are not'], tip: 'not' },
+    { topic: 'has, have', lesson: 'have', say: '[I] ^has^ no friends. [I] ^has^ only snow.', ask: '[I] _ no friends.', opts: ['have', 'has'], tip: 'have' },
+    { topic: 'like, likes', lesson: 'like', say: '[I] ^likes^ hot sand! Ha ha!', ask: '[I] _ hot sand.', opts: ['like', 'likes'], tip: 'plain' },
+    { topic: "don't, doesn't", lesson: 'dont', say: "[You] ^doesn't^ like fire! Ha ha!", ask: '[You] _ like fire.', opts: ["don't", "doesn't"], tip: 'dont' } ],
+  [ { topic: 'play, plays', lesson: 'days', say: 'Ha ha! [I] ^takes^ a princess {on Mondays}!', ask: '[I] _ a princess {on Mondays}.', opts: ['take', 'takes'], tip: 'plain' },
+    { topic: 'there is, there are', lesson: 'there', say: 'Ha! There ^is^ [ten monsters] in my forest!', ask: 'There _ [ten monsters] in my forest.', opts: ['are', 'is'], tip: 'thereare' },
+    { topic: "can, can't", lesson: 'can', say: "[I] ~can~ ^flies^. [You] ~can't~! Ha ha!", ask: '[I] ~can~ _.', opts: ['fly', 'flies'], tip: 'can' },
+    { topic: 'is wearing', lesson: 'now', say: '{Look!} [I] ~am~ ^fly^ over the desert!', ask: '{Look!} [I] ~am~ _ over the desert.', opts: ['flying', 'fly'], tip: 'ing' },
+    { topic: 'Do you? Does she?', lesson: 'doq', say: '^Does^ [you] ~want~ the princess? Ha ha!', ask: '_ [you] ~want~ the princess?', opts: ['Do', 'Does'], tip: 'doq' } ],
+  [ { topic: 'every day or now?', lesson: 'habit', say: 'Ha ha! {Look!} [I] ~am~ ^take^ the princess!', ask: '{Look!} [I] ~am~ _ the princess.', opts: ['taking', 'take'], tip: 'ing' },
+    { topic: 'was, were', lesson: 'waswere', say: 'Ha! [The trees] ^was^ scared of me!', ask: '[The trees] _ scared of me.', opts: ['were', 'was'], tip: 'were' },
+    { topic: 'has, have, had', lesson: 'have', say: '[I] ^has^ no friends. [I] ^has^ only snow.', ask: '[I] _ no friends.', opts: ['have', 'has'], tip: 'have' },
+    { topic: 'past verbs', lesson: 'past', say: '{Yesterday} [I] ^fly^ over this desert!', ask: '{Yesterday} [I] _ over this desert.', opts: ['flew', 'fly'], tip: 'irr' },
+    { topic: 'will, going to', lesson: 'future', say: '{Tomorrow} [I] ^won^! [You] will never open my gates!', ask: '{Tomorrow} [I] _.', opts: ['will win', 'won'], tip: 'will' } ]
 ];
 
 // "plain" removes the marks; "paint" turns them into coloured words.

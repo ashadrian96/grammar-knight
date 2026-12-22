@@ -3,11 +3,11 @@
 Model: **eleven_v4** (it acts out the words in square brackets). Never use the "flash" model for characters: it has no emotion.
 Cost: about 1 credit for each letter, tags included. This whole script is about 2,200 credits. The free plan gives 10,000 each month.
 
-Everything in the story and the lessons is recorded (22 December 2026). Moss has one voice in all five chapters.
+The first version of the story and lessons is recorded (22 December 2026). The syllabus update added new lines: see the end of this file. Moss has one voice in all five chapters.
 In the game he is played a little slower and with more bass (WIZARD in audio.js), so he sounds older and deeper.
 Only the questions during the run are read by the device's own voice.
 
-If you change or add a line: record it, put the sound in voice.js and its times in CLIPS (audio.js). If it is in a new file, add the file to FILES. A Moss line with no recording is shown but not spoken.
+If you change or add a line: record it, put the sound in voice.js and its times in CLIPS (audio.js). The game finds the file by itself. A character's line with no recording is shown but not spoken.
 In practice sentences, say "blank" for the gap.
 Write "am" with a small a. A capital "Am" is read as the letters A, M.
 ## Sir Leo: Jett (6IwYbsNENZgAB1dtBZDp), brave and warm
@@ -50,3 +50,121 @@ Record every "m" line in `lessons.js`. Start with these:
 - [hopeful] The Golden Desert is hot, and the castle is near.
 - [dramatically] At last! Dragon Castle stands above rivers of FIRE.
 - [warmly] The princess was safe, Grumble had friends, [excited] and they had a big party! [softly] The end.
+
+## Lines to record next
+
+These lines came with the syllabus update. Until they are recorded, the game shows them as text. "_" is a short pause. Together they are about 4576 letters.
+
+### Lessons
+
+- **Wizard Moss**: To say no, put not after the verb. The key stays the same!
+- **Wizard Moss**: Watch me think. Who? The owl. One owl is it. I want to say no. So I choose is not.
+- **Wizard Moss**: He _ tall. He is small.
+- **Wizard Moss**: Who? He. Is that one, or many?
+- **Wizard Moss**: He is one person, so we say is not.
+- **Wizard Moss**: _ they your friends?
+- **Wizard Moss**: They are many, so the key is Are.
+- **Wizard Moss**: We is not sad.
+- **Wizard Moss**: Look closely. I like tea. Aria likes cats. One little letter is different. Can you find it?
+- **Wizard Moss**: Watch me think. Who? The camel. One camel is it. And it loves the letter s. So I choose drinks.
+- **Wizard Moss**: You _ the drum.
+- **Wizard Moss**: Only he, she and it need an s. So you play.
+- **Wizard Moss**: You have come far, my friend. Now learn to say no. We have two helpers: don't and doesn't.
+- **Wizard Moss**: Don't is short for do not. Doesn't is short for does not.
+- **Wizard Moss**: Watch me think. Who? The bat. One bat is it. So I choose doesn't. Then a plain verb: like.
+- **Wizard Moss**: We _ like smoke.
+- **Wizard Moss**: Who? We. Does we love the letter s?
+- **Wizard Moss**: We means more than one, so we say don't.
+- **Wizard Moss**: She don't eat fish.
+- **Wizard Moss**: Which letter does she love?
+- **Wizard Moss**: She loves the letter s, so we say doesn't.
+- **Wizard Moss**: Purple words tell you when. On Sundays means every Sunday, again and again.
+- **Wizard Moss**: Watch me think. Who? Ravi. Ravi is he. And he loves the letter s. So I choose runs.
+- **Wizard Moss**: Ravi and Ali _ chess on Mondays.
+- **Wizard Moss**: Ravi and Ali are they, so there is no s: play.
+- **Wizard Moss**: My brother _ TV on Fridays.
+- **Wizard Moss**: He loves the letter s, so we say watches.
+- **Wizard Moss**: It is dark here. What is in this forest? There is and there are help you tell your friends.
+- **Wizard Moss**: One thing? Say there is. Two, three or many? Say there are.
+- **Wizard Moss**: Watch me think. I look past the gap. Five bats! That is many. So I choose are.
+- **Wizard Moss**: There _ a chair in the room.
+- **Wizard Moss**: Look past the gap. How many chairs?
+- **Wizard Moss**: A chair is one thing, so we say is.
+- **Wizard Moss**: There is two beds here.
+- **Wizard Moss**: How many beds? Look for the "s".
+- **Wizard Moss**: Two beds are many, so we say are.
+- **Wizard Moss**: This mountain asks every knight a question. What can you do? We use can for the things we are able to do.
+- **Wizard Moss**: Can is strong. It is the same for everyone. Even he, she and it! And the next verb stays plain.
+- **Wizard Moss**: To say no, use can't. It is short for cannot.
+- **Wizard Moss**: Watch me think. I see can. It does all the work. So the next verb stays plain: run.
+- **Wizard Moss**: We can _ a tree.
+- **Wizard Moss**: You can see can. How does the next verb stay?
+- **Wizard Moss**: After can, the verb stays plain: climb.
+- **Wizard Moss**: A cat can't _.
+- **Wizard Moss**: Can't does all the work. Is the next verb plain?
+- **Wizard Moss**: After can't, the verb stays plain: fly.
+- **Wizard Moss**: She can swims.
+- **Wizard Moss**: Can does all the work. Is the next verb plain?
+- **Wizard Moss**: After can, there is no s: swim.
+- **Wizard Moss**: We talk about clothes in the same way. What is Leo wearing now?
+- **Wizard Moss**: Watch me think. Look! It is happening now. Who? The camels. They are many. So I choose are walking.
+- **Wizard Moss**: We _ boots now.
+- **Wizard Moss**: It is happening now. And who? We.
+- **Wizard Moss**: We means more than one, so we say are wearing.
+- **Wizard Moss**: He is wear a hat.
+- **Wizard Moss**: You can see is. What does the next verb need?
+- **Wizard Moss**: It is happening now, so is goes with "ing": wearing.
+- **Wizard Moss**: You have come far, my friend. One secret is left. A wise knight is never afraid to ask!
+- **Wizard Moss**: Do is for almost everyone. Does is special. It is only for one he, she or it.
+- **Wizard Moss**: Watch me think. Who? The king. One king is he. So I ask with does. Then a plain verb: live.
+- **Wizard Moss**: _ you like apples?
+- **Wizard Moss**: Only he, she and it take does. So we say Do.
+- **Wizard Moss**: _ your mother cook rice?
+- **Wizard Moss**: Change your mother to a small word: she.
+- **Wizard Moss**: Your mother is she, so we say Does.
+- **Wizard Moss**: Does he likes fish?
+- **Wizard Moss**: After does, the verb stays plain: like.
+- **Wizard Moss**: Four more clue words tell you about a habit: always, often, sometimes and never.
+- **Wizard Moss**: Watch me think. The clue is now. So it is happening. Who? The boys. So I choose are running.
+- **Wizard Moss**: She always _ her room.
+- **Wizard Moss**: Always is a habit. Which letter does she love?
+- **Wizard Moss**: It is a habit, and she loves the letter s: cleans.
+- **Wizard Moss**: They _ a game now.
+- **Wizard Moss**: Follow the clue: now. Is it a habit?
+- **Wizard Moss**: It is happening now, so we say are playing.
+- **Wizard Moss**: He never eat fish.
+- **Wizard Moss**: He loves the letter s, so we say eats.
+
+### Story
+
+- **Grumble**: Ha! I are not scared of you!
+- **Wizard Moss**: I _ scared of you.
+- **Grumble**: I likes hot sand! Ha ha!
+- **Wizard Moss**: I _ hot sand.
+- **Grumble**: You doesn't like fire! Ha ha!
+- **Wizard Moss**: You _ like fire.
+- **Grumble**: Ha ha! I takes a princess on Mondays!
+- **Wizard Moss**: I _ a princess on Mondays.
+- **Grumble**: Ha! There is ten monsters in my forest!
+- **Wizard Moss**: There _ ten monsters in my forest.
+- **Grumble**: I can flies. You can't! Ha ha!
+- **Wizard Moss**: I can _.
+- **Grumble**: Look! I am fly over the desert!
+- **Wizard Moss**: Look! I am _ over the desert.
+- **Grumble**: Does you want the princess? Ha ha!
+- **Wizard Moss**: _ you want the princess?
+- **Grumble**: Ha ha! Look! I am take the princess!
+- **Wizard Moss**: Look! I am _ the princess.
+
+### Rules
+
+- **Wizard Moss**: To say no, put not after the verb: I am not, he is not, they are not.
+- **Wizard Moss**: To say no with I, you, we and they, use don't.
+- **Wizard Moss**: To say no with he, she and it, use doesn't.
+- **Wizard Moss**: After do or does, use the plain verb.
+- **Wizard Moss**: Look at the word after the gap. For one thing, use is.
+- **Wizard Moss**: Look at the word after the gap. For more than one, use are.
+- **Wizard Moss**: Can is the same for everyone. After can, use the plain verb: she can swim.
+- **Wizard Moss**: To say no, use can't and a plain verb: fish can't walk.
+- **Wizard Moss**: To ask with I, you, we and they, use Do.
+- **Wizard Moss**: To ask with he, she and it, use Does.
