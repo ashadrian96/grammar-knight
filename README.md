@@ -16,7 +16,7 @@ Based on the grammar lists in the DSKP for Year 1 (2027), and the DSKP KSSR for 
 
 ## Play
 
-- **Online:** [ashadrian96.github.io/grammar-knight](https://ashadrian96.github.io/grammar-knight/). The first load is about 18 MB, with all the voices and music.
+- **Online:** [ashadrian96.github.io/grammar-knight](https://ashadrian96.github.io/grammar-knight/). The first load is about 20 MB, with all the voices and music.
 - **Without internet:** download `grammar-knight-offline.html` and double-click it. It is the whole game in one file and works without internet.
 - **Editable copy:** open `index.html`.
 

@@ -121,12 +121,6 @@ Model eleven_v4, the same voices as above.
 - **Wizard Moss**: To say no with he, she and it, use doesn't.
 - **Wizard Moss**: To ask with I, you, we and they, use Do.
 
-## Lines to record next
-
-These lines came with the syllabus update. Until they are recorded, the game shows them as text. "_" is a short pause. Together they are about 1687 letters.
-
-### Lessons
-
 - **Wizard Moss**: Who? He. Is that one, or many?
 - **Wizard Moss**: He is one person, so we say is not.
 - **Wizard Moss**: They are many, so the key is Are.
@@ -160,10 +154,6 @@ These lines came with the syllabus update. Until they are recorded, the game sho
 - **Wizard Moss**: Follow the clue: now. Is it a habit?
 - **Wizard Moss**: It is happening now, so we say are playing.
 - **Wizard Moss**: He loves the letter s, so we say eats.
-
-
-### Rules
-
 - **Wizard Moss**: To say no, put not after the verb: I am not, he is not, they are not.
 - **Wizard Moss**: After do or does, use the plain verb.
 - **Wizard Moss**: Look at the word after the gap. For one thing, use is.
