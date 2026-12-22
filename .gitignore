@@ -1,0 +1,5 @@
+# Windows and editor leftovers
+Thumbs.db
+desktop.ini
+.vscode/
+__pycache__/

@@ -1,0 +1,6 @@
+* text=auto
+*.mp3 binary
+*.woff2 binary
+voice.js -diff
+meshes.js -diff
+grammar-knight-offline.html -diff

@@ -1,0 +1,737 @@
+// GRAMMAR KNIGHT: GAME
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const lerp = (a, b, k) => a + (b - a) * Math.min(1, k);
+const calmMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const svg = (d, c = 'currentColor') => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="${c}" d="${d}"/></svg>`;
+const I = {
+  coin: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#d98e00"/><circle cx="12" cy="11" r="10" fill="#ffc928"/><path fill="#d98e00" d="m12 4.5 2 4.3 4.700.6-3.400 3.200.9 4.600L12 15l-4.200 2.200.9-4.600-3.400-3.200 4.700-.6z"/></svg>',
+  star: svg('m12 1.500 3.200 6.700 7.300 1-5.300 5.100 1.300 7.300L12 18.100l-6.500 3.500 1.300-7.300L1.500 9.200l7.300-1z', '#ffc928'),
+  heart: svg('M12 21.500C5 16 1.500 12.500 1.500 8A5.600 5.600 0 0 1 12 5.500 5.600 5.600 0 0 1 22.500 8c0 4.500-3.500 8-10.500 13.500z', '#ff4d5e'),
+  play: svg('M6 3.500v17a1 1 0 0 0 1.500.9l14-8.500a1 1 0 0 0 0-1.800l-14-8.500A1 1 0 0 0 6 3.500z'), pause: svg('M6 4h4v16H6zM14 4h4v16h-4z'), x: svg('m5 7.100 2.100-2.100L12 9.900 16.900 5 19 7.100 14.100 12l4.900 4.900-2.100 2.100-4.900-4.900L7.100 19 5 16.900 9.900 12z'),
+  run: svg('M13 1 4 14h6l-2 9 12-14h-7l3-8z'), who: svg('M12 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM2.500 22c0-5.500 4-8.500 9.500-8.500s9.500 3 9.500 8.500z'), shop: svg('M7 7a5 5 0 0 1 10 0h3l1 14H3L4 7zm2 0h6a3 3 0 0 0-6 0z'), cup: svg('M6 2h12v2h4v3a5 5 0 0 1-5 5 6 6 0 0 1-4 3v3h4v4H7v-4h4v-3a6 6 0 0 1-4-3 5 5 0 0 1-5-5V4h4zM4 6v1a3 3 0 0 0 2 2.800V6zm14 3.800A3 3 0 0 0 20 7V6h-2z'),
+  sword: svg('M21 2v4L10.500 16.500l1.800 1.800-1.700 1.700-2.500-2.500L4.300 21.300 2.700 19.700l3.800-3.800L4 13.400l1.700-1.700 1.800 1.800L18 3z'), guard: svg('M12 1.500 21 4.500v7c0 5.500-4 9.500-9 11.500-5-2-9-6-9-11.500v-7z'),
+  snd: svg('M3 9v6h4l6 5V4L7 9zm13-1v8a5 5 0 0 0 0-8zm0-4v2a7 7 0 0 1 0 12v2a9 9 0 0 0 0-16z'), voice: svg('M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-6 5v-5H4a2 2 0 0 1-2-2V5c0-1.100.9-2 2-2zm3 4v2h10V7zm0 4v2h7v-2z')
+};
+
+// ---------- Saved data (this device only) ----------
+const KEY = 'grammar-knight-v1';
+let DB = { players: {}, cur: null, scores: [], sound: true, voice: true };
+try { DB = { ...DB, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} };
+const newPlayer = (name, std = 1) => ({ name, std, coins: 0, owned: ['c:leo', 'h:none', 'k:none', 't:none'], eq: { char: 'leo', hat: 'none', cape: 'none', trail: 'none' }, open: 0, bags: {}, taught: false, learned: {} });
+Object.values(DB.players).forEach(p => p.learned = p.learned || {}); // players saved before the lessons existed
+let P = DB.players[DB.cur] || newPlayer('Knight');
+
+// ---------- Renderer ----------
+const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, .1, 320);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x88aa66, .78), sun = new THREE.DirectionalLight(0xffffff, .66);
+sun.position.set(-5, 9, 7); scene.add(hemi, sun);
+scene.fog = new THREE.Fog(0xffffff, 55, 150);
+
+const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; };
+const ROAD = 8.6;
+const flat = (w, l, sx, sz) => { const g = new THREE.PlaneGeometry(w, l, sx, sz); g.rotateX(-Math.PI / 2); g.translate(0, 0, -l / 2 + 24); return g; };
+const ground = new THREE.Mesh(flat(190, 240, 1, 60), new THREE.MeshLambertMaterial());
+const road = new THREE.Mesh(flat(ROAD, 240, 1, 60), new THREE.MeshLambertMaterial());
+road.position.y = .02; ground.frustumCulled = road.frustumCulled = false; scene.add(ground, road);
+
+const airGeo = new THREE.BufferGeometry(), AIR = 130;
+airGeo.setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: AIR * 3 }, (_, i) => i % 3 === 0 ? rnd(-16, 16) : i % 3 === 1 ? rnd(0, 12) : rnd(-45, 6)), 3));
+const air = new THREE.Points(airGeo, new THREE.PointsMaterial({ size: .16, transparent: true, opacity: .9 })); air.frustumCulled = false; scene.add(air);
+
+let TH = -1, skyKey = '';
+const texCache = {};
+function setTheme(n) {
+  if (TH === n) return; TH = n; const t = THEMES[n];
+  scene.fog.color.set(t.fog); sun.color.set(t.light[0]); hemi.color.set(t.light[1]); hemi.groundColor.set(t.light[2]); air.material.color.set(t.air);
+  const c = texCache[n] = texCache[n] || {
+    ground: canvasTex(256, 256, (x, w) => { x.fillStyle = t.ground[0]; x.fillRect(0, 0, w, w); x.fillStyle = t.ground[1]; x.fillRect(0, 0, w, w / 2); x.globalAlpha = .5; for (let i = 0; i < 70; i++) { x.fillStyle = t.ground[i % 2]; x.beginPath(); x.ellipse(rnd(10, 246), rnd(8, 248), rnd(4, 14), rnd(2, 6), 0, 0, 7); x.fill(); } }),
+    road: canvasTex(512, 512, (x, w) => {
+      x.fillStyle = t.road[1]; x.fillRect(0, 0, w, w);
+      for (let r = 0; r < 8; r++) for (let i = -1; i < 7; i++) { x.fillStyle = (r * 3 + i * 5) % 4 ? t.road[0] : t.road[1]; x.globalAlpha = .55 + ((r * 7 + i * 3 + 7) % 5) * .1; x.beginPath(); const X = i * 74 + (r % 2) * 37 + 4, Y = r * 64 + 4; x.moveTo(X + 12, Y); x.arcTo(X + 66, Y, X + 66, Y + 56, 12); x.arcTo(X + 66, Y + 56, X, Y + 56, 12); x.arcTo(X, Y + 56, X, Y, 12); x.arcTo(X, Y, X + 66, Y, 12); x.fill(); }
+      x.globalAlpha = 1; x.fillStyle = t.road[2]; x.fillRect(0, 0, 20, w); x.fillRect(w - 20, 0, 20, w);
+      x.fillStyle = 'rgba(255,255,255,.4)'; for (const X of [w / 2 - 78, w / 2 + 72]) for (let i = 0; i < 4; i++) x.fillRect(X, i * 128 + 24, 7, 70);
+    })
+  };
+  for (const [m, k, rx, ry] of [[ground, 'ground', 14, 240 / 14], [road, 'road', 1, 240 / ROAD]]) { const q = c[k]; q.wrapS = q.wrapT = THREE.RepeatWrapping; q.repeat.set(rx, ry); m.material.map = q; m.material.needsUpdate = true; }
+  skyKey = '';
+}
+let skyTex;
+function paintSky() {
+  const pitch = Math.atan2(-camera.getWorldDirection(new THREE.Vector3()).y, 1), dip = 2 * Math.sqrt(Math.max(.5, camera.position.y) * .0006);
+  const v = camera.view && camera.view.enabled ? camera.view.offsetY / camera.view.fullHeight : 0;
+  const hz = Math.min(.9, Math.max(.1, .5 - .5 * Math.tan(pitch - dip) / Math.tan(camera.fov * Math.PI / 360) - v + .015));
+  const key = [TH, innerWidth, innerHeight, hz.toFixed(2)].join(); if (key === skyKey) return; skyKey = key;
+  const t = THEMES[TH], H = 640, W = Math.max(200, Math.round(H * innerWidth / innerHeight));
+  if (skyTex) skyTex.dispose();
+  skyTex = canvasTex(W, H, x => {
+    const Y = H * hz, g = x.createLinearGradient(0, 0, 0, Y); g.addColorStop(0, t.sky[0]); g.addColorStop(1, t.sky[1]); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const [sc, sx, sy, sr] = t.sun; for (const [k, a] of [[2.6, .13], [1.7, .2], [1, 1]]) { x.globalAlpha = a; x.fillStyle = sc; x.beginPath(); x.arc(W * sx, H * sy, H * sr * k, 0, 7); x.fill(); } x.globalAlpha = 1;
+    let seed = TH + 3; const r = () => (seed = seed * 16807 % 2147483647) / 2147483647; r(); r();
+    if (TH === 1 || TH === 4) { x.fillStyle = '#fff'; for (let i = 0; i < 60; i++) { x.globalAlpha = .3 + r() * .6; x.fillRect(r() * W, r() * Y * .7, 2.5, 2.5); } x.globalAlpha = 1; }
+    x.fillStyle = TH === 4 ? '#7a3570' : '#fff';
+    for (let i = 0; i < 5; i++) { x.globalAlpha = TH === 1 ? .16 : .8; const cx = (i + r()) * W / 5, cy = Y * (.12 + r() * .5), s = H * (.025 + r() * .025); x.beginPath(); for (const [a, b, q] of [[0, 0, 1], [1.1, .15, .8], [-1.1, .2, .75], [2, .4, .5], [-1.9, .42, .5]]) { x.moveTo(cx + a * s + q * s, cy + b * s); x.arc(cx + a * s, cy + b * s, q * s, 0, 7); } x.fill(); }
+    x.globalAlpha = 1;
+    const sharp = TH === 2 || TH === 4;
+    t.hills.forEach((c, k) => { x.fillStyle = c; x.beginPath(); x.moveTo(0, H); const n = 9 + k * 4, amp = H * (sharp ? .17 : .085) * (1 - k * .45); let px = 0, py = Y - amp * .5; x.lineTo(0, py); for (let i = 1; i <= n; i++) { const X = i * W / n, h = Y - amp * (i % 2 ? .75 + r() * .4 : .15 + r() * .3); if (sharp) x.lineTo(X, h); else x.quadraticCurveTo(px + (X - px) / 2, Math.min(py, h) - amp * .35, X, h); px = X; py = h; } x.lineTo(W, H); x.fill(); });
+    // The dragon's castle gets closer with every chapter.
+    const s = H * (.05 + TH * .024), X = W * .5, B = Y + 4; x.fillStyle = TH === 4 ? '#24103a' : t.hills[1]; if (TH < 4) x.globalAlpha = .95;
+    x.beginPath(); for (const [a, w, h] of [[-1, .42, 1.3], [-.5, .5, 1], [0, .56, 2], [.55, .5, 1.1], [1, .42, 1.5]]) { const l = X + (a - w / 2) * s, rr = X + (a + w / 2) * s, top = B - h * s; x.rect(l, top, rr - l, h * s); x.moveTo(l - s * .06, top); x.lineTo((l + rr) / 2, top - s * .62); x.lineTo(rr + s * .06, top); } x.rect(X - 1.2 * s, B - .6 * s, 2.4 * s, .6 * s); x.fill(); x.globalAlpha = 1;
+    x.fillStyle = '#ffe27a'; for (const [a, h] of [[0, 1.5], [-1, .95], [1, 1.1], [.55, .7], [-.5, .65]]) x.fillRect(X + a * s - s * .06, B - h * s, s * .12, s * .2);
+    x.fillStyle = t.fog; const f = x.createLinearGradient(0, Y - H * .05, 0, Y); f.addColorStop(0, t.fog + '00'); f.addColorStop(1, t.fog); x.fillStyle = f; x.fillRect(0, Y - H * .05, W, H);
+  });
+  scene.background = skyTex;
+}
+
+// ---------- Thumbnails ----------
+const thumbs = {};
+function thumb(key, make, y = 1.15, dist = 4.3) {
+  if (thumbs[key]) return thumbs[key];
+  const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(34, 1, .1, 50), o = make(), N = 128, pr = renderer.getPixelRatio();
+  s.background = new THREE.Color('#d6e8ff'); s.add(new THREE.HemisphereLight(0xffffff, 0x99aadd, .6)); const l = new THREE.DirectionalLight(0xffffff, .6); l.position.set(-3, 5, 6); s.add(l, o);
+  c.position.set(0, y + .35, dist); c.lookAt(0, y, 0);
+  renderer.setViewport(0, 0, N, N); renderer.setScissor(0, 0, N, N); renderer.setScissorTest(true); renderer.render(s, c);
+  const k = document.createElement('canvas'), px = Math.floor(N * pr); k.width = k.height = N;
+  k.getContext('2d').drawImage(renderer.domElement, 0, renderer.domElement.height - px, px, px, 0, 0, N, N);
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
+  return thumbs[key] = k.toDataURL();
+}
+const turned = (o, a) => { o.rotation.y = a; return o; };
+const charThumb = id => thumb('c' + id, () => turned(buildHero(id), .35), 1.62, 2.9);
+function itemThumb(kind, it) {
+  if (kind === 'c') return thumb('C' + it.id, () => turned(buildHero(it.id), .4), 1.35, 5.2);
+  if (kind === 'h') return thumb('h' + it.id, () => turned(buildHero('leo', { hat: it.id }), .4), 2.05, 3.9);
+  if (kind === 'k') return thumb('k' + it.id, () => turned(buildHero('leo', { cape: it.id }), Math.PI + .5), 1.2, 4.4);
+  return thumb('t' + it.id, () => { const g = new THREE.Group(); g.add(new THREE.Mesh(bake(many(12, i => [[G.sph, it.cols[i % it.cols.length], (i % 4 - 1.5) * .5 + (i % 3) * .1, .5 + Math.floor(i / 4) * .6, (i % 3) * .3, .55 - (i % 3) * .12]])), toon)); return g; }, 1.1, 4);
+}
+
+// ---------- Object pool: things on the road have a world position w ----------
+const geoCache = {}, pools = {}, live = [], fireMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+function geoOf(kind) { return geoCache[kind] = geoCache[kind] || forge([[kind]]); }
+function spawn(kind, w, x, y = 0, o = {}) {
+  let m = (pools[kind] = pools[kind] || []).pop();
+  if (!m) { m = new THREE.Mesh(geoOf(kind), kind === 'ball' ? fireMat : /^(foe|pow_)/.test(kind) ? toon : world); if (o.shadow) m.add(blob(o.shadow)); scene.add(m); }
+  m.visible = true; m.position.set(x, y, -999); m.rotation.set(0, o.ry || 0, 0); m.scale.setScalar(o.s || 1);
+  const e = { kind, m, w, x, y, type: o.type || 'deco', k: o.k, gone: 0 }; live.push(e); return e;
+}function drop(i) { const e = live[i]; redden(e.m, false); e.m.visible = false; pools[e.kind].push(e.m); live[i] = live[live.length - 1]; live.pop(); }
+function clearAll() { bits.forEach(b => { if (b.t > 0) b.t = .001; }); while (live.length) drop(live.length - 1); decoW = -14; }
+let decoW = 0;
+function scenery(d) {
+  while (decoW < d + 150) {
+    for (const s of [-1, 1]) {
+      const list = THEMES[TH].side, i = Math.floor(Math.random() * list.length), big = TH === 3 && i === 3;
+      if (Math.random() < .86) spawn(`d${TH}_${i}`, decoW + rnd(-2, 2), s * (big ? rnd(17, 26) : rnd(7.2, 11)), 0, { ry: s * -.5 + rnd(-.4, .4), s: rnd(.85, 1.2) });
+      if (Math.random() < .8) { const j = Math.floor(Math.random() * list.length); spawn(`d${TH}_${j}`, decoW + rnd(-2, 2), s * rnd(15, 32), 0, { ry: rnd(-1, 1), s: rnd(1, 1.6) }); }
+    }
+    decoW += 6.5;
+  }
+}
+
+// ---------- Sparkles ----------
+const BITS = 170, bitMesh = new THREE.InstancedMesh(G.ico, new THREE.MeshBasicMaterial(), BITS), bits = Array.from({ length: BITS }, () => ({ t: 0 }));
+bitMesh.frustumCulled = false; scene.add(bitMesh); let bitN = 0; const M4 = new THREE.Matrix4(), COL = new THREE.Color();
+for (let i = 0; i < BITS; i++) { bitMesh.setMatrixAt(i, M4.makeScale(0, 0, 0)); bitMesh.setColorAt(i, COL); }
+function bit(x, y, z, vx, vy, vz, c, s = .2, t = .7, gr = 12) { const i = bitN = (bitN + 1) % BITS; bits[i] = { x, y, z, vx, vy, vz, s, t, T: t, gr }; bitMesh.setColorAt(i, COL.set(c)); bitMesh.instanceColor.needsUpdate = true; }
+function burst(x, y, z, cols, n = 14, p = 6) { for (let i = 0; i < n; i++) bit(x, y, z, rnd(-p, p), rnd(1, p * 1.3), rnd(-p, p), pick(cols), rnd(.12, .3), rnd(.5, 1)); }
+function moveBits(dt, back) {
+  bits.forEach((b, i) => { if (b.t <= 0) return; b.t -= dt; b.vy -= b.gr * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += (b.vz + back) * dt; const s = b.t > 0 ? b.s * Math.min(1, b.t / b.T * 2) : 0; M4.makeScale(s, s, s); M4.setPosition(b.x, b.y, b.z); bitMesh.setMatrixAt(i, M4); });
+  bitMesh.instanceMatrix.needsUpdate = true;
+}
+
+// ---------- Gates ----------
+// All three gates are orange, the colour of verbs. After the answer the right gate is green and a wrong choice is red.
+const VERB = '#d96a00', LANE = 2.6, gates = new THREE.Group(); gates.visible = false; scene.add(gates);
+const gateBits = [0, 1, 2].map(i => {
+  const g = new THREE.Group(); g.position.x = (i - 1) * LANE; g.add(new THREE.Mesh(forge([['arch', { gate: '#f08a1c' }]]), world));
+  const tex = canvasTex(512, 320, () => {}), board = new THREE.Mesh(new THREE.PlaneGeometry(2.36, 1.48), new THREE.MeshBasicMaterial({ map: tex })); board.position.set(0, 3.93, .22);
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 2.9), new THREE.MeshBasicMaterial({ color: '#ffb648', transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false })); door.position.y = 1.45;
+  g.add(board, door); gates.add(g); return { g, tex, door };
+});
+function sign(i, w, how = '', keep = false) {
+  const b = gateBits[i], x = b.tex.image.getContext('2d'), c = how === 'good' ? '#13743e' : how === 'bad' ? '#d0211c' : VERB; x.fillStyle = how === 'good' ? '#e2f8e8' : how === 'bad' ? '#ffe5e2' : '#fffaf0'; x.fillRect(0, 0, 512, 320); x.strokeStyle = c; x.lineWidth = 26; x.strokeRect(13, 13, 486, 294);
+  let s = 170; x.textAlign = 'center'; x.textBaseline = 'middle'; do { x.font = `700 ${s}px Andika, Verdana, sans-serif`; s -= 8; } while (x.measureText(w).width > 440 && s > 40);
+  x.fillStyle = how ? c : '#b35200'; x.fillText(w, 256, 160); if (how === 'bad') { x.lineWidth = 18; x.beginPath(); x.moveTo(60, 270); x.lineTo(452, 50); x.stroke(); }
+  b.tex.needsUpdate = true; if (!keep) { b.door.visible = true; b.door.material.color.set(how === 'bad' ? '#d0211c' : '#ffb648'); }
+}
+// ---------- Actors ----------
+let hero = null; const princess = buildPrincess(), dragon = buildDragon(), wizard = buildHero('wizard'); wizard.userData.shield.visible = false;
+scene.add(princess, dragon, wizard); princess.visible = dragon.visible = wizard.visible = false;
+function dress(eq = P.eq) { if (hero) { scene.remove(hero); hero.traverse(o => o.geometry && o.geometry !== blobGeo && o.geometry.dispose()); } hero = buildHero(eq.char, eq); scene.add(hero); return hero; }
+// Anyone who is hurt flashes red: the knight, Grumble and the monsters. Never more than three flashes a second, which is safe for children's eyes.
+const RED = 1.3, redMats = new Map(), pulse = t => t > 0 && (calmMotion || (RED - t) * 2.8 % 1 < .6);
+function redMat(m) { if (!redMats.has(m)) { const c = m.clone(); c.gradientMap = m.gradientMap; c.color.set('#ff6a60'); c.emissive = new THREE.Color('#d01212'); redMats.set(m, c); } return redMats.get(m); }
+function redden(o, on) {
+  if (!!o.userData.red === on) return; o.userData.red = on;
+  (function walk(x) { if (x.userData.noRed) return; if (x.isMesh && x.material.isMeshToonMaterial) { if (on) { x.userData.base = x.material; x.material = redMat(x.material); } else if (x.userData.base) x.material = x.userData.base; } x.children.forEach(walk); })(o);
+}
+let T = 0;
+function idle(a, talk) {
+  const u = a.userData, b = Math.sin(T * (talk ? 11 : 2.6) + a.position.x);
+  u.g.position.y = talk ? Math.abs(b) * .14 : 0; u.g.rotation.set(0, 0, talk ? b * .03 : 0); u.g.scale.set(1, 1 + b * .012, 1);
+  u.head.rotation.set(talk ? b * .06 : 0, 0, talk ? 0 : b * .03);
+  if (u.lL) { u.lL.rotation.x = u.lR.rotation.x = 0; }
+  u.aL.rotation.set(0, 0, -.18 - (talk ? .5 + b * .3 : b * .04)); u.aR.rotation.set(0, 0, .18 + (talk ? .3 - b * .3 : b * .04));
+  if (u.staff) u.aR.rotation.z = .5 + (talk ? .1 - b * .1 : 0); // a long staff is held away from the robe
+  if (u.sword) { const to = AIM[u.staff ? 'staff' : 'rest']; for (let i = 0; i < 3; i++) u.aim[i] += (to[i] - u.aim[i]) * .2; grip(u, u.aim); }
+  if (u.cape) u.cape.rotation.x = .12 + Math.sin(T * 2) * .05;
+  if (u.wL) { const f = Math.sin(T * (talk ? 7 : 2.4)) * .3; u.wL.rotation.y = f; u.wR.rotation.y = -f; }
+}
+function cheer(a, k = 0) { const u = a.userData, j = Math.abs(Math.sin(T * 5 + k)); idle(a, false); u.g.position.y = j * .7; u.aL.rotation.z = -2.25 - j * .25; u.aR.rotation.z = 2.25 + j * .25; if (u.sword) grip(u, AIM[u.staff ? 'staff' : 'cheer']); }
+
+// ---------- Camera ----------
+let camMode = 'menu'; const camP = new THREE.Vector3(), camL = new THREE.Vector3(), camNow = new THREE.Vector3(), lookNow = new THREE.Vector3(); let shake = 0;
+function shift(x, y) { if (x || y) camera.setViewOffset(innerWidth, innerHeight, -x * innerWidth, -y * innerHeight, innerWidth, innerHeight); else camera.clearViewOffset(); }
+function setCam(mode) {
+  camMode = mode; const tall = innerWidth / innerHeight; camera.aspect = tall; camera.fov = mode === 'run' ? (tall < .8 ? 72 : tall < 1.2 ? 64 : 56) : 44;
+  if (mode === 'menu') { const n = tall < .85; camP.set(1.2, 1.9, n ? 8.2 : 6.6); camL.set(n ? .9 : 0, 1.4, 0); shift(n ? 0 : Math.min(.2, (tall - .7) * .3), n ? -.21 : .04); }
+  if (mode === 'shop') { const n = innerWidth <= 640; camP.set(0, 1.9, n ? 8.4 : 6.8); camL.set(0, 1.25, 0); shift(n ? 0 : -.27, n ? -.25 : 0); }
+  if (mode === 'scene') { camP.set(0, 2.7, tall < .8 ? 14 : tall < 1.3 ? 10.5 : 9); camL.set(0, 1.9, 0); shift(0, tall < .8 ? -.08 : -.13); }
+  if (mode === 'lesson') { const n = tall < 1.1; camP.set(0, 2.3, n ? 13 : tall < 1.6 ? 9.6 : 7.8); camL.set(0, 1.6, 0); shift(n ? 0 : tall < 1.6 ? .27 : .25, n ? .035 : -.12); }
+  if (mode === 'run') { camP.set(0, 4.7, 7.4); camL.set(0, 1.5, -6); shift(0, 0); }
+  camera.updateProjectionMatrix(); camNow.copy(camP); lookNow.copy(camL);
+}
+function resize() { renderer.setSize(innerWidth, innerHeight, false); setCam(camMode); skyKey = ''; }
+addEventListener('resize', resize);
+
+// ---------- Screens ----------
+let mode = 'menu', lastFocus = null;
+const SCREENS = ['menu', 'players', 'map', 'shop', 'board', 'scene', 'hud', 'pause', 'result'];
+function show(...ids) { SCREENS.forEach(s => $(s).hidden = !ids.includes(s)); }
+function flash() { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = calmMotion ? .4 : 1; f.offsetWidth; f.style.transition = 'opacity .6s'; f.style.opacity = 0; }
+const setPressed = (box, i) => [...box.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+
+function toMenu() {
+  mode = 'menu'; HA.red = DG.red = 0; arc.visible = dome.visible = rim.visible = false; $('slowmo').style.opacity = 0; Sound.tempo(1); Sound.music(0); Sound.calm(false); Sound.hush(); setTheme(0); clearAll(); gates.visible = false; scenery(0);
+  princess.visible = dragon.visible = wizard.visible = false; dress(); hero.position.set(1, 0, 0); hero.rotation.y = -.25; setCam('menu'); drawMenu(); show('menu');
+}
+function drawMenu() {
+  $('whoBtn').innerHTML = `<img alt="" src="${charThumb(P.eq.char)}"><span>${esc(P.name)}<small>Standard ${P.std}</small></span>`;
+  $('purse').innerHTML = I.coin + P.coins; $('sndBtn').innerHTML = I.snd; $('voiceBtn').innerHTML = I.voice;
+  $('sndBtn').setAttribute('aria-pressed', DB.sound); $('voiceBtn').setAttribute('aria-pressed', DB.voice);
+}
+$('playBtn').innerHTML = I.play + 'Play story'; $('endBtn').innerHTML = I.run + 'Endless run'; $('charBtn').innerHTML = I.who + 'Characters'; $('shopBtn').innerHTML = I.shop + 'Shop'; $('boardBtn').innerHTML = I.cup + 'Leaderboard'; $('pauseBtn').innerHTML = I.pause; $('swordBtn').innerHTML = I.sword + '<small>Space</small>'; $('shieldBtn').innerHTML = I.guard + '<small>F</small>';
+document.querySelectorAll('[data-close]').forEach(b => { b.innerHTML = I.x; b.onclick = () => { if (!DB.cur) addPlayer('Knight'); toMenu(); }; });
+document.addEventListener('click', e => { if (e.target.closest('button')) { Sound.start(); if (!e.target.closest('#answers')) Sound.fx('tap'); } });
+// Full screen, on phones and tablets that allow it
+$('fullBtn').innerHTML = svg('M3 3h7v3H6v4H3zM14 3h7v7h-3V6h-4zM3 14h3v4h4v3H3zM18 14h3v7h-7v-3h4z'); $('fullBtn').hidden = !(document.fullscreenEnabled && matchMedia('(pointer: coarse)').matches);
+$('fullBtn').onclick = () => { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p) p.catch(() => {}); };
+$('sndBtn').onclick = () => { DB.sound = !DB.sound; Sound.set({ on: DB.sound }); save(); drawMenu(); };
+$('voiceBtn').onclick = () => { DB.voice = !DB.voice; Sound.set({ voice: DB.voice }); save(); drawMenu(); if (DB.voice) Sound.say('Well done!'); };
+
+// Players
+let after = null;
+const STDNOTE = ['', 'Easy words, fast run, 8 seconds for each question.', 'Longer sentences, faster run, 6 and a half seconds for each question.', 'Tricky sentences, fastest run, 5 seconds for each question.'];
+function addPlayer(name) { const id = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 99); DB.players[id] = newPlayer(name, P.std); DB.cur = id; P = DB.players[id]; save(); }
+function openPlayers(then) { after = then || null; show('players'); drawPlayers(); }
+function drawPlayers() {
+  const ids = Object.keys(DB.players); $('plist').innerHTML = ids.map(i => `<button type="button" aria-pressed="${i === DB.cur}">${esc(DB.players[i].name)}</button>`).join('');
+  [...$('plist').children].forEach((b, i) => b.onclick = () => { DB.cur = ids[i]; P = DB.players[ids[i]]; save(); dress(); hero.position.set(1, 0, 0); hero.rotation.y = -.25; drawPlayers(); });
+  $('stds').innerHTML = [1, 2, 3].map(n => `<button type="button" aria-pressed="${P.std === n}">Standard ${n}</button>`).join('');
+  [...$('stds').children].forEach((b, i) => b.onclick = () => { P.std = i + 1; save(); drawPlayers(); }); $('stdNote').textContent = STDNOTE[P.std];
+}
+function takeName() { const n = $('pname').value.trim().replace(/\s+/g, ' '); if (!n) return false; $('pname').value = ''; addPlayer(n); drawPlayers(); return true; }
+$('newP').onsubmit = e => { e.preventDefault(); if (!takeName()) $('pname').focus(); };
+$('whoOk').onclick = () => { takeName(); if (!DB.cur) addPlayer('Knight'); const f = after; toMenu(); if (f) f(); };
+$('whoBtn').onclick = () => openPlayers();
+const needPlayer = f => () => DB.cur ? f() : openPlayers(f);
+$('playBtn').onclick = needPlayer(() => { if (P.open === 0) startStory(0); else { drawMap(); show('map'); } });
+$('endBtn').onclick = needPlayer(() => { newRun(false, Math.floor(Math.random() * 5)); });
+$('charBtn').onclick = needPlayer(() => openShop(0)); $('shopBtn').onclick = needPlayer(() => openShop(1)); $('boardBtn').onclick = () => { bTab = P.std; drawBoard(); show('board'); };
+
+function drawMap() {
+  $('chapters').innerHTML = CHAPTERS.map((c, i) => `<li><button ${i > P.open ? 'disabled' : ''} style="background:${c.col};box-shadow:inset 0 -6px 0 #0003"><span class="n">${i + 1}</span><span><b>${THEMES[i].name}</b>${c.topic}</span><span>${i > P.open ? 'Locked' : I.play}</span></button></li>`).join('');
+  [...$('chapters').querySelectorAll('button')].forEach((b, i) => b.onclick = () => startStory(i));
+}
+
+// Shop
+const SHOP = [['c', 'Characters', CHARS, 'char'], ['h', 'Hats', HATS, 'hat'], ['k', 'Capes', CAPES, 'cape'], ['t', 'Trails', TRAILS, 'trail']]; let sTab = 0, sPick = null;
+function openShop(tab) { mode = 'shop'; setCam('shop'); show('shop'); sTab = tab; sPick = P.eq[SHOP[tab][3]]; drawShop(); }
+function drawShop() {
+  const [k, , list, slot] = SHOP[sTab], own = id => P.owned.includes(k + ':' + id), it = by(list, sPick);
+  $('purse2').innerHTML = I.coin + P.coins; $('shopTabs').innerHTML = SHOP.map(s => `<button>${s[1]}</button>`).join(''); setPressed($('shopTabs'), sTab);
+  [...$('shopTabs').children].forEach((b, i) => b.onclick = () => { sTab = i; sPick = P.eq[SHOP[i][3]]; drawShop(); });
+  $('items').innerHTML = list.map(x => `<button aria-pressed="${x.id === sPick}"><img alt="" src="${itemThumb(k, x)}">${x.name}<span class="p ${own(x.id) ? 'own' : ''}">${P.eq[slot] === x.id ? 'Wearing' : own(x.id) ? 'Yours' : I.coin.replace('class="ico"', 'width="18" height="18"') + x.price}</span></button>`).join('');
+  [...$('items').children].forEach((b, i) => b.onclick = () => { sPick = list[i].id; drawShop(); });
+  $('pickName').textContent = it.name; const b = $('buyBtn');
+  if (own(it.id)) { b.disabled = P.eq[slot] === it.id; b.textContent = b.disabled ? 'Wearing' : 'Wear it'; } else { b.disabled = P.coins < it.price; b.textContent = b.disabled ? `Need ${it.price - P.coins} more coins` : `Buy for ${it.price}`; }
+  b.onclick = () => { if (!own(it.id)) { P.coins -= it.price; P.owned.push(k + ':' + it.id); Sound.fx('buy'); burst(0, 1.6, .5, ['#ffe14d', '#ff6fa8', '#6fd6ff'], 30, 5); } P.eq[slot] = it.id; save(); drawShop(); };
+  dress({ ...P.eq, [slot]: sPick }); hero.position.set(0, 0, 0);
+}
+
+// Leaderboard: the best run of each player
+let bTab = 1;
+function drawBoard() {
+  $('boardTabs').innerHTML = ['Everyone', 'Standard 1', 'Standard 2', 'Standard 3'].map(x => `<button>${x}</button>`).join(''); setPressed($('boardTabs'), bTab);
+  [...$('boardTabs').children].forEach((b, i) => b.onclick = () => { bTab = i; drawBoard(); });
+  const best = {}; DB.scores.filter(s => !bTab || s.std === bTab).forEach(s => { if (!best[s.id] || s.score > best[s.id].score) best[s.id] = s; });
+  const top = Object.values(best).sort((a, b) => b.score - a.score).slice(0, 10); $('noRanks').hidden = top.length > 0;
+  $('ranks').innerHTML = top.map((s, i) => `<li class="${s.id === DB.cur ? 'me' : ''}"><span class="r">${i + 1}</span><img alt="" src="${charThumb(s.char)}"><span><b>${esc(s.name)}</b><small>Standard ${+s.std}, ${+s.right} right answers</small></span><span class="s">${+s.score}</span></li>`).join('');
+}
+function postScore() {
+  if (!R || R.posted || R.score <= 0) return; R.posted = true;
+  DB.scores.push({ id: DB.cur, name: P.name, char: P.eq.char, std: R.std, score: Math.round(R.score), right: R.right });
+  DB.scores = DB.scores.sort((a, b) => b.score - a.score).slice(0, 300); save();
+}
+
+// ---------- Story ----------
+// Colour marks as in questions.js: [who] ~verb~ {when} ^wrong^. Lines with a recorded voice are listed in audio.js.
+// 'lesson' is where Wizard Moss teaches (lessons.js). After it, the pupil uses the new idea on Grumble's sentence.
+const CHAPTERS = [
+  { col: '#2f9e44', topic: 'am, is, are', lines: [
+    ['Story', 'It is a happy day in Sunny Village. Then a big shadow covers the sun!'],
+    ['Grumble', 'Ha ha! [I] ^is^ Grumble the dragon! [I] ^is^ taking the princess!', 'roar'],
+    ['Princess Aria', 'Help! And Grumble, your grammar is not right!'],
+    'lesson',
+    { ask: '[I] _ Grumble the dragon.', opts: ['am', 'is'], tip: TIPS.am },
+    ['Grumble', 'Ow! Good grammar hurts me! Goodbye!', '', 'fly'],
+    ['me', '[I] ~am~ a knight. [I] ~am~ brave. [I] ~will save~ you, Princess Aria!'],
+    ['Wizard Moss', 'Hit monsters with your sword! Stop fire with your shield!']] },
+  { col: '#23626e', topic: 'was, were', lines: [
+    ['Story', 'The road goes into the Whispering Forest. It is dark and quiet.'],
+    ['Grumble', 'Ha! [The trees] ^was^ scared of me!', 'roar'],
+    'lesson',
+    { ask: '[The trees] _ scared of me.', opts: ['was', 'were'], right: 'were', tip: TIPS.were }] },
+  { col: '#3a74d8', topic: 'has, have', lines: [
+    ['Story', 'High on Frosty Mountain, the wind is cold and the snow is deep.'],
+    ['me', 'Brrr! [I] ~have~ cold feet, but [I] ~have~ a brave heart!'],
+    ['Grumble', '[I] ^has^ no friends. [I] ^has^ only snow.', 'roar'],
+    'lesson',
+    { ask: '[I] _ no friends.', opts: ['have', 'has'], tip: TIPS.have },
+    ['Princess Aria', '[Grumble] ~is~ lonely. [That] ~is~ his secret!']] },
+  { col: '#b0530f', topic: 'present and past verbs', lines: [
+    ['Story', 'The Golden Desert is hot, and the castle is near.'],
+    ['Grumble', '{Yesterday} [I] ^fly^ over this desert!', 'roar'],
+    'lesson',
+    { ask: '{Yesterday} [I] _ over this desert.', opts: ['flew', 'fly'], tip: TIPS.irr },
+    ['Princess Aria', '{Every day} [he] ~flies~. {Yesterday} [he] ~flew~. Look, {now} [he] ~is flying~!']] },
+  { col: '#6a3fb5', topic: 'will and going to', lines: [
+    ['Story', 'At last! Dragon Castle stands above rivers of fire.'],
+    ['Grumble', '{Tomorrow} [I] ^won^! [You] will never open my gates!', 'roar'],
+    'lesson',
+    { ask: '{Tomorrow} [I] _.', opts: ['will win', 'won'], tip: TIPS.will },
+    ['Princess Aria', 'Do not give up! [You] ~will do~ it!']] }
+];const ENDING = { lines: [
+  ['Grumble', 'Stop, please! [I] ~was~ wrong. [I] ~have~ no friends, so [I] ~took~ the princess.'],
+  ['Princess Aria', 'Grumble! [Every word] ~was~ right! [Your grammar] ~is~ wonderful.'],
+  ['me', '[You] ~have~ friends {now}. Come and live in our village!'],
+  { ask: '[We] _ your friends {now}.', opts: ['are', 'is'], tip: TIPS.are, kind: 1 },
+  ['Grumble', 'Really? [I] ~am~ so happy! [I] ~will be~ a good dragon.'],
+  ['Story', 'The princess was safe, Grumble had friends, and they had a big party. The end!']] };
+// ---------- Wizard Moss's lesson ----------
+const learnKey = ch => ch + '-' + P.std;
+function lessonLines(ch) {
+  const l = LESSONS[ch], teach = l.teach.filter(x => !x.std || x.std.includes(P.std));
+  const topic = CHAPTERS[ch].topic.split(', ').map(x => `~${x}~`).join(' ');
+  return [{ ...teach[0], h: "Today's lesson", b: teach[0].b || [topic] }, ...teach.slice(1), { m: 'Your turn! Nothing can hurt you here. There is no clock, so take your time and think.', h: 'Safe practice', b: ['1. Look', '2. Think', '3. Choose'] }, ...l.tries[P.std].map((x, i) => ({ ...x, turn: i + 1 })), { m: 'Good. You did not guess. You looked, and you thought. Now use it!', b: ['&' + l.wise], done: learnKey(ch) }].map(x => ({ ...x, lesson: 1 }));
+}
+function startLesson(ch) { R = fresh(true, ch); startScene({ lines: ['lesson'] }, ch, "Wizard Moss's lesson", () => beginRun(ch)); }
+const row = b => Array.isArray(b) ? `<li class="pair"><span>${paint(b[0])}</span><i>&#10140;</i><span>${paint(b[1])}</span><small>${b[2] ? paint(b[2]) : ''}</small></li>` : b[0] === '&' ? `<li class="wise">${esc(b.slice(1))}</li>` : `<li>${paint(b)}</li>`;
+function board(html, head = '') { $('lesson').hidden = !html; $('lesson').innerHTML = (head ? `<b>${head}</b>` : '') + `<ul>${html}</ul>`; }
+const tell = (text, rate, who) => { S.said = [[].concat(text).map(plain), rate, who]; $('again').style.visibility = Sound.silent(S.said[0], who) ? 'hidden' : ''; Sound.say(...S.said); };
+// If you write a new hint, Moss says the chapter's main question until the hint is recorded (see voice/RECORDING-SCRIPT.md).
+const ASK = ['First I ask: who is the sentence about?', 'When? Then who?', 'He, she and it love the letter s.', 'Follow the footprint: yesterday. Is it finished?', 'Will does all the work. Is the next verb plain?'];
+const recordedOr = (text, other) => Sound.clips[plain(text)] ? text : other;
+function lessonLine(L) {
+  S.who = 'Wizard Moss'; $('speaker').textContent = 'Wizard Moss'; cast('Wizard Moss'); if (camMode !== 'lesson') setCam('lesson');
+  hero.position.set(-1.15, 0, .2); hero.rotation.y = .75; wizard.position.set(1.05, 0, 0); wizard.rotation.y = -.35;
+  if (L.done) P.learned[L.done] = 1, save();
+  if (L.m) { $('line').innerHTML = paint(L.m); board((L.b || []).map(row).join(''), L.h); if (L.b && L.b.length === 1 && L.h) lesson.querySelector('li').className = 'big'; return tell(L.m, 1, 'Wizard Moss'); }
+  // Try it: no clock, no hearts. A wrong choice gives a hint, and the pupil tries again.
+  const spot = !!L.spot, head = `Safe practice ${L.turn} of 3`, words = spot ? L.spot.split(' ') : shuffle(L.o.split('|')), right = spot ? L.bad : L.o.split('|')[0], bare = w => w.replace(/[.?!,]/g, '');
+  const start = spot ? 'Grumble wrote this. Which word is wrong? Tap it.' : L.turn === 1 ? L.hint : 'Now with less help. Think first, then choose.';
+  $('nextBtn').hidden = true; $('line').innerHTML = paint(start); tell([!spot && L.turn === 1 ? recordedOr(L.hint, ASK[R.ch]) : start, spot ? L.spot : L.t], 1, 'Wizard Moss');
+  board(spot ? '<li class="big">' + words.map(w => `<button class="word">${esc(w)}</button>`).join(' ') + '</li>' : `<li class="big">${paint(L.t, '<span class="gapp">_____</span>')}</li>`, head);
+  if (!spot) $('picks').innerHTML = words.map(w => `<button class="btn verb">${esc(w)}</button>`).join('');
+  const buttons = [...(spot ? $('lesson') : $('picks')).querySelectorAll('button')];
+  buttons.forEach(b => b.onclick = () => {
+    if (S.lines[S.i] !== L || !$('nextBtn').hidden) return; const w = bare(b.textContent);
+    if (w !== right) { b.disabled = true; if (!spot) b.classList.add('crossed'); else b.classList.add('seen'); Sound.fx('no'); $('line').innerHTML = (spot ? 'That word is fine. ' : 'Not yet. Look again. ') + paint(L.hint); return tell([spot ? 'That word is fine.' : 'Not yet. Look again.', recordedOr(L.hint, ASK[R.ch])], 1, 'Wizard Moss'); }
+    Sound.fx('right'); burst(-1.1, 2.4, .6, ['#ffe14d', '#fff', '#7dff9a'], 22, 5); S.joy = 1.4; if (R) { R.coins += 2; P.coins += 2; save(); }
+    const good = `<span class="fill">${esc(spot ? L.fix : right)}</span>`;
+    board('<li class="big">' + (spot ? words.map(x => bare(x) === L.bad ? `<span class="bad-w cross">${esc(L.bad)}</span> ${good}${esc(x.slice(L.bad.length))}` : esc(x)).join(' ') : paint(L.t, good)) + '</li>', head);
+    const praise = pick(['Yes!', 'Good thinking!', 'You looked first. Well done!']), why = recordedOr(L.why, TIPS[L.tip || (spot ? L.fix : right).toLowerCase()]); $('line').innerHTML = praise + ' ' + paint(why); $('picks').innerHTML = ''; $('nextBtn').hidden = false; $('nextBtn').focus({ preventScroll: true }); tell([praise, why], 1, 'Wizard Moss');
+  });
+}
+// "Skip story" goes to the lesson. A lesson can be skipped only after the player has finished it once.
+function drawSkip() { const at = S.lines[S.i], known = !S.lines.some(x => x.done && !P.learned[x.done]); $('skip').hidden = !!(at && at.lesson && !known); $('skip').textContent = at && at.lesson ? 'Skip lesson' : 'Skip story'; }
+function skip() {
+  const at = S.lines[S.i], jump = at && at.lesson ? S.lines.findIndex((x, i) => i > S.i && !x.lesson) : S.lines.findIndex((x, i) => i > S.i && x.lesson);
+  if (at && at.lesson && jump < 0 || !(at && at.lesson) && (jump < 0 || P.learned[learnKey(R.ch)])) return endScene();
+  S.i = jump - 1; nextLine();
+}
+let S = null;
+function startStory(ch) { newRun(true, ch); }
+function startScene(def, ch, title, done) {
+  mode = 'scene'; Sound.moss(ch); flash(); setTheme(ch); clearAll(); gates.visible = false; scenery(0); R && (R.d = 0); for (let i = live.length - 1; i >= 0; i--) if (Math.abs(live[i].x) < 9 && live[i].w < 14) drop(i);
+  dress(); setCam('scene'); $('quiz').hidden = true; $('slowmo').style.opacity = 0; S = { lines: def.lines.flatMap(l => l === 'lesson' ? lessonLines(ch) : [l]), i: -1, done, who: '', end: def === ENDING }; $('place').textContent = title; Sound.music(S.end ? 5 : ch); Sound.calm(true); Sound.tempo(1);
+  Object.assign(DG, { hurt: 0, red: 0, bump: S.end || ch > 1 }); dragon.userData.g.position.set(0, 0, 0); dragon.rotation.set(0, 0, 0);
+  princess.visible = dragon.visible = wizard.visible = false; show('scene'); nextLine();
+}
+function cast(who) {
+  const w = who === 'Wizard Moss', far = innerWidth / innerHeight < .8 ? .72 : 1; hero.position.set(-1.9 * far, 0, 0); hero.rotation.y = .5; wizard.position.set(1.7 * far, 0, 0); wizard.rotation.y = -.5;
+  if (w) { S.fly = null; wizard.visible = true; if (!S.end) dragon.visible = princess.visible = false; }
+  else if (who === 'Grumble' || who === 'Princess Aria') { wizard.visible = false; dragon.visible = true; if (who === 'Princess Aria' || S.i > 1) princess.visible = true; }
+  if (S.fly) { S.fly.t = Math.max(S.fly.t, GRAB); return; } // He is already leaving: do not put him back.
+  dragon.position.set(2.8 * far, 0, -2.4); dragon.rotation.set(0, -.45, 0); dragon.scale.setScalar(1); princess.position.set(.75 * far, 0, -.3); princess.rotation.set(0, -.15, 0); princess.scale.setScalar(1); princess.children[1].visible = true;
+}
+// Grumble takes the princess: he rushes to her, picks her up, and flies away to his castle with her while she kicks. Seconds from the start of his line.
+const GRAB = 1.5, LIFT = 2.8, GONE = 6.4, ease = k => k * k * (3 - 2 * k), part = (t, a, b) => ease(Math.max(0, Math.min(1, (t - a) / (b - a))));
+function flyAway(dt) {
+  const f = S.fly, was = f.t, t = f.t += dt * (S.who === 'Grumble' ? 1 : 1.8), far = innerWidth / innerHeight < .8 ? .72 : 1, d = dragon.userData, p = princess.userData, hit = at => was < at && t >= at;
+  if (t > GONE) { S.fly = null; dragon.visible = princess.visible = false; hero.rotation.y = .5; return; }
+  const go = part(t, GRAB, GRAB + .7), hold = part(t, GRAB + .5, LIFT - .2), up = Math.max(0, (t - LIFT) / (GONE - LIFT)), rise = up * up, turn = lerp(-.45, -2.5, part(t, GRAB + .9, LIFT + 1.3)), size = 1 - part(up, .75, 1);
+  if (hit(GRAB)) Sound.fx('roar'); if (hit(LIFT)) { Sound.fx('dash'); burst(dragon.position.x, .3, dragon.position.z, ['#fff', '#e8dcc0'], 26, 5); } if (hit(LIFT + 1) && S.who === 'Grumble') Sound.clip('Help!');
+  dragon.position.set(lerp(2.8, 2.1, go) * far * (1 - rise), Math.sin(go * Math.PI) * .5 + Math.sin(up * Math.PI / 2) * 2.2 + rise * 9, lerp(-2.4, -1.9, go) - rise * 62); dragon.rotation.set(0, turn, .2 * Math.sin(up * Math.PI)); dragon.scale.setScalar(Math.max(.01, size)); princess.scale.setScalar(Math.max(.01, size));
+  if (go > 0) { d.aL.rotation.set(-1.45 * go, 0, .35 * go); d.aR.rotation.set(-1.45 * go, 0, -.35 * go); const flap = Math.sin(T * 15) * .75 * go; d.wL.rotation.y = flap; d.wR.rotation.y = -flap; }
+  const x = dragon.position.x + Math.sin(turn) * 1.55 * size, y = dragon.position.y + .75 * size, z = dragon.position.z + Math.cos(turn) * 1.55 * size, kick = Math.sin(T * 13);
+  princess.position.set(lerp(.75 * far, x, hold), y * hold, lerp(-.3, z, hold)); princess.rotation.set(0, -.15 + hold * .5, kick * .14 * hold);
+  if (go > 0) { p.aL.rotation.set(0, 0, -.2 - (2.2 + kick * .4) * go); p.aR.rotation.set(0, 0, .2 + (2.2 - kick * .4) * go); p.head.rotation.z = kick * .1 * go; }
+  d.shadow.visible = dragon.position.y < .6; princess.children[1].visible = hold < .1;
+  hero.rotation.y = lerp(.5, 2.1, part(t, GRAB, GRAB + .8) - part(t, GONE - 1, GONE));
+}
+function nextLine() {
+  const L = S.lines[++S.i]; $('picks').innerHTML = ''; $('nextBtn').hidden = false;
+  if (!L) return endScene(); drawSkip(); if (L.lesson) return lessonLine(L);
+  board(''); if (camMode !== 'scene') setCam('scene');
+  if (Array.isArray(L)) {
+    const [who, text, fx, act] = L, me = by(CHARS, P.eq.char); S.who = who; $('speaker').textContent = who === 'me' ? me.name : who; $('line').innerHTML = paint(text); cast(who); if (act === 'fly') S.fly = { t: 0 }; if (fx) { Sound.fx(fx); shake = calmMotion ? 0 : .5; } tell(text, who === 'me' ? me.rate || 1 : 1, who);
+    if (S.end && S.i === S.lines.length - 1) { S.who = 'party'; Sound.calm(false); Sound.fx('win'); }
+  } else {
+    S.who = ''; if (!S.end) cast('Grumble'); $('speaker').textContent = S.end ? 'Fix the sentence' : 'Fix it and hurt Grumble'; $('line').innerHTML = paint(L.ask, '<span class="gapp">_____</span>'); $('nextBtn').hidden = true; const right = L.right || L.opts[0]; tell(['Fix the sentence.', L.ask], 1, 'Wizard Moss');
+    $('picks').innerHTML = shuffle(L.opts).map(o => `<button class="btn verb">${o}</button>`).join('');
+    [...$('picks').children].forEach(b => b.onclick = () => {
+      if (b.textContent !== right) { b.disabled = true; b.classList.add('crossed'); Sound.fx('wrong'); $('line').innerHTML = 'Nearly! ' + paint(L.tip); tell(['Nearly!', L.tip], 1, 'Wizard Moss'); return; }
+      Sound.fx('right'); $('line').innerHTML = 'Yes! ' + paint(L.ask, `<span class="fill">${esc(right)}</span>`); $('picks').innerHTML = ''; $('nextBtn').hidden = false; $('nextBtn').focus({ preventScroll: true }); if (R) R.coins += 5, P.coins += 5, save();
+      if (L.kind || !dragon.visible) { burst(0, 2, .5, ['#ffe14d', '#fff', '#ffb02e'], 26, 6); Sound.say(['Yes!', plain(L.ask).replace('_', right)], 1, 'Wizard Moss'); }
+      else { HA.slash = SLASH; Sound.fx('slash'); starShot(hero.position.x + .6, 1.6, .6, () => hurtDragon(true)); }
+    });
+  }
+}
+function endScene() { const f = S.done; S = null; Sound.hush(); wizard.visible = princess.visible = dragon.visible = false; DG.hurt = DG.red = 0; redden(dragon, false); f(); }
+$('nextBtn').onclick = () => S && nextLine(); $('skip').onclick = () => S && skip(); $('again').onclick = () => S && S.said && Sound.say(...S.said);
+
+// ---------- Grumble gets hurt ----------
+// A right answer sends a gold star at him. When it lands: the world stops for a moment, he flashes red, is pushed back,
+// wobbles, shuts his eyes, sees stars, cries out, and his health bar drops. At half health he has a bump and a plaster.
+const DG = { hurt: 0, red: 0, bump: false, ko: 0 }, HURT = 1.25, shots = []; let stop = 0;
+function starShot(x, y, z, land, cols = ['#ffe14d', '#ffffff']) { shots.push({ t: 0, x, y, z, land, cols }); }
+function moveShots(dt) {
+  for (let i = shots.length - 1; i >= 0; i--) {
+    const s = shots[i], b = dragon.position, k = Math.min(1, s.t += dt * 2.1), e = k * k; if (!dragon.visible) { shots.splice(i, 1); continue; }
+    for (let j = 0; j < 2; j++) bit(lerp(s.x, b.x, e) + rnd(-.1, .1), lerp(s.y, b.y + 2, e) + Math.sin(k * 3.14) * 1.4, lerp(s.z, b.z + 1.4, e), rnd(-.6, .6), rnd(-.6, .6), 0, pick(s.cols), j ? .3 : .7, .32, 0);
+    if (k >= 1) { shots.splice(i, 1); s.land(); }
+  }
+}
+function hurtDragon(big, cols = ['#ffe14d', '#ff8a3c', '#ffffff']) {
+  const p = dragon.position; DG.hurt = big ? HURT : .7; DG.red = RED; stop = calmMotion ? 0 : big ? .1 : .05; if (!calmMotion) shake = big ? .55 : .3;
+  Sound.fx('thud'); Sound.clip(big && S ? 'Ouch!' : pick(['Ouch!', 'Argh! My head!', 'Not again!'])); burst(p.x, p.y + 2.2, p.z + 1.6, cols, big ? 44 : 20, big ? 9 : 6);
+  for (let i = 0; i < 6; i++) bit(p.x + rnd(-1, 1), p.y + rnd(1, 3), p.z + 1, rnd(-3, 3), rnd(2, 5), rnd(0, 3), '#b48cf0', .26, 1.1, 9);
+}
+function poseDragon(dt) {
+  const u = dragon.userData, k = Math.max(0, DG.hurt / HURT); DG.hurt -= dt; const hurt = DG.hurt > 0 || DG.ko > 0;
+  u.eyes.visible = !hurt; u.ouch.visible = hurt; u.bump.visible = DG.bump; u.dizzy.visible = hurt; u.dizzy.rotation.y = T * 7; u.dizzy.position.y = 3.95 + Math.sin(T * 5) * .1;
+  if (hurt) { const s = Math.sin(k * 24) * .2 * k; u.g.scale.set(1 + s, 1 - s, 1 + s); u.g.rotation.z = Math.sin(k * 19) * .34 * k; u.g.rotation.x = -.42 * k; u.g.position.z = -2.2 * k; u.head.rotation.set(-.35 * k, Math.sin(T * 16) * .25 * k, .3 * k); u.aL.rotation.set(-2.1 * k, 0, -.3); u.aR.rotation.set(-2.1 * k, 0, .3); }
+  else { u.g.rotation.x = u.g.position.z = 0; }
+}
+
+// ---------- Sword and shield ----------
+const SLASH = .34, BLOCK = .85, HA = { red: 0, slash: 0, block: 0, k: 0 };
+const glow = (g, c, o) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, side: THREE.DoubleSide, depthWrite: false })); m.visible = false; scene.add(m); return m; };
+const arcGeo = new THREE.RingGeometry(1.25, 2.35, 26, 1, -.2, Math.PI * .95); arcGeo.rotateX(-Math.PI / 2); const arc = glow(arcGeo, '#fff6c4', .9);
+const dome = glow(new THREE.CircleGeometry(1.45, 30), '#3b9bff', .4), rim = glow(new THREE.RingGeometry(1.33, 1.52, 34), '#e2f5ff', .95);
+function sword() { if (R && R.safe && R.phase === 'ask') return dash(); if (mode !== 'run' || R.over > 0 || HA.slash > .08) return; HA.slash = SLASH; HA.block = 0; Sound.fx('slash'); }
+function shield() { if (mode !== 'run' || R.over > 0 || HA.block > .45) return; HA.block = BLOCK; HA.slash = 0; Sound.fx('shield'); }
+const qBlock = new THREE.Quaternion().setFromUnitVectors(DOWN, new THREE.Vector3(.42, -.12, .9).normalize()), qSlash = new THREE.Quaternion(), vSlash = new THREE.Vector3();
+function poseArms(dt) {
+  const u = hero.userData, away = Math.cos(hero.rotation.y), x = hero.position.x, z = hero.position.z; HA.slash = Math.max(0, HA.slash - dt); HA.block = Math.max(0, HA.block - dt); let far = .17;
+  // Block: the left arm comes up in front, and the shield comes with it.
+  HA.k = lerp(HA.k, HA.block > 0 ? 1 : 0, Math.min(1, dt * 22)); if (HA.k < .01) HA.k = 0; else u.aL.quaternion.slerp(qBlock, HA.k);
+  dome.visible = rim.visible = HA.k > .05; if (dome.visible) { const s = HA.k * (1 + Math.sin(T * 30) * .02); [dome, rim].forEach(m => { m.position.set(x, 1.25 + u.g.position.y, z + 1.1 * away); m.scale.setScalar(s); }); }
+  // Slash: the arm swings from his right side to the front, always outside the body. The blade leads the arm.
+  arc.visible = HA.slash > 0;
+  if (arc.visible) {
+    const p = 1 - HA.slash / SLASH, e = 1 - (1 - p) ** 2, yaw = 1.45 - e * (u.staff ? 1.3 : 2), lead = yaw * 1.45; vSlash.set(Math.sin(yaw), .25 - e * .4, Math.cos(yaw)).normalize(); u.aR.quaternion.slerp(qSlash.setFromUnitVectors(DOWN, vSlash), Math.min(1, .35 + p * 6));
+    u.aim = [Math.sin(lead), .55 - e * .5, Math.cos(lead)]; far = 1; u.body.rotation.y = .3 - e * .6; arc.position.set(x, 1.15 + u.g.position.y, z + .3 * away); arc.rotation.set(.12, (away < 0 ? 0 : Math.PI) + 1 - e * 2, .22); arc.material.opacity = .95 * (1 - p * p);
+  } else u.body.rotation.y = 0;
+  grip(u, u.aim, HA.k, far);
+}
+
+// ---------- The run ----------
+// Pace: the run starts quick and gets faster all the time, as in Subway Surfers. A question turns on slow motion.
+let R = null, TS = 1; const PER = 5, MAXH = 5, GHP = 10, ASKD = 44;
+const QT = [0, 8, 6.5, 5], START = [0, 15, 17.5, 20], GROW = [0, .17, .2, .24], TOP = [0, 29, 34, 39], ROWT = [0, 1.3, 1.12, .96], ROWN = [0, 5, 6, 7];
+const topSpeed = () => Math.min(TOP[R.std], START[R.std] + (R.story ? R.ch : 0) + R.secs * GROW[R.std]);
+const fresh = (story, ch) => ({ story, ch, std: P.std, score: 0, coins: 0, right: 0, asked: 0, hearts: MAXH, streak: 0, miss: [], slain: 0, blocked: 0, secs: 0, pow: {}, armour: 0, clue: 0, gh: GHP });
+function newRun(story, ch) { R = fresh(story, ch); if (story) startScene(CHAPTERS[ch], ch, `Chapter ${ch + 1}: ${THEMES[ch].name}`, () => beginRun(ch)); else beginRun(ch); }
+function newRunQuick(ch) { R = fresh(true, ch); beginRun(ch); }
+function beginRun(ch) {
+  flash(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: 0, chMiss: [], wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], secs: 0, dx: 0, dy: 9, spit: 0 });
+  Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); R.teach = P.taught ? 0 : 1; R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
+  setTheme(ch); clearAll(); scenery(0); dress(); setCam('run'); Sound.music(ch); Sound.calm(false); $('quiz').hidden = true; R.gate = segment(); placeGate(); show('hud'); hudKey = ''; hud();
+  dragon.visible = true; dragon.scale.setScalar(1.15); if (document.activeElement) document.activeElement.blur(); if (!R.teach) hint(R.safe ? 'Warm up! The first gate is safe.' : THEMES[ch].name, 2.4);
+}
+let hintT = 0; function hint(t, s) { $('hint').textContent = t; $('hint').hidden = false; hintT = s; }
+
+// Rows: L jump, H slide, W wall, F monster (sword), C barrel (sword), B fireball (shield).
+const ROWS = {
+  move: [0, ['L..', '.L.', '..L', 'W.W', 'H.L', '.WW', 'W.L', 'WW.'], ['W.W', 'WL.', '.WH', 'H.W', 'LLL', '.WW', 'WH.', 'LWL', 'HHH'], ['WLW', 'HHH', 'LLL', 'WW.', '.WW', 'HWL', 'LWH', 'WHW', 'WWL', 'HWW']],
+  sword: [0, ['F..', '.F.', '..F', 'C.C', 'FFF', 'CWC', '.CF'], ['FFF', 'WFW', 'LFL', 'CWC', 'FWF', 'CFC', 'WCF'], ['FFF', 'WFW', 'FHF', 'WWF', 'FWW', 'CFC', 'WCW']],
+  shield: [0, ['.B.', 'B.B', 'BBB', '.BB'], ['BBB', 'WBW', 'B.B', 'LBL'], ['BBB', 'WBW', 'BWW', 'LBH', 'WWB', 'BFB']]
+};
+function segment() {
+  const std = R.std, v = topSpeed() + 1.5, gap = Math.max(17, v * (ROWT[std] - Math.min(.2, R.asked * .025))), first = !R.segEnd, s = R.segEnd + (first ? 34 : 4), n = R.teach && first ? 6 : R.safe && first ? 2 : ROWN[std], bag = k => shuffle(ROWS[k][std]);
+  const m = bag('move'), a = bag('sword'), b = bag('shield'), rows = R.teach && first ? ['.W.', 'LLL', 'HHH', 'FFF', 'BBB', 'C.C'] : R.safe && first ? ['...', '...'] : [...shuffle([a[0], b[0], m[0], m[1]]), ...shuffle([m[2], pick([a[1], b[1]]), m[3]])].slice(0, n), pr = 1 + Math.floor(Math.random() * (n - 1));
+  rows.forEach((row, r) => {
+    const w = s + r * gap + (r && R.teach && first ? 8 : 0), free = [];
+    if (R.teach && first && r < 5) R.tut.push({ w, k: ['move', 'jump', 'duck', 'sword', 'shield'][r] });
+    [...row].forEach((c, i) => {
+      const x = (i - 1) * LANE;
+      if (c === 'L') spawn('low' + TH, w, x, 0, { type: 'low', shadow: 2 });
+      else if (c === 'H') spawn('high' + TH, w, x, 0, { type: 'high' });
+      else if (c === 'W') spawn('wall' + TH, w, x, 0, { type: 'wall', shadow: 2.6 });
+      else if (c === 'F') spawn('foe', w, x, 0, { type: 'foe', shadow: 1.5 });
+      else if (c === 'C') spawn('crate', w, x, 0, { type: 'crate', shadow: 1.9 });
+      else if (c === 'B') spawn('ball', w, x, -50, { type: 'ball' });
+      if (c !== 'W') free.push(i);
+    });
+    const l = pick(free), c = row[l];
+    for (let i = -3; i <= 3; i++) { const y = c === 'L' ? .7 + Math.max(0, 1.9 - i * i * .28) : .8; if ('HFC'.includes(c) && i === 0) continue; spawn('coin', w + i * 1.7, (l - 1) * LANE, y, { type: 'coin' }); }
+    // One power-up is on the road before each question.
+    if (r === pr) { const k = R.hearts < MAXH - 1 && Math.random() < .5 ? 'heart' : pick(['magnet', 'double', 'armour', 'clue', 'clue', 'magnet']); spawn('pow_' + k, w + gap * .5, (pick(free) - 1) * LANE, 1.15, { type: 'pow', k, s: 1.25 }); }
+  });
+  const gw = s + n * gap + v * .5 + ASKD; R.segEnd = gw + v * 1.9 + 6; return { w: gw, q: nextQuestion() };
+}
+function placeGate() { const g = R.gate; g.words = shuffle([g.q.a, g.q.w1, g.q.w2]); g.words.forEach((w, i) => sign(i, w)); gates.visible = true; }
+
+// Each chapter and Standard has its own shuffled bag, so a question returns only when the bag is empty.
+function nextQuestion() {
+  const ch = R.story ? R.ch : Math.floor(Math.random() * 5), key = ch + '-' + R.std, list = QUESTIONS[ch][R.std]; let bag = P.bags[key];
+  if (!bag || !bag.length) bag = P.bags[key] = shuffle(list.map((_, i) => i));
+  const i = bag.pop(); save(); const [s, a, w1, w2, tip] = (list[i] || list[0]).split('|'); return { s, a, w1, w2, tip, key, i };
+}
+const full = q => plain(q.s).replace('_', q.a);
+
+function ask() {
+  const g = R.gate; R.phase = 'ask'; R.asked++; R.dash = false; R.q = QT[R.std]; R.tick = 4; R.shut = -1; Sound.calm(true); Sound.tempo(.72); Sound.fx('slow'); Sound.fx('ask'); $('hint').hidden = true; $('slowmo').style.opacity = 1;
+  $('quiz').className = ''; $('quiz').hidden = false; $('tip').hidden = true; $('answers').hidden = false; $('q').innerHTML = paint(g.q.s); $('keyWhen').hidden = !g.q.s.includes('{');
+  $('answers').innerHTML = g.words.map(w => `<button>${esc(w)}</button>`).join(''); [...$('answers').children].forEach((b, i) => b.onclick = () => { b.blur(); if (R.phase !== 'ask') return; if (R.lane === i) dash(); else goLane(i); });
+  if (R.clue) { R.clue--; R.shut = pick([0, 1, 2].filter(i => g.words[i] !== g.q.a)); $('answers').children[R.shut].className = 'crossed'; sign(R.shut, g.words[R.shut], 'bad'); hint('Magic clue: one gate is closed!', 1.6); }
+  $('goBtn').hidden = !R.safe; if (R.safe) { R.asked--; $('quiz').className = 'safe'; $('slowmo').style.opacity = 0; hint('Safe gate: no clock! Choose, then go.', 9); }
+  mark(); Sound.say(plain(g.q.s).replace('_', ', blank, ')); if (!P.asked && !R.safe) { P.asked = 1; hint('Run to the gate with the right word!', 3); }
+}
+function mark() { [...$('answers').children].forEach((b, i) => b.classList.toggle('on', i === R.lane)); gateBits.forEach((b, i) => { b.door.material.opacity = i === R.lane ? .75 : .3; }); }
+$('goBtn').onclick = () => { $('goBtn').blur(); dash(); };
+function dash() { if (R.phase !== 'ask' || R.dash) return; R.dash = true; R.bonus = Math.round(R.q * 10); Sound.fx('dash'); }
+function judge() {
+  const g = R.gate, q = g.q, mine = g.words[R.lane], ok = mine === q.a, x = (R.lane - 1) * LANE, quiz = $('quiz');
+  // The safe gate: a wrong word only pushes the knight back, Moss explains, and the pupil tries again.
+  if (R.safe && !ok) { R.dash = false; R.back = 15; Sound.fx('no'); $('answers').children[R.lane].classList.add('crossed'); sign(R.lane, mine, 'bad'); $('tip').hidden = false; $('tip').innerHTML = `<b>No heart lost. Look again!</b>Wizard Moss: ${paint(TIPS[q.tip])}`; Sound.say(plain(TIPS[q.tip]), 1, 'Wizard Moss'); return; }
+  if (R.safe) R.n--;
+  R.phase = 'told'; R.n++; $('hint').hidden = true; $('slowmo').style.opacity = 0; $('answers').hidden = $('goBtn').hidden = true; $('tip').hidden = false;
+  gateBits[R.lane].door.visible = false; g.words.forEach((w, i) => sign(i, w, w === q.a ? 'good' : i === R.lane ? 'bad' : '', true));
+  $('q').innerHTML = paint(q.s, (ok ? '' : `<span class="bad-w cross">${esc(mine)}</span> `) + `<span class="fill">${esc(q.a)}</span>`);
+  if (R.safe) { R.safe = 0; R.wait = 2.8; quiz.className = 'good'; addCoins(5); Sound.fx('right'); burst(x, 2, 0, ['#ffe14d', '#fff', '#7dff9a', '#6fd6ff'], 30, 8); $('tip').innerHTML = '<b>You are ready!</b>Now the clock is on, and Grumble fights back.'; Sound.say(full(q)); }
+  else if (ok) {
+    const b = R.dash ? R.bonus : 0; R.right++; R.chRight++; R.streak++; R.score += 100 + b; addCoins(5); R.wait = 2; quiz.className = 'good'; Sound.fx('right'); burst(x, 2, 0, ['#ffe14d', '#fff', '#7dff9a', '#6fd6ff'], 30, 8);
+    let m = b ? `Fast answer! ${b} bonus points.` : 'That hurts Grumble! You get 5 coins.'; if (R.streak % 3 === 0 && R.hearts < MAXH) { R.hearts++; Sound.fx('heart'); m = '3 in a row! You get a heart back.'; }
+    $('tip').innerHTML = `<b>${pick(['Correct!', 'Well done!', 'Great job!', 'Brilliant!'])}</b>${m}`; Sound.say(full(q));
+    HA.slash = SLASH; Sound.fx('slash'); const last = R.story && R.n >= PER; if (last) R.wait = 3; starShot(x, 1.6, -1, () => { wound(2, last); hurtDragon(true); });
+  } else {
+    R.streak = 0; R.hearts--; HA.red = RED; R.wait = 3.8; quiz.className = 'bad'; Sound.fx('wrong'); Sound.clip('Ha ha! Wrong!'); if (!calmMotion) shake = .5; burst(x, 2, 0, ['#e33a36', '#888'], 26, 7); R.trip = .8;
+    const seen = { s: q.s, a: q.a, bad: mine, tip: TIPS[q.tip] }; R.miss.push(seen); R.chMiss.push(seen); (P.bags[q.key] = P.bags[q.key] || []).unshift(q.i); save();
+    $('tip').innerHTML = `<b>Not quite!</b>Wizard Moss: ${paint(TIPS[q.tip])}`; if (R.hearts <= 0) R.over = 3.4;
+  }
+  R.dash = false; Sound.calm(false); Sound.tempo(1); hud();
+}
+// Grumble's health
+function wound(n, last) {
+  R.gh = Math.max(last ? 0 : .5, R.gh - n); DG.bump = R.gh <= GHP / 2;
+  if (last && R.gh <= 0) { DG.ko = 9; hint('Grumble falls down!', 2); }
+  if (!R.story && R.gh <= .5) { R.gh = GHP; DG.bump = false; addCoins(20); hint('Grumble is dizzy! You get 20 coins!', 2); Sound.fx('win'); }
+}
+function addCoins(n) { const k = R.pow.double > 0 ? 2 : 1; R.coins += n * k; R.chCoins += n * k; P.coins += n * k; }
+function gain(k) {
+  const p = POWERS[k]; Sound.fx(k === 'heart' ? 'heart' : 'power'); burst(R.x, 1.4, 0, [p.col, '#fff', '#ffe14d'], 22, 6); hint(`${p.name}: ${p.tip}`, 1.8);
+  if (p.secs) R.pow[k] = p.secs; else if (k === 'heart') R.hearts = Math.min(MAXH, R.hearts + 1); else R[k] = Math.min(2, R[k] + 1);
+}
+let hudKey = '';
+function hud() {
+  const k = [R.hearts, R.coins, Math.round(R.score), Math.ceil(R.pow.magnet || 0), Math.ceil(R.pow.double || 0), R.armour, R.clue, R.gh].join(); if (k === hudKey) return; hudKey = k;
+  $('hearts').innerHTML = Array.from({ length: MAXH }, (_, i) => i < R.hearts ? I.heart : I.heart.replace('class="ico"', 'class="ico off"')).join(''); $('hearts').setAttribute('aria-label', R.hearts + ' hearts');
+  $('hCoins').innerHTML = I.coin + R.coins; $('hScore').innerHTML = I.star + Math.round(R.score); $('gbar').style.width = $('glag').style.width = R.gh / GHP * 100 + '%';
+  const on = [['magnet', R.pow.magnet], ['double', R.pow.double], ['armour', R.armour], ['clue', R.clue]].filter(x => x[1] > 0);
+  $('pows').innerHTML = on.map(([k, v]) => `<span class="chip"><img alt="" src="${thumb('p' + k, () => new THREE.Mesh(forge([['pow_' + k]]), toon), 0, 2.3)}">${POWERS[k].name}${POWERS[k].secs ? ' ' + Math.ceil(v) : v > 1 ? ' x' + v : ''}</span>`).join('');
+}
+
+// You can always change lanes, also in a dash. A new lane stops the dash.
+function goLane(l) { l = Math.max(0, Math.min(2, l)); if (l === R.lane || R.over > 0) return; R.lane = l; R.dash = false; Sound.fx('lane'); if (R.phase === 'ask') mark(); }
+function jump() { if (R.safe && R.phase === 'ask') return dash(); if (R.y <= .01 && R.over <= 0) { R.vy = 11.6; R.y = .02; R.slide = 0; Sound.fx('jump'); } }
+function duck() { if (R.over > 0) return; if (R.y > .05) R.vy = -16; if (R.slide <= 0) Sound.fx('slide'); R.slide = .75; }
+const act = { left: () => goLane(R.lane - 1), right: () => goLane(R.lane + 1), up: jump, down: duck, sword, shield };
+
+function hit(e) {
+  R.guard = !R.safe && R.armour > 0; if (!R.guard) HA.red = RED; R.trip = .7; R.inv = 1.5; e.gone = .01; Sound.fx('hit'); if (!calmMotion) shake = .6; burst(e.x, 1, 0, ['#fff', '#ffe14d', '#c9d3e6'], 16, 6); R.sp *= .6; R.secs = Math.max(0, R.secs - 6);
+  if (R.safe) hint(e.type === 'foe' || e.type === 'crate' ? 'No heart lost. Use your sword!' : e.type === 'ball' ? 'No heart lost. Use your shield!' : 'No heart lost. Try the next one!', 1.4); else if (R.armour > 0) { R.armour--; hint('Magic armour saved you!', 1.2); } else { R.hearts--; if (e.type === 'foe' || e.type === 'crate') hint('Use your sword!', 1.2); if (e.type === 'ball') hint('Use your shield!', 1.2); if (R.hearts <= 0) R.over = 1.6; } hud();
+}
+function smash(e) {
+  const foe = e.type === 'foe'; if (foe) redden(e.m, true); e.gone = .01; R.slain++; addCoins(3); R.score += 20; Sound.fx(foe ? 'bonk' : 'crack'); stop = Math.max(stop, calmMotion ? 0 : .035); burst(e.x, 1, e.m.position.z, foe ? ['#23a890', '#a8f0d2', '#fff'] : ['#b87742', '#ffc928', '#7a4a26'], 18, 7);
+  if (!R.said && foe) { R.said = 1; Sound.clip('Take that!', by(CHARS, P.eq.char).rate); }
+}
+const TUT = { move: ['Press the left or right arrow to move', 'Swipe left or right to move'], jump: ['Press the up arrow to jump', 'Swipe up to jump'], duck: ['Press the down arrow to slide', 'Swipe down to slide'], sword: ['Press Space to use your sword', 'Tap to use your sword'], shield: ['Press F to hold up your shield', 'Tap the shield button to stop the fire'] };
+
+function runStep(dt) {
+  // Speed of time. A question slows the world so that the gate arrives exactly when the time is up.
+  const goal = topSpeed(); let want = 1, left = R.gate.w - R.d; stop -= dt;
+  if (R.back > 0) { const b = Math.min(R.back, dt * 34); R.back -= b; R.d -= b; left += b; }
+  if (R.phase === 'ask' && R.safe) { want = R.dash ? 1.7 : Math.max(0, Math.min(.7, (left - 14) / 12)); R.step += dt * 7; } else if (R.phase === 'ask') { R.q -= dt * (R.dash ? 0 : 1); want = R.dash ? 1.7 : Math.max(0, left) / Math.max(.02, R.q) / R.sp; } else if (R.phase === 'told' && R.miss.length && R.wait > 1.8 && $('quiz').className === 'bad') want = .32;
+  let near = null; if (R.phase === 'run' && R.tut.length) { const t = R.tut[0], z = t.w - R.d; if (z < -1) R.tut.shift(); else if (z < 30) { near = t; hint(TUT[t.k][matchMedia('(pointer: coarse)').matches ? 1 : 0], .2); const done = { move: R.lane !== 1, jump: R.y > .1, duck: R.slide > 0, sword: HA.slash > 0, shield: HA.block > 0 }[t.k]; if (z < 14 && !done) want = .3; } }
+  if (R.over > 0) want = 0; TS = R.phase === 'ask' && !R.dash && R.q < QT[R.std] - .4 ? want : lerp(TS, want, dt * (want < TS ? 11 : 4)); const s = stop > 0 ? 0 : dt * TS;
+  if (R.phase === 'run') R.secs += s; R.sp = lerp(R.sp, goal, dt * 1.5); const v = R.sp * s; R.v = dt > 0 ? v / dt : 0; R.d += v; R.score += v * .5; R.step += v; left -= v;
+  for (const k in R.pow) if (R.phase !== 'ask') R.pow[k] -= s; R.inv -= dt; R.trip -= dt;
+  // The knight
+  R.x = lerp(R.x, (R.lane - 1) * LANE, dt * 14); if (R.y > 0) { const j = R.phase === 'ask' ? dt * .6 : s; R.vy -= 31 * j; R.y += R.vy * j; if (R.y <= 0) { R.y = 0; R.land = .2; burst(R.x, .1, .2, by(TRAILS, P.eq.trail).cols, 5, 2); } } R.slide -= R.phase === 'ask' ? dt * .6 : s;
+  const u = hero.userData, ph = R.step * .72, run = R.over > 0 ? 0 : 1, sl = R.slide > 0 && R.y < .3;
+  hero.position.set(R.x, 0, 0); hero.rotation.y = Math.PI; hero.visible = !(R.guard && R.inv > 0 && R.over <= 0 && Math.floor(R.inv * 14) % 2);
+  u.g.position.y = R.y + (sl ? .1 : R.y > 0 ? 0 : Math.abs(Math.sin(ph)) * .15 * run); u.g.rotation.set(sl ? -1.15 : R.over > 0 ? 0 : .16 * run, 0, (R.x - (R.lane - 1) * LANE) * -.15 + (R.trip > 0 ? Math.sin(R.trip * 26) * .16 : 0));
+  // Run: arms and legs swing. Jump: he stretches up with his sword high, spreads his arms as he falls, and bends when he lands. Slide: one leg out, sword held clear.
+  const air = R.y > 0, up = Math.max(-1, Math.min(1, R.vy / 12)), sw = Math.sin(ph) * run, to = (o, v) => { o.rotation.x += (v - o.rotation.x) * Math.min(1, dt * 22); }, st = u.staff ? AIM.staff : 0;
+  R.land = Math.max(0, (R.land || 0) - dt); const sq = air ? up * .07 : -Math.sin(R.land / .2 * Math.PI) * .13; u.g.scale.set(1 - sq * .5, 1 + sq, 1 - sq * .5);
+  to(u.lL, sl ? -.75 : air ? -.95 + up * .25 : sw * 1.1); to(u.lR, sl ? -.1 : air ? .55 + up * .3 : -sw * 1.1);
+  if (sl) armsTo(u, [-.5, 0, -.45], [-.35, 0, .55], st || AIM.slide, dt * 18);
+  else if (air) armsTo(u, [-.7, 0, -.95 + up * .35], [-.25, 0, 1.75 + up * .4], st || AIM.jump, dt * 16);
+  else armsTo(u, [-sw * .75, 0, -.24], [sw * .55, 0, .34], st || AIM.run, dt * 24);
+  u.head.rotation.set(sl ? .8 - HA.k * .75 : air ? -.12 - up * .12 : -.08, 0, 0);
+  if (u.cape) u.cape.rotation.x = .35 + run * .5 + Math.sin(R.step * .8) * .1; hero.children[1].scale.setScalar(1.3 - Math.min(.7, R.y * .3)); poseArms(dt);
+  if (Math.random() < s * (P.eq.trail === 'none' ? 9 : 42) && R.y < .2) bit(R.x + rnd(-.35, .35), rnd(.1, P.eq.trail === 'none' ? .2 : .7), .5, rnd(-.6, .6), rnd(.5, 2.2), 0, pick(by(TRAILS, P.eq.trail).cols), P.eq.trail === 'none' ? .16 : .27, .6, 3);
+  if (R.sp > 21 && TS > .8 && !calmMotion && Math.random() < s * (R.sp - 18) * 2) bit(pick([-1, 1]) * rnd(4.5, 8), rnd(1, 6), -28, 0, 0, 20, '#ffffff', .1, 1, 0);
+  // Things on the road
+  const reach = 3.2 + R.sp * .15;
+  for (let i = live.length - 1; i >= 0; i--) {
+    const e = live[i], z = R.d - e.w, dx = Math.abs(e.x - R.x); if (e.type === 'deco') continue;
+    if (e.gone) { e.gone += dt; e.y += dt * 14; e.x += dt * (e.x >= R.x ? 11 : -11); e.w += dt * 14; e.m.rotation.x += dt * 11; e.m.rotation.z += dt * 7; if (e.gone > .8) drop(i); continue; }
+    if (e.type === 'coin') {
+      e.m.rotation.y = T * 3.4 + e.w * .25;
+      if (R.pow.magnet > 0 && z > -11 && z < 1) { e.x = lerp(e.x, R.x, dt * 11); e.y = lerp(e.y, R.y + 1, dt * 11); }
+      if (Math.abs(z) < .9 && dx < 1.05 && Math.abs(e.y - (R.y + (sl ? .5 : 1))) < 1.35) { addCoins(1); R.score += 5; Sound.fx('coin'); burst(e.x, e.y, 0, ['#ffe14d', '#fff7c2'], 4, 3); drop(i); }
+    } else if (e.type === 'pow') {
+      e.m.rotation.y = Math.sin(T * 2.4) * .7; e.y = 1.2 + Math.sin(T * 3) * .16; if (Math.random() < dt * 9 && z > -40) bit(e.x + rnd(-.6, .6), e.y + rnd(-.6, .6), z, 0, 1, 0, '#fff7c2', .14, .5, 0);
+      if (Math.abs(z) < 1 && dx < 1.3) { gain(e.k); drop(i); }
+    } else if (e.type === 'ball') {
+      // A fireball leaves Grumble's mouth and reaches the knight exactly at its place on the road.
+      const far = Math.max(34, R.sp * 1.7), k = -z / far; if (k > 1) { e.y = -50; continue; } if (!e.lit) { e.lit = 1; R.spit = .45; Sound.fx('fire'); }
+      e.fly = [lerp(e.x, dragon.position.x, k), 1.2 + (dragon.position.y + 1.4) * k * k, dragon.position.z * k]; e.y = e.fly[1]; e.m.rotation.z = T * 9; if (Math.random() < dt * 40) bit(...e.fly, rnd(-1, 1), rnd(0, 2), -4, pick(['#ff5a1f', '#ffb02e', '#ffe14d']), .3, .4, 0);
+      if (z > -1.1 && dx < 1.4 && R.over <= 0) {
+        if (HA.block > 0) { R.blocked++; R.score += 30; addCoins(3); Sound.fx('clang'); stop = calmMotion ? 0 : .05; burst(R.x, 1.3, -1.2, ['#6fd6ff', '#fff', '#ffb02e'], 22, 7); starShot(R.x, 1.4, -1.4, () => { wound(.5); hurtDragon(false, ['#ff5a1f', '#ffb02e', '#ffe14d']); }, ['#ff5a1f', '#ffb02e']); drop(i); }
+        else if (R.inv <= 0 && z > -.4) { hit(e); drop(i); }
+      } else if (z > 2) drop(i);
+    } else {
+      const foe = e.type === 'foe'; if (foe && !e.gone) { e.y = Math.abs(Math.sin(T * 7 + e.x)) * .22; e.m.rotation.z = Math.sin(T * 7 + e.x) * .08; }
+      if ((foe || e.type === 'crate') && HA.slash > .02 && z > -reach && z < 1 && dx < 1.7) { smash(e); continue; }
+      if (R.inv <= 0 && R.over <= 0 && Math.abs(z) < .75 && dx < 1.45 && (e.type === 'low' ? R.y < .72 : e.type === 'high' ? !sl : e.type === 'crate' ? R.y < 1.5 : R.y < 2.6)) hit(e);
+    }
+  }
+  // Questions
+  gates.position.z = -left; gates.position.y = Math.max(0, -left) * 4;
+  if (R.phase === 'run' && left <= ASKD) { if (R.n + 1 < PER || !R.story) R.next = segment(); ask(); }
+  else if (R.phase === 'ask') {
+    const k = Math.max(0, R.q / QT[R.std]); $('tbar').style.transform = `scaleX(${k})`; $('quiz').classList.toggle('low', k < .35);
+    const t = Math.ceil(R.q); if (t < R.tick && !R.dash) { R.tick = t; if (t > 0) Sound.fx('tick'); }
+    if (R.back <= 0 && (left <= .05 || R.q <= 0)) judge();
+  }
+  if (R.phase === 'told') {
+    R.wait -= dt; if (left < -9) gates.visible = false;
+    if (R.wait <= 0 && R.over <= 0) {
+      $('quiz').hidden = true; if (R.story && R.n >= PER) return chapterDone();
+      R.gate = R.next; placeGate(); R.phase = 'run'; R.teach = 0; if (!P.taught) { P.taught = true; save(); } hint(R.n ? 'Faster!' : 'Now run!', 1); Sound.fx('faster');
+      if (!R.story && R.n && R.n % PER === 0) { flash(); setTheme((TH + 1) % 5); Sound.music(TH); R.ch = TH; decoW = Math.max(decoW, R.d + 90); hint(THEMES[TH].name, 2); }
+    }
+  }
+  if (R.phase !== 'ask') Sound.tempo(1 + Math.min(.4, (R.sp - 15) * .018));
+  if (R.over > 0) { R.over -= dt; hero.visible = true; u.g.rotation.x = -.5; u.g.position.y = 0; if (R.over <= 0) return gameOver(); }
+  // Grumble flies ahead
+  const du = dragon.userData, quiz = R.phase !== 'run', wide = innerWidth > innerHeight, tired = 1 - R.gh / GHP, f = Math.sin(T * (10 - tired * 4)); R.spit -= s;
+  R.dx = lerp(R.dx, quiz ? (wide ? 5.4 : 2.7) : Math.sin(T * .7) * 3.4, dt * 3); R.dy = lerp(R.dy, quiz ? 0 : 4.3 - tired * 1.2, dt * 3); if (DG.ko > 0) { DG.ko += dt * 9; R.dy -= dt * Math.max(0, DG.ko - 16) * .8; }
+  dragon.position.set(R.dx, R.dy + Math.sin(T * 1.8) * (quiz ? .12 : .5), lerp(dragon.position.z, quiz ? -11.5 : -15, dt * 3)); dragon.scale.setScalar(lerp(dragon.scale.x, quiz ? .92 : 1.15, dt * 3)); dragon.rotation.set(0, DG.ko > 0 ? T * 9 : Math.sin(T * .7) * .3 - (quiz && wide ? .35 : 0), Math.sin(T * 1.3) * .16 * tired);
+  du.g.scale.set(1, 1, 1); du.g.rotation.set(0, 0, 0); du.wL.rotation.y = f * .8; du.wR.rotation.y = -f * .8; du.shadow.visible = false; du.head.rotation.set(R.spit > 0 ? .5 : Math.sin(T * 3) * .1, 0, 0); du.aL.rotation.set(R.spit > 0 ? -1.6 : -.3, 0, -.2); du.aR.rotation.set(R.spit > 0 ? -1.6 : -.3, 0, .2);
+  hud();
+}
+
+// ---------- Results ----------
+function results(title, text, stars, right, asked, coins, miss, next, fn) {
+  mode = 'result'; arc.visible = dome.visible = rim.visible = dragon.visible = false; HA.slash = HA.block = HA.k = 0; $('slowmo').style.opacity = 0; Sound.tempo(1); $('quiz').hidden = true; $('rTitle').textContent = title; $('rText').textContent = text; $('stars').hidden = stars < 0; $('stars').innerHTML = [0, 1, 2].map(i => i < stars ? I.star : I.star.replace('class="ico"', 'class="ico off"')).join('');
+  $('nums').innerHTML = `<div><b>${right} of ${asked}</b>right</div><div><b>${coins}</b>coins</div><div><b>${Math.round(R.score)}</b>points</div>`;
+  const seen = [...new Map(miss.map(m => [m.s, m])).values()]; $('fix').hidden = !seen.length; $('fix').innerHTML = '<h3>Read these again</h3><ul>' + seen.map(m => `<li>${paint(m.s, `<span class="bad-w cross">${esc(m.bad)}</span> <span class="fill">${esc(m.a)}</span>`)}<small>${paint(m.tip)}</small></li>`).join('') + '</ul>';
+  $('rLearn').hidden = !(R.story && stars < 0); $('rNext').textContent = next; $('rNext').onclick = fn; show('result'); Sound.calm(true); save();
+}
+function chapterDone() {
+  const ch = R.ch, r = R.chRight; P.open = Math.max(P.open, Math.min(4, ch + 1)); Sound.fx('win'); const st = r >= PER ? 3 : r >= 3 ? 2 : 1; hero.visible = true;
+  if (ch === 4) { P.coins += 50; R.coins += 50; save(); return startScene(ENDING, 4, 'The end of the road', () => { mode = 'result'; postScore(); R.party = 1; hero.position.set(0, 0, 0); hero.rotation.y = 0; results('You saved the princess!', 'Thank you, brave knight! A bonus of 50 coins is yours.', st, R.right, R.asked, R.coins, R.miss, 'Leaderboard', () => { toMenu(); bTab = P.std; drawBoard(); show('board'); }); }); }
+  results(`${THEMES[ch].name}: done!`, 'Wizard Moss says: ' + LESSONS[ch].wise, st, r, PER, R.chCoins, R.chMiss, 'Next chapter', () => { R.hearts = Math.min(MAXH, R.hearts + 2); startScene(CHAPTERS[ch + 1], ch + 1, `Chapter ${ch + 2}: ${THEMES[ch + 1].name}`, () => beginRun(ch + 1)); });
+}
+function gameOver() {
+  Sound.fx('over'); postScore(); const best = DB.scores.filter(s => s.id === DB.cur && s.std === R.std)[0], top = best && Math.round(R.score) >= best.score && R.score > 0;
+  results(top ? 'New best score!' : 'Good try, knight!', R.story ? 'Wizard Moss can teach you this chapter again. Or run now!' : 'Rest a little, then run again.', -1, R.right, R.asked, R.coins, R.miss, 'Try again', R.story ? (ch => () => { newRunQuick(ch); })(R.ch) : () => newRun(false, Math.floor(Math.random() * 5)));
+}
+$('rLearn').onclick = () => startLesson(R.ch);
+$('rMenu').onclick = () => { postScore(); toMenu(); };
+function pause() { if (mode !== 'run') return; mode = 'pause'; Sound.calm(true); Sound.hush(); show('hud', 'pause'); $('goOn').focus({ preventScroll: true }); }
+$('pauseBtn').onclick = pause; $('goOn').onclick = () => { mode = 'run'; Sound.calm(R.phase === 'ask'); show('hud'); $('goOn').blur(); }; $('quit').onclick = () => { postScore(); toMenu(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+// ---------- Controls ----------
+addEventListener('keydown', e => {
+  const k = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ' ': 'sword', x: 'sword', f: 'shield', c: 'shield' }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  if (mode === 'run') { if (k) { e.preventDefault(); if (!e.repeat) act[k](); } else if (e.key === 'Enter') { e.preventDefault(); dash(); } else if (/^[123]$/.test(e.key)) goLane(+e.key - 1); else if (e.key === 'Escape' || e.key === 'p') pause(); }
+  else if (mode === 'pause' && e.key === 'Escape') $('goOn').click();
+  else if (mode === 'scene' && (e.key === 'Enter' || e.key === ' ') && !e.target.closest('button') && !$('nextBtn').hidden) { e.preventDefault(); if (!e.repeat) nextLine(); }
+});
+// Swipe to move, tap to use the sword. One finger can make several moves without lifting, if each one has a new direction.
+let sw = null;
+// One hand can hold the shield button while the other hand swipes. A swipe that starts on an answer does not also choose that answer.
+let swiped = false;
+addEventListener('pointerdown', e => { if (mode !== 'run') return; Sound.start(); swiped = false; if (sw && !e.isPrimary && !(sw.btn && !sw.dir)) return; sw = { id: e.pointerId, x: e.clientX, y: e.clientY, dir: '', btn: !!e.target.closest('button') }; });
+addEventListener('click', e => { if (swiped && mode === 'run' && e.target.closest('#answers')) { e.stopPropagation(); e.preventDefault(); } swiped = false; }, true);
+addEventListener('pointermove', e => {
+  if (!sw || e.pointerId !== sw.id || mode !== 'run') return; const x = e.clientX - sw.x, y = e.clientY - sw.y; if (Math.max(Math.abs(x), Math.abs(y)) < 26) return;
+  const d = Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'); sw.x = e.clientX; sw.y = e.clientY; if (d !== sw.dir) { sw.dir = d; act[d](); }
+});
+addEventListener('pointerup', e => { if (!sw || e.pointerId !== sw.id) return; swiped = !!sw.dir; if (!sw.dir && !sw.btn && mode === 'run' && !(R.safe && R.phase === 'ask')) sword(); sw = null; }); addEventListener('pointercancel', e => { if (sw && e.pointerId === sw.id) sw = null; });
+$('shieldBtn').addEventListener('pointerdown', shield); $('swordBtn').addEventListener('pointerdown', sword);
+// ---------- Main loop ----------
+function update(dt) {
+  T += mode === 'run' ? dt * Math.max(TS, .25) : dt; let back = 0;
+  if (mode === 'run') { runStep(dt); back = R.v || 0; }
+  else if (mode !== 'pause') {
+    const talk = a => S && S.who === a; hero.visible = true;
+    if (mode !== 'result' && !S) HA.slash = 0; if (S && S.who === 'party') { [hero, princess, dragon].forEach(cheer); if (Math.random() < dt * 30) bit(rnd(-5, 5), 6, rnd(-2, 2), rnd(-1, 1), 0, 0, pick(['#ff5d5d', '#ffe14d', '#4db8ff', '#4fd46b', '#ff6fa8']), .22, 2.4, 3); }
+    else if (mode === 'result' || S && S.joy > 0) { cheer(hero); if (S) S.joy -= dt; } else idle(hero, talk('me'));
+    if (!(S && S.who === 'party')) { if (princess.visible) idle(princess, talk('Princess Aria')); if (dragon.visible) { dragon.userData.shadow.visible = true; idle(dragon, talk('Grumble')); } if (wizard.visible) idle(wizard, talk('Wizard Moss')); if (S && S.fly) flyAway(dt); } if (HA.slash > 0 || arc.visible) poseArms(dt);
+    if (mode === 'shop') { hero.rotation.y = T * .8; if (P.eq.trail !== 'none' || sTab === 3) { const t = by(TRAILS, sTab === 3 ? sPick : P.eq.trail); if (t.id !== 'none' && Math.random() < dt * 30) bit(rnd(-.8, .8), .2, rnd(-.5, .5), rnd(-1, 1), rnd(1, 3), 0, pick(t.cols), .24, .8, 3); } }
+  }
+  if (mode !== 'pause') { HA.red -= dt; DG.red -= dt; redden(hero, pulse(HA.red)); redden(dragon, pulse(DG.red)); if (dragon.visible) poseDragon(stop > 0 ? 0 : dt); moveShots(dt); if (mode !== 'run') stop -= dt; }
+  const d = mode === 'run' || mode === 'pause' || mode === 'result' ? (R ? R.d : 0) : 0; if (mode === 'run') scenery(d);
+  for (let i = live.length - 1; i >= 0; i--) { const e = live[i], z = d - e.w; if (z > 14) { drop(i); continue; } if (e.fly && !e.gone) e.m.position.set(...e.fly); else e.m.position.set(e.x, e.y, z); e.m.visible = z > -160; }
+  if (road.material.map) { road.material.map.offset.y = (d / ROAD) % 1; ground.material.map.offset.y = (d / 14) % 1; }
+  moveBits(dt, back);
+  const a = airGeo.attributes.position, down = TH === 1 || TH === 4 ? .5 : -1.1; for (let i = 0; i < AIR; i++) { let y = a.getY(i) + down * dt * (1 + i % 3 * .4), z = a.getZ(i) + back * dt; if (y < 0) y = 12; if (y > 12) y = 0; if (z > -3) z -= 42; a.setXYZ(i, a.getX(i) + Math.sin(T + i) * dt * .5, y, z); } a.needsUpdate = true;
+  if (hintT > 0 && mode === 'run') { hintT -= dt; if (hintT <= 0) $('hint').hidden = true; }
+  shake = Math.max(0, shake - dt * 1.6); const sh = shake * .3;
+  if (camMode === 'run' && R) { camP.x = R.x * .62; camL.x = R.x * .5; camP.y = 4.7 + R.y * .16; const tall = innerWidth / innerHeight, f = (tall < .8 ? 72 : tall < 1.2 ? 64 : 56) + (calmMotion ? 0 : Math.min(12, (R.sp - 15) * .7) * Math.min(1, TS)); if (Math.abs(f - camera.fov) > .05) { camera.fov = lerp(camera.fov, f, dt * 3); camera.updateProjectionMatrix(); } }
+  camera.position.set(camP.x + Math.sin(T * 60) * sh, camP.y + Math.cos(T * 53) * sh, camP.z); camera.lookAt(camL);
+}
+let last = 0, slow = 0, frames = 0;
+function frame(t) {
+  requestAnimationFrame(frame); const raw = (t - last) / 1000, dt = Math.min(.05, raw || .016); last = t;
+  // Slow device: draw fewer pixels.
+  if (mode === 'run' && raw < .5) { slow += raw; if (++frames === 90) { if (slow / 90 > .03 && renderer.getPixelRatio() > .8) { renderer.setPixelRatio(renderer.getPixelRatio() * .75); renderer.setSize(innerWidth, innerHeight, false); } slow = frames = 0; } }
+  update(dt); paintSky(); renderer.render(scene, camera);
+}
+
+Sound.set({ on: DB.sound, voice: DB.voice });
+setTheme(0); renderer.setSize(innerWidth, innerHeight, false); toMenu(); $('load').hidden = true; requestAnimationFrame(frame);
