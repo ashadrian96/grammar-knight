@@ -1,6 +1,6 @@
-// GRAMMAR KNIGHT: SOUND. Music and effects are made live with Web Audio. Story voices are recordings (voice.js); questions use the device's own voice.
+// GRAMMAR KNIGHT: SOUND. Music and real effects come from music.js. The tunes and beeps made live here fill in until it has loaded. Story voices are recordings (voice.js); questions use the device's own voice.
 const Sound = (() => {
-  let ac, master, musicBus, noise, on = true, voice = true, tune = null, step = 0, next = 0, calm = false, tempo = 1, voiceBus, playing = null, pending = null; const bufs = {};
+  let ac, master, musicBus, noise, on = true, voice = true, tune = null, step = 0, next = 0, calm = false, tempo = 1, voiceBus, playing = null, pending = null, songs, musicOn = true; const bufs = {};
   const hz = m => 440 * 2 ** ((m - 69) / 12);
 
   function start() {
@@ -8,7 +8,7 @@ const Sound = (() => {
       if (!ac) {
         ac = new (window.AudioContext || window.webkitAudioContext)();
         master = ac.createGain(); master.gain.value = on ? .5 : 0; master.connect(ac.destination);
-        musicBus = ac.createGain(); musicBus.gain.value = .5; musicBus.connect(master);
+        musicBus = ac.createGain(); musicBus.gain.value = .5; songs = ac.createGain(); songs.gain.value = musicOn ? 1 : 0; musicBus.connect(songs); songs.connect(master); born = Date.now();
         noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
         const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
         voiceBus = ac.createGain(); voiceBus.gain.value = 2.1; const press = ac.createDynamicsCompressor(); voiceBus.connect(press); press.connect(master);
@@ -57,8 +57,30 @@ const Sound = (() => {
     { bpm: 104, key: 72, scale: MAJ, chords: [[48, 0], [57, 1], [53, 0], [55, 0]], lead: '2..4 7..4 5..4 2... 3..5 8..5 6..4 1...' }
   ].map(t => ({ ...t, lead: t.lead.replace(/ /g, '') }));
 
+  // Real music, one track for each chapter. The last one is the party. The forest track is only birds and wind, so the live tune plays with it.
+  const TRACKS = ['town', 'forest', 'ice', 'desert', 'boss', 'town'], PAD = .25; let song = null, songBuf = {}, trying = {}, born = 0, fxBuf = null, dead = false;
+  const unpack = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
+  function sing() {
+    const M = window.MUSIC, name = tune === null ? '' : TRACKS[tune]; if (!M) return;
+    if (!trying.fx) { trying.fx = 1; ac.decodeAudioData(unpack(M.fx), b => fxBuf = b, () => {}); }
+    if (song && song.name !== name) { const s = song; song = null; s.g.gain.setTargetAtTime(0, ac.currentTime, .2); s.src.stop(ac.currentTime + 1.2); }
+    if (!name || song) return;
+    if (!songBuf[name]) {
+      if (trying[name]) return; trying[name] = 1; let small; try { small = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 24000); } catch (e) { small = ac; }
+      small.decodeAudioData(unpack(M[name]), b => { songBuf = { [name]: b }; trying = { fx: 1 }; dead = false; }, () => { dead = true; }); return; // only one track is kept in memory
+    }
+    const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = songBuf[name]; src.loop = true; src.loopStart = PAD; src.loopEnd = PAD + M.info.music[name];
+    g.gain.value = 0; src.connect(g); g.connect(musicBus); src.start(ac.currentTime, PAD); song = { name, src, g }; mood();
+  }
+  // Softer while someone thinks. A little slower in slow motion, and a little faster when the knight runs fast.
+  function mood() {
+    if (!song) return; song.g.gain.setTargetAtTime(calm ? .6 : 1, ac.currentTime, .25);
+    song.src.playbackRate.setTargetAtTime(song.name === 'forest' ? 1 : tempo < 1 ? .9 : 1 + (tempo - 1) * .2, ac.currentTime, .2);
+  }
+
   function schedule() {
-    if (!ac || ac.state !== 'running') return;
+    if (!ac || ac.state !== 'running') return; sing();
+    const live = song ? song.name === 'forest' : dead || !window.MUSIC && Date.now() - born > 8000; if (!live) return;
     if (tune === null || next < ac.currentTime - .3) next = ac.currentTime + .05;
     if (tune === null) return;
     const T = TUNES[tune], e = 30 / T.bpm / tempo;
@@ -107,6 +129,12 @@ const Sound = (() => {
     faster() { const t = ac.currentTime; note(220, t, .35, 'triangle', .3, 900); hiss(t, .4, .12, 2000); },
     over() { run([67, 64, 60, 55], .2, 'triangle', .4, .35); }
   };
+  // Real sounds: [loudness, speed, keep the live sound too].
+  const REAL = { slash: [.9, 1, 0], clang: [1, 1, 0], shield: [.45, 1, 0], roar: [1.2, .7, 1], fire: [.45, 1.2, 1], bonk: [.8, 1, 1], crack: [1, .85, 1], coin: [.3, 1, 1], buy: [.7, 1, 0], hit: [.9, 1, 1], power: [.4, 1, 1], dash: [.6, 1, 1] };
+  function real(n) {
+    const o = REAL[n]; if (!o || !fxBuf) return false; const list = window.MUSIC.info.fx[n], [a, len] = list[Math.floor(Math.random() * list.length)], rate = o[1] * (.95 + Math.random() * .1);
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = fxBuf; s.playbackRate.value = rate; g.gain.value = o[0]; s.connect(g); g.connect(master); s.start(ac.currentTime, a, len + .06); return !o[2];
+  }
   document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) { ac.suspend(); hush(); } else ac.resume(); });
 
   // Where each recorded line is: [file, start, end] in seconds.
@@ -463,10 +491,10 @@ const Sound = (() => {
   }
   return {
     start, say, hush, moss, silent,
-    fx(n) { if (ac && on) try { FX[n](); } catch (e) {} },
+    fx(n) { if (ac && on) try { if (!real(n)) FX[n](); } catch (e) {} },
     music(n) { if (n !== tune) { tune = n; step = 0; } },
-    calm(v) { calm = v; }, tempo(v) { tempo = v; }, clips: CLIPS, spoken: () => lines.map(u => [u.text, u.voice && u.voice.name, u.pitch, u.rate]), ready: () => Object.keys(bufs).length,
+    calm(v) { calm = v; mood(); }, tempo(v) { if (v !== tempo) { tempo = v; mood(); } }, song: () => song && song.name, clips: CLIPS, spoken: () => lines.map(u => [u.text, u.voice && u.voice.name, u.pitch, u.rate]), ready: () => Object.keys(bufs).length,
     clip(text, rate) { if (voice && on) play(text, rate); }, // a short shout over everything else
-    set(o) { if ('on' in o) { on = o.on; if (master) master.gain.value = on ? .5 : 0; if (!on) hush(); } if ('voice' in o) { voice = o.voice; if (!voice) hush(); } }
+    set(o) { if ('on' in o) { on = o.on; if (master) master.gain.value = on ? .5 : 0; if (!on) hush(); } if ('music' in o) { musicOn = o.music; if (songs) songs.gain.value = musicOn ? 1 : 0; } if ('voice' in o) { voice = o.voice; if (!voice) hush(); } }
   };
 })();

@@ -122,7 +122,7 @@ ol.board .s{font:400 24px var(--big);font-variant-numeric:tabular-nums}ol.board 
 .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}.nums div{background:#fff;border-radius:14px;padding:8px 4px}.nums b{font:400 28px/1.1 var(--big);display:block;color:var(--blue)}
 #fix ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:6px}#fix li{background:#fff;border-radius:12px;padding:8px 12px}#fix small{display:block;font-size:15px;color:#4d587c}
 #load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#2f8fe0;color:#fff;gap:10px;padding:20px}#load h1{font-size:52px}
-@media(max-width:420px){#menu .top{gap:6px}.tools{gap:5px}#menu .chip{font-size:17px;padding:4px 10px 4px 6px;gap:4px}.who{padding-right:12px;gap:6px}.round{width:44px;height:44px}}
+@media(max-width:420px){#menu .top{gap:6px;align-items:flex-start}#menu .tools{flex-wrap:wrap;justify-content:flex-end;max-width:176px}.tools{gap:5px}#menu .chip{font-size:17px;padding:4px 10px 4px 6px;gap:4px}.who{padding-right:12px;gap:6px}.round{width:44px;height:44px}}
 @media(max-height:560px){#menu h1{font-size:46px}#menu .sub{margin:6px 0 8px;font-size:18px}#menu nav{display:grid;grid-template-columns:1fr 1fr;width:min(440px,70vw)}#menu nav .btn,#menu nav .btn:first-child{font-size:18px;min-height:46px;padding:5px 12px 9px}#talk{min-height:120px;padding-top:20px}}
 /* Phones and tablets: keep clear of the notch, and never scroll or zoom the page while playing */
 html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}#hud,#hud *{touch-action:none}
@@ -138,7 +138,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webk
 
 <section class="screen" id="menu" hidden>
   <div class="top"><button class="who" id="whoBtn" aria-label="Change player"></button><div class="tools"><span class="chip" id="purse"></span>
-    <button class="round" id="sndBtn" aria-label="Sound"></button><button class="round" id="voiceBtn" aria-label="Reading voice"></button><button class="round" id="fullBtn" aria-label="Full screen" hidden></button></div></div>
+    <button class="round" id="sndBtn" aria-label="Sound"></button><button class="round" id="musBtn" aria-label="Music"></button><button class="round" id="voiceBtn" aria-label="Reading voice"></button><button class="round" id="fullBtn" aria-label="Full screen" hidden></button></div></div>
   <div><h1>Grammar<br>Knight</h1><p class="sub">Save Princess Aria!</p>
   <nav><button class="btn" id="playBtn"></button><button class="btn blue" id="endBtn"></button><button class="btn white" id="charBtn"></button><button class="btn white" id="shopBtn"></button><button class="btn white" id="boardBtn"></button></nav></div>
 </section>
@@ -179,5 +179,6 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webk
 <script src="models.js"></script>
 <script src="lessons.js"></script>
 <script src="game.js"></script>
+<script src="music.js" async></script>
 </body>
 </html>

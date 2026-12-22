@@ -14,12 +14,12 @@ const I = {
   play: svg('M6 3.500v17a1 1 0 0 0 1.500.9l14-8.500a1 1 0 0 0 0-1.800l-14-8.500A1 1 0 0 0 6 3.500z'), pause: svg('M6 4h4v16H6zM14 4h4v16h-4z'), x: svg('m5 7.100 2.100-2.100L12 9.900 16.900 5 19 7.100 14.100 12l4.900 4.900-2.100 2.100-4.900-4.900L7.100 19 5 16.900 9.900 12z'),
   run: svg('M13 1 4 14h6l-2 9 12-14h-7l3-8z'), who: svg('M12 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM2.500 22c0-5.500 4-8.500 9.500-8.500s9.500 3 9.500 8.500z'), shop: svg('M7 7a5 5 0 0 1 10 0h3l1 14H3L4 7zm2 0h6a3 3 0 0 0-6 0z'), cup: svg('M6 2h12v2h4v3a5 5 0 0 1-5 5 6 6 0 0 1-4 3v3h4v4H7v-4h4v-3a6 6 0 0 1-4-3 5 5 0 0 1-5-5V4h4zM4 6v1a3 3 0 0 0 2 2.800V6zm14 3.800A3 3 0 0 0 20 7V6h-2z'),
   sword: svg('M21 2v4L10.500 16.500l1.800 1.800-1.700 1.700-2.500-2.500L4.300 21.300 2.700 19.700l3.800-3.800L4 13.400l1.700-1.700 1.800 1.800L18 3z'), guard: svg('M12 1.500 21 4.500v7c0 5.500-4 9.500-9 11.500-5-2-9-6-9-11.500v-7z'),
-  snd: svg('M3 9v6h4l6 5V4L7 9zm13-1v8a5 5 0 0 0 0-8zm0-4v2a7 7 0 0 1 0 12v2a9 9 0 0 0 0-16z'), voice: svg('M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-6 5v-5H4a2 2 0 0 1-2-2V5c0-1.100.9-2 2-2zm3 4v2h10V7zm0 4v2h7v-2z')
+  snd: svg('M3 9v6h4l6 5V4L7 9zm13-1v8a5 5 0 0 0 0-8zm0-4v2a7 7 0 0 1 0 12v2a9 9 0 0 0 0-16z'), mus: svg('M9 3v10.600a4 4 0 1 0 2 3.400V7h7V3z'), voice: svg('M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-6 5v-5H4a2 2 0 0 1-2-2V5c0-1.100.9-2 2-2zm3 4v2h10V7zm0 4v2h7v-2z')
 };
 
 // ---------- Saved data (this device only) ----------
 const KEY = 'grammar-knight-v1';
-let DB = { players: {}, cur: null, scores: [], sound: true, voice: true };
+let DB = { players: {}, cur: null, scores: [], sound: true, music: true, voice: true };
 try { DB = { ...DB, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} };
 const newPlayer = (name, std = 1) => ({ name, std, coins: 0, owned: ['c:leo', 'h:none', 'k:none', 't:none'], eq: { char: 'leo', hat: 'none', cape: 'none', trail: 'none' }, open: 0, bags: {}, taught: false, learned: {} });
@@ -212,7 +212,7 @@ function toMenu() {
 }
 function drawMenu() {
   $('whoBtn').innerHTML = `<img alt="" src="${charThumb(P.eq.char)}"><span>${esc(P.name)}<small>Standard ${P.std}</small></span>`;
-  $('purse').innerHTML = I.coin + P.coins; $('sndBtn').innerHTML = I.snd; $('voiceBtn').innerHTML = I.voice;
+  $('purse').innerHTML = I.coin + P.coins; $('sndBtn').innerHTML = I.snd; $('voiceBtn').innerHTML = I.voice; $('musBtn').innerHTML = I.mus; $('musBtn').setAttribute('aria-pressed', DB.music);
   $('sndBtn').setAttribute('aria-pressed', DB.sound); $('voiceBtn').setAttribute('aria-pressed', DB.voice);
 }
 $('playBtn').innerHTML = I.play + 'Play story'; $('endBtn').innerHTML = I.run + 'Endless run'; $('charBtn').innerHTML = I.who + 'Characters'; $('shopBtn').innerHTML = I.shop + 'Shop'; $('boardBtn').innerHTML = I.cup + 'Leaderboard'; $('pauseBtn').innerHTML = I.pause; $('swordBtn').innerHTML = I.sword + '<small><i>Space</i><b>Sword</b></small>'; $('shieldBtn').innerHTML = I.guard + '<small><i>F</i><b>Shield</b></small>';
@@ -222,6 +222,7 @@ document.addEventListener('click', e => { if (e.target.closest('button')) { Soun
 $('fullBtn').innerHTML = svg('M3 3h7v3H6v4H3zM14 3h7v7h-3V6h-4zM3 14h3v4h4v3H3zM18 14h3v7h-7v-3h4z'); $('fullBtn').hidden = !(document.fullscreenEnabled && matchMedia('(pointer: coarse)').matches);
 $('fullBtn').onclick = () => { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p) p.catch(() => {}); };
 $('sndBtn').onclick = () => { DB.sound = !DB.sound; Sound.set({ on: DB.sound }); save(); drawMenu(); };
+$('musBtn').onclick = () => { DB.music = !DB.music; Sound.set({ music: DB.music }); save(); drawMenu(); };
 $('voiceBtn').onclick = () => { DB.voice = !DB.voice; Sound.set({ voice: DB.voice }); save(); drawMenu(); if (DB.voice) Sound.say('Well done!'); };
 
 // Players
@@ -742,5 +743,5 @@ function frame(t) {
   update(dt); paintSky(); renderer.render(scene, camera);
 }
 
-Sound.set({ on: DB.sound, voice: DB.voice });
+Sound.set({ on: DB.sound, music: DB.music, voice: DB.voice });
 setTheme(0); renderer.setSize(innerWidth, innerHeight, false); toMenu(); $('load').hidden = true; requestAnimationFrame(frame);

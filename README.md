@@ -16,7 +16,7 @@ Based on the grammar lists in the DSKP for Year 1 (2027), and the DSKP KSSR for 
 
 ## Play
 
-- **Online:** [ashadrian96.github.io/grammar-knight](https://ashadrian96.github.io/grammar-knight/). The first load is about 13 MB.
+- **Online:** [ashadrian96.github.io/grammar-knight](https://ashadrian96.github.io/grammar-knight/). The first load is about 18 MB, with all the voices and music.
 - **Without internet:** download `grammar-knight-offline.html` and double-click it. It is the whole game in one file and works without internet.
 - **Editable copy:** open `index.html`.
 
@@ -36,6 +36,7 @@ Names, coins and scores are saved only in the browser that the game is played in
 - `game.js`: the story and the run. `QT` is the answer time in seconds for each Standard. `START`, `GROW` and `TOP` set the speed.
 - `models.js`: characters, hats, capes, and how they hold the sword and shield.
 - `audio.js`: sounds, music, and where each spoken line starts and ends. `voice.js` holds the recordings as data.
+- `music.js` and `music/`: the music and sound effects, and `CREDITS.md`, which says where they come from.
 - `voice/`: the recordings, and `RECORDING-SCRIPT.md` for adding lines.
 - `blender/build_models.py`: builds the 3D models and writes `meshes.js`. Run it with Blender 4.5:
   `blender --background --factory-startup --python blender/build_models.py`
@@ -47,4 +48,5 @@ Colour marks in sentences: `[who]` blue, `~verb~` orange, `{when}` purple, `^wro
 
 - [three.js](https://threejs.org) r128, MIT licence
 - Fonts: Andika and Lilita One, SIL Open Font License
+- Music and sound effects: free CC0 work by cynicmusic, TinyWorlds, Écrivain, yd, Juhani Junkala, StarNinjas and artisticdude. See [music/CREDITS.md](music/CREDITS.md).
 - Voices: made with [ElevenLabs](https://elevenlabs.io) on a free plan. Check their terms before any commercial use.
