@@ -6,7 +6,8 @@ It covers am/is/are, was/were, has/have, and the past, present and future tenses
 
 ## Play
 
-- **Quickest:** download `grammar-knight-offline.html` and double-click it. It is the whole game in one file and works without internet.
+- **Online:** [ashadrian96.github.io/grammar-knight](https://ashadrian96.github.io/grammar-knight/). The first load is about 13 MB.
+- **Without internet:** download `grammar-knight-offline.html` and double-click it. It is the whole game in one file and works without internet.
 - **Editable copy:** open `index.html`.
 
 | Move | Keyboard | Phone or tablet |
