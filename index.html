@@ -71,7 +71,7 @@ input[type=text]{font:700 20px Andika,sans-serif;color:var(--ink);border:3px sol
 #items img{width:84px;height:84px}#items .p{font:400 17px var(--big);display:flex;gap:4px;align-items:center;color:#8a5a00}#items .own{color:#13743e}
 #shop footer{padding:12px 18px;background:#dce8fb;display:flex;align-items:center;justify-content:space-between;gap:10px}
 #shop footer b{font:400 21px var(--big)}
-@media(max-width:640px){#shop{align-items:flex-end}#shop .sheet{width:calc(100% - 16px);height:58%;margin:8px}#items{grid-template-columns:repeat(auto-fill,minmax(94px,1fr))}#items img{width:66px;height:66px}.sheet header h2{font-size:25px}}
+@media(max-width:640px) and (orientation:portrait){#shop{align-items:flex-end}#shop .sheet{width:calc(100% - 16px);height:58%;margin:8px}#items{grid-template-columns:repeat(auto-fill,minmax(94px,1fr))}#items img{width:66px;height:66px}.sheet header h2{font-size:25px}}
 
 ol.board{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 ol.board li{display:grid;grid-template-columns:38px 44px minmax(0,1fr) auto;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:5px 14px 5px 8px}
@@ -144,6 +144,12 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webk
 @media(max-width:640px),(max-height:560px){#goBtn{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);margin:0;min-width:120px;font-size:27px;min-height:62px}}
 @media(max-height:560px){#hud{padding:6px;gap:5px}#hud:has(#quiz:not([hidden])) #boss{display:none}#quiz{width:min(620px,100%);border-width:4px;border-radius:16px}#quiz .time{height:9px}#quiz .q{font-size:21px;padding:3px 10px 1px}#quiz .key{display:none}#answers{padding:3px 7px 7px;gap:6px}#answers button{min-height:44px;font-size:20px;padding:1px 3px;border-width:3px}#tip{padding:1px 10px 7px;font-size:16px;line-height:1.3}#tip b{display:inline;font-size:18px;margin-right:8px}.hand{width:74px;height:74px;bottom:8px}#pows{bottom:88px}#hint{font-size:23px;bottom:16px}#hud:has(#goBtn:not([hidden])) #hint{display:none}}
 .screen{inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+/* Small screens: nothing covers the question, the score or the buttons */
+#quiz .q span{mix-blend-mode:multiply}
+@media(max-width:640px),(max-height:560px){#hud:has(#quiz:not([hidden])) #pows{display:none}#lesson .pair{grid-template-columns:minmax(0,1.2fr) 18px minmax(0,1fr) auto;gap:4px 6px}}
+@media(max-width:420px){#hud .bar,#hud .bar .row{gap:4px!important}#hearts{padding:5px 8px;gap:0}#hearts svg{width:19px;height:19px}#hud .bar .chip{font-size:16px;padding:4px 8px 4px 5px;gap:4px}#hud .bar .chip .ico{width:20px;height:20px}#hud .round{width:42px;height:42px}}
+@media(max-height:560px){#pause .btn{order:-1}#shop .sheet header{padding:4px 8px 8px 14px}#shop .in{padding:8px 12px;gap:8px}#shop footer{padding:6px 14px}#shop .btn{min-height:44px;font-size:18px}#shop .sheet header h2{font-size:22px;white-space:nowrap}#shop header .row{flex-wrap:nowrap}#shop .tabs{gap:4px;flex-wrap:nowrap}#shop .tabs button{font-size:15px;padding:4px 9px 6px}}
+@media(max-height:340px){#menu h1{font-size:34px}#menu .sub{display:none}}
 </style>
 </head>
 <body>
