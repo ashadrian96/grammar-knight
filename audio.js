@@ -1,6 +1,6 @@
 // GRAMMAR KNIGHT: SOUND. Music and real effects come from music.js. The tunes and beeps made live here fill in until it has loaded. Story voices are recordings (voice.js); questions use the device's own voice.
 const Sound = (() => {
-  let ac, master, musicBus, noise, on = true, voice = true, tune = null, step = 0, next = 0, calm = false, tempo = 1, voiceBus, playing = null, pending = null, songs, musicOn = true, ear, heardNow, mouth = { who: null, end: 0 }; const bufs = {};
+  let ac, master, musicBus, noise, on = true, voice = true, tune = null, step = 0, next = 0, calm = false, tempo = 1, voiceBus, playing = null, pending = null, songs, musicOn = true, fed = false, wanted, ear, heardNow, mouth = { who: null, end: 0 }; const bufs = {};
   const hz = m => 440 * 2 ** ((m - 69) / 12);
 
   function start() {
@@ -23,7 +23,7 @@ const Sound = (() => {
   const ALWAYS = ['grumbleB', 'leoB', 'ariaB', 'aria2', 'storyB', 'moss3', 'short', 'tips'];
   const asked = {}; let more = [], opener = null;
   function load(k) {
-    if (asked[k] || !ac || !VOICES[k]) return; asked[k] = 1; const s = atob(VOICES[k]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    if (asked[k] || !ac || typeof VOICES === 'undefined' || !VOICES[k]) return; asked[k] = 1; const s = atob(VOICES[k]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
     // Speech does not need more than 24,000 samples a second. That is half the memory.
     if (!opener) try { opener = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 24000); } catch (e) { opener = ac; }
     opener.decodeAudioData(u.buffer, b => { bufs[k] = b; if (pending) { const p = pending; pending = null; p(); } }, () => {});
@@ -31,7 +31,8 @@ const Sound = (() => {
   // texts: every line that this chapter can say. Only the recordings of those lines are kept.
   function moss(texts) {
     if (texts) more = [...new Set(texts.filter(t => CLIPS[t]).map(t => CLIPS[t][0]))]; const want = [...new Set(ALWAYS.concat(more))]; for (const k in bufs) if (!want.includes(k)) { delete bufs[k]; asked[k] = 0; }
-    want.forEach(load);
+    // One after the other, so the picture does not stop. A line that is needed now does not wait: see chain().
+    wanted = want; want.forEach((k, i) => setTimeout(() => wanted === want && load(k), i * 60));
   }
   function note(f, t, len, type = 'square', vol = .2, to = 0, bus = master) {
     const o = ac.createOscillator(), g = ac.createGain();
@@ -80,6 +81,7 @@ const Sound = (() => {
 
   function schedule() {
     if (!ac || ac.state !== 'running') return; sing();
+    if (!fed && typeof VOICES !== 'undefined') { fed = true; const p = pending; pending = null; if (p) p(); moss(); } // voice.js arrives after the game has started
     const live = song ? song.name === 'forest' : dead || !window.MUSIC && Date.now() - born > 8000; if (!live) return;
     if (tune === null || next < ac.currentTime - .3) next = ac.currentTime + .05;
     if (tune === null) return;

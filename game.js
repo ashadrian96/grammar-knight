@@ -27,7 +27,9 @@ Object.values(DB.players).forEach(p => p.learned = p.learned || {}); // players 
 let P = DB.players[DB.cur] || newPlayer('Knight');
 
 // ---------- Renderer ----------
-const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true });
+// A device that was very slow in the last week starts without smooth edges, because that can only be chosen now.
+const SLOW = 'grammar-knight-slow'; let wasSlow = false; try { wasSlow = Date.now() - localStorage.getItem(SLOW) < 6048e5; } catch (e) {}
+const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: !wasSlow });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, .1, 320);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x88aa66, .78), sun = new THREE.DirectionalLight(0xffffff, .66);
@@ -48,9 +50,14 @@ const air = new THREE.Points(airGeo, new THREE.PointsMaterial({ size: .16, trans
 let TH = -1, skyKey = '';
 const texCache = {};
 function setTheme(n) {
-  if (TH === n) return; TH = n; const t = THEMES[n];
+  if (TH === n) return; TH = n; const t = THEMES[n]; soon(n);
   scene.fog.color.set(t.fog); sun.color.set(t.light[0]); hemi.color.set(t.light[1]); hemi.groundColor.set(t.light[2]); air.material.color.set(t.air);
-  const c = texCache[n] = texCache[n] || {
+  const c = paper(n); for (const [m, k] of [[ground, 'ground'], [road, 'road']]) { m.material.map = c[k]; m.material.needsUpdate = true; }
+  skyKey = '';
+}
+// The pictures of the ground and the road
+function paper(n) {
+  if (texCache[n]) return texCache[n]; const t = THEMES[n], c = texCache[n] = {
     ground: canvasTex(256, 256, (x, w) => { x.fillStyle = t.ground[0]; x.fillRect(0, 0, w, w); x.fillStyle = t.ground[1]; x.fillRect(0, 0, w, w / 2); x.globalAlpha = .5; for (let i = 0; i < 70; i++) { x.fillStyle = t.ground[i % 2]; x.beginPath(); x.ellipse(rnd(10, 246), rnd(8, 248), rnd(4, 14), rnd(2, 6), 0, 0, 7); x.fill(); } }),
     road: canvasTex(512, 512, (x, w) => {
       x.fillStyle = t.road[1]; x.fillRect(0, 0, w, w);
@@ -59,15 +66,16 @@ function setTheme(n) {
       x.fillStyle = 'rgba(255,255,255,.4)'; for (const X of [w / 2 - 78, w / 2 + 72]) for (let i = 0; i < 4; i++) x.fillRect(X, i * 128 + 24, 7, 70);
     })
   };
-  for (const [m, k, rx, ry] of [[ground, 'ground', 14, 240 / 14], [road, 'road', 1, 240 / ROAD]]) { const q = c[k]; q.wrapS = q.wrapT = THREE.RepeatWrapping; q.repeat.set(rx, ry); m.material.map = q; m.material.needsUpdate = true; }
-  skyKey = '';
+  for (const [k, rx, ry] of [['ground', 14, 240 / 14], ['road', 1, 240 / ROAD]]) { const q = c[k]; q.wrapS = q.wrapT = THREE.RepeatWrapping; q.repeat.set(rx, ry); }
+  return c;
 }
-let skyTex;
+let skyTex, skyHz = 0; const skyDir = new THREE.Vector3();
 function paintSky() {
-  const pitch = Math.atan2(-camera.getWorldDirection(new THREE.Vector3()).y, 1), dip = 2 * Math.sqrt(Math.max(.5, camera.position.y) * .0006);
+  const pitch = Math.atan2(-camera.getWorldDirection(skyDir).y, 1), dip = 2 * Math.sqrt(Math.max(.5, camera.position.y) * .0006);
   const v = camera.view && camera.view.enabled ? camera.view.offsetY / camera.view.fullHeight : 0;
   const hz = Math.min(.9, Math.max(.1, .5 - .5 * Math.tan(pitch - dip) / Math.tan(camera.fov * Math.PI / 360) - v + .015));
-  const key = [TH, innerWidth, innerHeight, hz.toFixed(2)].join(); if (key === skyKey) return; skyKey = key;
+  // A jump or more speed only moves the picture up or down. It is painted again for a new place, view or screen size.
+  const key = [TH, innerWidth, innerHeight, camMode].join(); if (key === skyKey && Math.abs(hz - skyHz) < .12) { skyTex.offset.y = hz - skyHz; return; } skyKey = key; skyHz = hz;
   const t = THEMES[TH], H = 640, W = Math.max(200, Math.round(H * innerWidth / innerHeight));
   if (skyTex) skyTex.dispose();
   skyTex = canvasTex(W, H, x => {
@@ -114,20 +122,35 @@ function itemThumb(kind, it) {
 // ---------- Object pool: things on the road have a world position w ----------
 const geoCache = {}, pools = {}, live = [], fireMat = new THREE.MeshBasicMaterial({ vertexColors: true });
 function geoOf(kind) { return geoCache[kind] = geoCache[kind] || forge([[kind]]); }
+const matOf = kind => kind === 'ball' ? fireMat : /^(foe|pow_)/.test(kind) ? toon : world;
 function spawn(kind, w, x, y = 0, o = {}) {
   let m = (pools[kind] = pools[kind] || []).pop();
-  if (!m) { m = new THREE.Mesh(geoOf(kind), kind === 'ball' ? fireMat : /^(foe|pow_)/.test(kind) ? toon : world); if (o.shadow) m.add(blob(o.shadow)); scene.add(m); }
+  if (!m) { m = new THREE.Mesh(geoOf(kind), matOf(kind)); if (o.shadow) m.add(blob(o.shadow)); scene.add(m); }
   m.visible = true; m.position.set(x, y, -999); m.rotation.set(0, o.ry || 0, 0); m.scale.setScalar(o.s || 1);
   const e = { kind, m, w, x, y, type: o.type || 'deco', k: o.k, gone: 0 }; live.push(e); return e;
 }function drop(i) { const e = live[i]; redden(e.m, false); e.m.visible = false; pools[e.kind].push(e.m); live[i] = live[live.length - 1]; live.pop(); }
 function clearAll() { bits.forEach(b => { if (b.t > 0) b.t = .001; }); while (live.length) drop(live.length - 1); decoW = -14; }
 let decoW = 0;
+// Ready before it is needed: in each frame one new shape, picture or shader is made and drawn too small to see, so that nothing stops the run.
+const warmer = new THREE.Mesh(blobGeo, world), warmed = {}; warmer.scale.setScalar(1e-4); warmer.visible = false; scene.add(warmer); let todo = [];
+function soon(n) { todo.unshift(...[n, (n + 1) % 5].flatMap(t => ['paper' + t, 'low' + t, 'high' + t, 'wall' + t, ...THEMES[t].side.map((_, i) => `d${t}_${i}`)]), 'shaders', 'coin', 'foe', 'crate', 'ball', ...Object.keys(POWERS).map(k => 'pow_' + k)); }
+function warm() {
+  let k; do k = todo.shift(); while (k && warmed[k]); warmer.visible = false; if (!k) return; warmed[k] = 1;
+  if (k === 'shaders') return renderer.compile(scene, camera); if (k.startsWith('paper')) return renderer.initTexture(paper(+k[5]).road), renderer.initTexture(paper(+k[5]).ground);
+  if (k.startsWith('pow_')) powThumb(k.slice(4)); warmer.geometry = geoOf(k); warmer.material = matOf(k); warmer.position.copy(camL); warmer.visible = true;
+}
+// Light mode for a slow device. 1: a shorter view, fewer plants and sparkles. 2: also no ink lines.
+let LIGHT = 0, SEE = 150;
+function lighten(n) {
+  LIGHT = Math.min(2, n); SEE = LIGHT ? 105 : 150; scene.fog.near = LIGHT ? 38 : 55; scene.fog.far = LIGHT ? 100 : 150; ink.visible = LIGHT < 2; document.body.classList.toggle('light', LIGHT > 0);
+  if (LIGHT > 1) try { localStorage.setItem(SLOW, Date.now()); } catch (e) {}
+}
 function scenery(d) {
-  while (decoW < d + 150) {
+  while (decoW < d + SEE) {
     for (const s of [-1, 1]) {
       const list = THEMES[TH].side, i = Math.floor(Math.random() * list.length), big = TH === 3 && i === 3;
       if (Math.random() < .86) spawn(`d${TH}_${i}`, decoW + rnd(-2, 2), s * (big ? rnd(17, 26) : rnd(7.2, 11)), 0, { ry: s * -.5 + rnd(-.4, .4), s: rnd(.85, 1.2) });
-      if (Math.random() < .8) { const j = Math.floor(Math.random() * list.length); spawn(`d${TH}_${j}`, decoW + rnd(-2, 2), s * rnd(15, 32), 0, { ry: rnd(-1, 1), s: rnd(1, 1.6) }); }
+      if (Math.random() < (LIGHT ? .3 : .8)) { const j = Math.floor(Math.random() * list.length); spawn(`d${TH}_${j}`, decoW + rnd(-2, 2), s * rnd(15, 32), 0, { ry: rnd(-1, 1), s: rnd(1, 1.6) }); }
     }
     decoW += 6.5;
   }
@@ -135,13 +158,14 @@ function scenery(d) {
 
 // ---------- Sparkles ----------
 const BITS = 170, bitMesh = new THREE.InstancedMesh(G.ico, new THREE.MeshBasicMaterial(), BITS), bits = Array.from({ length: BITS }, () => ({ t: 0 }));
-bitMesh.frustumCulled = false; scene.add(bitMesh); let bitN = 0; const M4 = new THREE.Matrix4(), COL = new THREE.Color();
+bitMesh.frustumCulled = false; scene.add(bitMesh); let bitN = 0; const tints = {}, M4 = new THREE.Matrix4(), COL = new THREE.Color();
 for (let i = 0; i < BITS; i++) { bitMesh.setMatrixAt(i, M4.makeScale(0, 0, 0)); bitMesh.setColorAt(i, COL); }
-function bit(x, y, z, vx, vy, vz, c, s = .2, t = .7, gr = 12) { const i = bitN = (bitN + 1) % BITS; bits[i] = { x, y, z, vx, vy, vz, s, t, T: t, gr }; bitMesh.setColorAt(i, COL.set(c)); bitMesh.instanceColor.needsUpdate = true; }
-function burst(x, y, z, cols, n = 14, p = 6) { for (let i = 0; i < n; i++) bit(x, y, z, rnd(-p, p), rnd(1, p * 1.3), rnd(-p, p), pick(cols), rnd(.12, .3), rnd(.5, 1)); }
+function bit(x, y, z, vx, vy, vz, c, s = .2, t = .7, gr = 12) { const i = bitN = (bitN + 1) % BITS; bits[i] = { x, y, z, vx, vy, vz, s, t, T: t, gr, c: tints[c] = tints[c] || new THREE.Color(c) }; }
+function burst(x, y, z, cols, n = 14, p = 6) { if (LIGHT) n = Math.ceil(n / 2); for (let i = 0; i < n; i++) bit(x, y, z, rnd(-p, p), rnd(1, p * 1.3), rnd(-p, p), pick(cols), rnd(.12, .3), rnd(.5, 1)); }
 function moveBits(dt, back) {
-  bits.forEach((b, i) => { if (b.t <= 0) return; b.t -= dt; b.vy -= b.gr * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += (b.vz + back) * dt; const s = b.t > 0 ? b.s * Math.min(1, b.t / b.T * 2) : 0; M4.makeScale(s, s, s); M4.setPosition(b.x, b.y, b.z); bitMesh.setMatrixAt(i, M4); });
-  bitMesh.instanceMatrix.needsUpdate = true;
+  let n = 0; // only the sparkles that you can see are drawn
+  for (const b of bits) { if (b.t <= 0) continue; b.t -= dt; if (b.t <= 0) continue; b.vy -= b.gr * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += (b.vz + back) * dt; const s = b.s * Math.min(1, b.t / b.T * 2); M4.makeScale(s, s, s); M4.setPosition(b.x, b.y, b.z); bitMesh.setMatrixAt(n, M4); bitMesh.setColorAt(n++, b.c); }
+  bitMesh.count = n; if (n) bitMesh.instanceMatrix.needsUpdate = bitMesh.instanceColor.needsUpdate = true;
 }
 
 // ---------- Gates ----------
@@ -596,13 +620,14 @@ function gain(k) {
   const p = POWERS[k]; Sound.fx(k === 'heart' ? 'heart' : 'power'); burst(R.x, 1.4, 0, [p.col, '#fff', '#ffe14d'], 22, 6); hint(`${p.name}: ${p.tip}`, 1.8);
   if (p.secs) R.pow[k] = p.secs; else if (k === 'heart') R.hearts = Math.min(MAXH, R.hearts + 1); else R[k] = Math.min(2, R[k] + 1);
 }
-let hudKey = '';
+let hudKey = ''; const shown = {}, put = (id, h) => { if (shown[id] !== h) $(id).innerHTML = shown[id] = h; }; // the page is changed only where something is new
+const powThumb = k => thumb('p' + k, () => new THREE.Mesh(forge([['pow_' + k]]), toon), 0, 2.3);
 function hud() {
   const k = [R.hearts, R.coins, Math.round(R.score), Math.ceil(R.pow.magnet || 0), Math.ceil(R.pow.double || 0), R.armour, R.clue, R.gh].join(); if (k === hudKey) return; hudKey = k;
-  $('hearts').innerHTML = Array.from({ length: MAXH }, (_, i) => i < R.hearts ? I.heart : I.heart.replace('class="ico"', 'class="ico off"')).join(''); $('hearts').setAttribute('aria-label', R.hearts + ' hearts');
-  $('hCoins').innerHTML = I.coin + R.coins; $('hScore').innerHTML = I.star + Math.round(R.score); $('gbar').style.width = $('glag').style.width = R.gh / GHP * 100 + '%';
+  put('hearts', Array.from({ length: MAXH }, (_, i) => i < R.hearts ? I.heart : I.heart.replace('class="ico"', 'class="ico off"')).join('')); $('hearts').setAttribute('aria-label', R.hearts + ' hearts');
+  put('hCoins', I.coin + R.coins); put('hScore', I.star + '0'); $('hScore').lastChild.data = Math.round(R.score); $('gbar').style.width = $('glag').style.width = R.gh / GHP * 100 + '%';
   const on = [['magnet', R.pow.magnet], ['double', R.pow.double], ['armour', R.armour], ['clue', R.clue]].filter(x => x[1] > 0);
-  $('pows').innerHTML = on.map(([k, v]) => `<span class="chip"><img alt="" src="${thumb('p' + k, () => new THREE.Mesh(forge([['pow_' + k]]), toon), 0, 2.3)}">${POWERS[k].name}${POWERS[k].secs ? ' ' + Math.ceil(v) : v > 1 ? ' x' + v : ''}</span>`).join('');
+  put('pows', on.map(([k, v]) => `<span class="chip"><img alt="" src="${powThumb(k)}">${POWERS[k].name}${POWERS[k].secs ? ' ' + Math.ceil(v) : v > 1 ? ' x' + v : ''}</span>`).join(''));
 }
 
 // You can always change lanes, also in a dash. A new lane stops the dash.
@@ -714,7 +739,7 @@ function results(title, text, stars, right, asked, coins, miss, next, fn) {
   $('rLearn').hidden = !(R.story && stars < 0); $('rNext').textContent = next; $('rNext').onclick = fn; show('result'); Sound.calm(true); save();
 }
 function chapterDone() {
-  const ch = R.ch, r = R.chRight; P.open = Math.max(P.open, Math.min(4, ch + 1)); Sound.fx('win'); const st = r >= PER && !R.chMiss.length ? 3 : r >= 3 ? 2 : 1; hero.visible = true;
+  const ch = R.ch, r = R.chRight; P.open = Math.max(P.open, Math.min(4, ch + 1)); if (ch !== 4) Sound.fx('win'); const st = r >= PER && !R.chMiss.length ? 3 : r >= 3 ? 2 : 1; hero.visible = true;
   if (ch === 4) { P.coins += 50; R.coins += 50; save(); return playShow('final', () => startScene(ENDING, 4, 'The end of the road', () => { mode = 'result'; postScore(); R.party = 1; hero.position.set(0, 0, 0); hero.rotation.y = 0; results('You saved the princess!', 'Thank you, brave knight! A bonus of 50 coins is yours.', st, R.right, R.asked, R.coins, R.miss, 'Leaderboard', () => { toMenu(); bTab = P.std; drawBoard(); show('board'); }); })); }
   results(`${THEMES[ch].name}: done!`, 'Wizard Moss says: ' + lessonOf(ch).wise, st, r, PER, R.chCoins, R.chMiss, 'Next chapter', () => { R.hearts = Math.min(MAXH, R.hearts + 2); startScene(CHAPTERS[ch + 1], ch + 1, `Chapter ${ch + 2}: ${THEMES[ch + 1].name}`, () => beginRun(ch + 1)); });
 }
@@ -761,7 +786,7 @@ function update(dt) {
   }
   if (mode !== 'pause') { HA.red -= dt; DG.red -= dt; redden(hero, pulse(HA.red)); redden(dragon, pulse(DG.red)); if (dragon.visible) poseDragon(stop > 0 ? 0 : dt); moveShots(dt); if (mode !== 'run') stop -= dt; }
   const d = mode === 'run' || mode === 'pause' || mode === 'result' ? (R ? R.d : 0) : 0; if (mode === 'run') scenery(d);
-  for (let i = live.length - 1; i >= 0; i--) { const e = live[i], z = d - e.w; if (z > 14) { drop(i); continue; } if (e.fly && !e.gone) e.m.position.set(...e.fly); else e.m.position.set(e.x, e.y, z); e.m.visible = z > -160; }
+  for (let i = live.length - 1; i >= 0; i--) { const e = live[i], z = d - e.w; if (z > 14) { drop(i); continue; } if (e.fly && !e.gone) e.m.position.set(...e.fly); else e.m.position.set(e.x, e.y, z); e.m.visible = z > -SEE - 10; }
   if (road.material.map) { road.material.map.offset.y = (d / ROAD) % 1; ground.material.map.offset.y = (d / 14) % 1; }
   moveBits(dt, back);
   const a = airGeo.attributes.position, down = TH === 1 || TH === 4 ? .5 : -1.1; for (let i = 0; i < AIR; i++) { let y = a.getY(i) + down * dt * (1 + i % 3 * .4), z = a.getZ(i) + back * dt; if (y < 0) y = 12; if (y > 12) y = 0; if (z > -3) z -= 42; a.setXYZ(i, a.getX(i) + Math.sin(T + i) * dt * .5, y, z); } a.needsUpdate = true;
@@ -771,13 +796,19 @@ function update(dt) {
   if (camMode === 'run') { camNow.copy(camP); lookNow.copy(camL); } else { const c = camTo, q = Math.min(1, dt * (c ? c.sp : 4)); camNow.lerp(c ? VA.set(...c.p) : camP, c || camHome ? q : 1); lookNow.lerp(c ? VA.set(...c.l) : camL, c || camHome ? q : 1); }
   camera.position.set(camNow.x + Math.sin(T * 60) * sh, camNow.y + Math.cos(T * 53) * sh, camNow.z); camera.lookAt(lookNow);
 }
-let last = 0, slow = 0, frames = 0;
+let last = 0, slow = 0, frames = 0, worn = 0;
 function frame(t) {
   requestAnimationFrame(frame); const raw = (t - last) / 1000, dt = Math.min(.05, raw || .016); last = t;
-  // Slow device: draw fewer pixels.
-  if (mode === 'run' && raw < .5) { slow += raw; if (++frames === 90) { if (slow / 90 > .03 && renderer.getPixelRatio() > .8) { renderer.setPixelRatio(renderer.getPixelRatio() * .75); renderer.setSize(innerWidth, innerHeight, false); } slow = frames = 0; } }
-  update(dt); paintSky(); renderer.render(scene, camera);
+  // Slow device: draw fewer pixels. Still slow, or very slow: light mode. One long stop, such as a voice being unpacked, counts little.
+  if (mode === 'run' || mode === 'scene') {
+    slow += Math.min(raw, .1); if (++frames === 90 || slow > 3) {
+      const a = slow / frames, p = renderer.getPixelRatio(); slow = frames = 0;
+      if (a > .036 && (++worn > 1 || a > .05)) lighten(a > .07 ? 2 : LIGHT + 1);
+      if (a > .03 && p > (LIGHT > 1 ? .6 : .8)) { renderer.setPixelRatio(p * .75); renderer.setSize(innerWidth, innerHeight, false); }
+    }
+  }
+  warm(); update(dt); paintSky(); renderer.render(scene, camera);
 }
 
 Sound.set({ on: DB.sound, music: DB.music, voice: DB.voice });
-setTheme(0); renderer.setSize(innerWidth, innerHeight, false); toMenu(); $('load').hidden = true; requestAnimationFrame(frame);
+if (wasSlow) lighten(1); setTheme(0); renderer.setSize(innerWidth, innerHeight, false); toMenu(); $('load').hidden = true; requestAnimationFrame(frame);

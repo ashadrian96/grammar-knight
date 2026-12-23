@@ -71,7 +71,7 @@ function moveFace(f, dt, talk = 0) {
   f.lid = closed ? .02 : Math.max(.06, v.eye * wink); const line = closed || f.lid < .2;
   if (f.eyes) { f.eyes.scale.y = f.lid; f.eyes.visible = !closed && f.lid > .12; f.shut.visible = line; f.shut.scale.y = closed && v.shut > 0 ? 1 : -.75; }
   if (f.iris) { f.iris.visible = !closed && f.lid > .12; f.iris.scale.set(1, Math.min(f.lid, 1.05), 1); const s = v.iris; f.iris.position.set(f.look[0] * .035 * G2, f.iris.userData.at.y + f.look[1] * .03 * G2, s < .9 ? -.004 : 0); }
-  for (const [b, s] of [[f.browL, 1], [f.browR, -1]]) if (b) { b.position.y = b.userData.at.y + (v.by + talk * .018) * G2; b.rotation.z = -v.bt * s * (f.dragon ? .8 : 1); }
+  for (const [b, s] of [[f.browL, 1], [f.browR, -1]]) if (b) { b.position.y = b.userData.at.y + (v.by + talk * .018) * G2; b.rotation.z = -v.bt * s * (f.dragon ? (v.bt < 0 ? 1.9 : .8) : 1); }
   const to = Math.max(v.o, talk); f.open += (to - f.open) * Math.min(1, dt * (to > f.open ? 34 : 20)); const o = f.open;
   if (f.say) { f.say.visible = o > .12; f.say.scale.set(.72 + o * .38 + (v.sx - 1) * .5, .2 + o * .95, 1); if (f.mouth && !/dfe3f2/.test(f.mc)) f.mouth.visible = o <= .12; }
   if (f.mouth) { if (f.mc) f.mouth.position.y = f.mouth.userData.at.y + o * .035; else f.mouth.scale.set(v.sx, v.sy, 1); }
