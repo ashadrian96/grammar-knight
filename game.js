@@ -201,7 +201,7 @@ addEventListener('resize', resize);
 
 // ---------- Screens ----------
 let mode = 'menu', lastFocus = null;
-const SCREENS = ['menu', 'players', 'map', 'shop', 'board', 'scene', 'hud', 'pause', 'result'];
+const SCREENS = ['menu', 'players', 'map', 'shop', 'board', 'addhow', 'scene', 'hud', 'pause', 'result'];
 function show(...ids) { SCREENS.forEach(s => $(s).hidden = !ids.includes(s)); }
 function flash() { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = calmMotion ? .4 : 1; f.offsetWidth; f.style.transition = 'opacity .6s'; f.style.opacity = 0; }
 const setPressed = (box, i) => [...box.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
@@ -221,6 +221,23 @@ document.addEventListener('click', e => { if (e.target.closest('button')) { Soun
 // Full screen, on phones and tablets that allow it
 $('fullBtn').innerHTML = svg('M3 3h7v3H6v4H3zM14 3h7v7h-3V6h-4zM3 14h3v4h4v3H3zM18 14h3v7h-7v-3h4z'); $('fullBtn').hidden = !(document.fullscreenEnabled && matchMedia('(pointer: coarse)').matches);
 $('fullBtn').onclick = () => { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p) p.catch(() => {}); };
+// Desktop shortcut (home screen on phones and tablets). The browser makes it if it can; if not, we show the steps.
+const UA = navigator.userAgent, APPLE = /iPad|iPhone|iPod/.test(UA) || (/Mac/.test(UA) && navigator.maxTouchPoints > 1), DROID = /Android/.test(UA), HOMEY = APPLE || DROID;
+const ADD_LABEL = HOMEY ? 'Add to home screen' : 'Add to desktop';
+const ADD_STEPS = APPLE ? ['Tap the <b>Share</b> button (a square with an arrow).', 'Tap <b>Add to Home Screen</b>.', 'Tap <b>Add</b>.']
+  : DROID ? ['Tap the <b>menu</b> (three dots) in the browser.', 'Tap <b>Add to Home screen</b>.', 'Tap <b>Install</b> or <b>Add</b>.']
+  : /Edg\//.test(UA) ? ['Click the <b>three dots</b> at the top right of Edge.', 'Click <b>More tools</b>, then <b>Apps</b>, then <b>Install this site as an app</b>.', 'Click <b>Install</b>. Tick <b>Create Desktop shortcut</b> if Edge asks.']
+  : /Chrome\//.test(UA) ? ['Click the <b>three dots</b> at the top right of Chrome.', 'Click <b>Cast, save and share</b>, then <b>Create shortcut</b>.', 'Click <b>Create</b>.']
+  : ['Make the browser window smaller, so you can see the desktop behind it.', 'Drag the <b>small icon next to the web address</b> onto the desktop.'];
+// Nothing to add when it already runs from its own icon, or from a file on the computer
+const canAdd = () => location.protocol !== 'file:' && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches;
+async function addShortcut(showSteps) {
+  if (!askAdd) return showSteps();
+  const ask = askAdd; askAdd = null;
+  try { await ask.prompt(); } catch (e) { showSteps(); }
+}
+$('addBtn').hidden = !canAdd(); $('addBtn').innerHTML = svg('M10.500 2h3v7H17l-5 5.500L7 9h3.500zM2 4h5v3H5v9h14V7h-2V4h5v15H2zM7 20h10v2.500H7z') + ADD_LABEL; $('addTitle').textContent = ADD_LABEL; $('addSteps').innerHTML = ADD_STEPS.map(s => `<li>${s}</li>`).join('');
+$('addBtn').onclick = () => addShortcut(() => show('addhow')); addEventListener('appinstalled', () => { $('addBtn').hidden = true; });
 $('sndBtn').onclick = () => { DB.sound = !DB.sound; Sound.set({ on: DB.sound }); save(); drawMenu(); };
 $('musBtn').onclick = () => { DB.music = !DB.music; Sound.set({ music: DB.music }); save(); drawMenu(); };
 $('voiceBtn').onclick = () => { DB.voice = !DB.voice; Sound.set({ voice: DB.voice }); save(); drawMenu(); if (DB.voice) Sound.say('Well done!'); };
