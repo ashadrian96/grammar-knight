@@ -237,7 +237,9 @@ function drawMenu() {
 }
 $('playBtn').innerHTML = I.play + 'Play story'; $('endBtn').innerHTML = I.run + 'Endless run'; $('charBtn').innerHTML = I.who + 'Characters'; $('shopBtn').innerHTML = I.shop + 'Shop'; $('boardBtn').innerHTML = I.cup + 'Leaderboard'; $('pauseBtn').innerHTML = I.pause; $('swordBtn').innerHTML = I.sword + '<small><i>Space</i><b>Sword</b></small>'; $('shieldBtn').innerHTML = I.guard + '<small><i>F</i><b>Shield</b></small>';
 document.querySelectorAll('[data-close]').forEach(b => { b.innerHTML = I.x; b.onclick = () => { if (!DB.cur) addPlayer('Knight'); toMenu(); }; });
-document.addEventListener('click', e => { if (e.target.closest('button')) { Sound.start(); if (!e.target.closest('#answers')) Sound.fx('tap'); } });
+// Browsers keep a page silent until the first touch or key. So any touch anywhere starts the music, not only a button.
+['pointerup', 'click', 'keydown'].forEach(n => addEventListener(n, () => Sound.start(), true));
+document.addEventListener('click', e => { if (e.target.closest('button')) { if (!e.target.closest('#answers')) Sound.fx('tap'); } });
 // Full screen, on phones and tablets that allow it
 $('fullBtn').innerHTML = svg('M3 3h7v3H6v4H3zM14 3h7v7h-3V6h-4zM3 14h3v4h4v3H3zM18 14h3v7h-7v-3h4z'); $('fullBtn').hidden = !(document.fullscreenEnabled && matchMedia('(pointer: coarse)').matches);
 $('fullBtn').onclick = () => { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p) p.catch(() => {}); };
@@ -818,4 +820,4 @@ function frame(t) {
 }
 
 Sound.set({ on: DB.sound, music: DB.music, voice: DB.voice });
-if (wasSlow) lighten(1); setTheme(0); renderer.setSize(innerWidth, innerHeight, false); toMenu(); $('load').hidden = true; requestAnimationFrame(frame);
+if (wasSlow) lighten(1); setTheme(0); renderer.setSize(innerWidth, innerHeight, false); toMenu(); $('load').hidden = true; requestAnimationFrame(frame); Sound.start(); // plays at once where the browser allows it
