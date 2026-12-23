@@ -97,7 +97,7 @@ ol.board .s{font:400 24px var(--big);font-variant-numeric:tabular-nums}ol.board 
 #scene:has(#lesson:not([hidden])) #talk{min-height:0;padding:16px 12px 8px;gap:5px 10px;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-width:4px}#scene:has(#lesson:not([hidden])) #talk .name{font-size:16px;padding:5px 12px 7px;top:-18px}#scene:has(#lesson:not([hidden])) #line{font-size:17px}#scene:has(#lesson:not([hidden])) #talk .btn{font-size:17px;min-height:44px;padding:3px 12px 7px}#scene:has(#lesson:not([hidden])) #picks{grid-column:1/-1;grid-row:2}#scene:has(#lesson:not([hidden])) #picks:empty{display:none}#talk .row{flex-wrap:nowrap}}
 @media(max-width:640px){#scene:has(#lesson:not([hidden])) #place{display:none}#skip{font-size:18px;min-height:46px;padding:5px 14px 9px}}
 @media(max-width:380px){#lesson{padding:6px 7px;border-width:5px}#lesson ul{gap:5px}#lesson li{font-size:16px;padding:3px 8px}#talk{padding:22px 14px 10px;gap:8px;min-height:140px}#line{font-size:19px}}
-#quiz.safe .time{display:none}#quiz.safe{border-color:var(--green)}#goBtn{display:flex;align-items:center;gap:8px;margin:0 auto 11px}#goBtn svg{width:1.15em;height:.8em}#goBtn.gone{visibility:hidden}
+#quiz.safe .time{display:none}#quiz.safe{border-color:var(--green)}#goBtn{display:flex;align-items:center;gap:8px;position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);margin:0;min-width:120px;font-size:27px;min-height:62px}#goBtn svg{width:1.15em;height:.8em}#goBtn.gone{visibility:hidden}
 #skip{position:absolute;top:clamp(10px,2vw,24px);right:clamp(10px,2vw,24px)}
 #place{position:absolute;top:clamp(10px,2vw,24px);left:clamp(10px,2vw,24px);font-size:clamp(24px,4.4vw,46px);color:#fff;-webkit-text-stroke:2px var(--deep);paint-order:stroke fill;text-shadow:0 3px 0 var(--deep);max-width:62%}
 
@@ -140,7 +140,7 @@ ol.board .s{font:400 24px var(--big);font-variant-numeric:tabular-nums}ol.board 
 /* Phones and tablets: keep clear of the notch, and never scroll or zoom the page while playing */
 html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}#hud,#hud *{touch-action:none}
 #pauseBtn{flex:none}
-@media(max-width:640px),(max-height:560px){#goBtn{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);margin:0;min-width:120px;font-size:27px;min-height:62px}}
+#hud:has(#goBtn:not([hidden])) #hint{bottom:112px}
 @media(max-height:560px){#hud{padding:6px;gap:5px}#hud:has(#quiz:not([hidden])) #boss{display:none}#quiz{width:min(620px,100%);border-width:4px;border-radius:16px}#quiz .time{height:9px}#quiz .q{font-size:21px;padding:3px 10px 1px}#quiz .key{display:none}#answers{padding:3px 7px 7px;gap:6px}#answers button{min-height:44px;font-size:20px;padding:1px 3px;border-width:3px}#tip{padding:1px 10px 7px;font-size:16px;line-height:1.3}#tip b{display:inline;font-size:18px;margin-right:8px}.hand{width:74px;height:74px;bottom:8px}#pows{bottom:88px}#hint{font-size:23px;bottom:16px}#hud:has(#goBtn:not([hidden])) #hint{display:none}}
 .screen{inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 /* Small screens: nothing covers the question, the score or the buttons */
@@ -3578,7 +3578,8 @@ function ask() {
   $('answers').innerHTML = g.words.map(w => `<button>${esc(w)}</button>`).join(''); [...$('answers').children].forEach((b, i) => b.onclick = () => { b.blur(); if (mode !== 'run' || R.phase !== 'ask') return; if (R.lane !== i) goLane(i); else if (R.safe || R.chose) dash(); else choose(); });
   if (R.clue && !R.safe) { R.clue--; R.shut = pick([0, 1, 2].filter(i => g.words[i] !== g.q.a)); $('answers').children[R.shut].className = 'crossed'; sign(R.shut, g.words[R.shut], 'bad'); hint('Magic clue: one gate is closed!', 1.6); }
   R.chose = false; $('goBtn').hidden = !R.safe; $('goBtn').classList.remove('gone'); if (R.safe) { R.asked--; $('quiz').className = 'safe'; $('slowmo').style.opacity = 0; hint('Safe gate: no clock! Choose, then go.', 9); }
-  mark(); Sound.say(plain(g.q.s).replace('_', ', blank, ')); if (!P.asked && !R.safe) { P.asked = 1; hint('Run to the gate with the right word!', 3); }
+  mark(); Sound.say(plain(g.q.s).replace('_', ', blank, ')); if (!P.asked && !R.safe) { P.asked = 1; hint('Run to the gate with the right word!', 3); } else if (!R.safe && R.shut < 0 && (P.fast || 0) < 3) { P.fast = (P.fast || 0) + 1; hint(TOUCH ? 'Double-tap to go fast!' : 'Double-click to go fast!', 4); }
+  R.tap = 0;
 }
 function mark() { [...$('answers').children].forEach((b, i) => b.classList.toggle('on', i === R.lane)); gateBits.forEach((b, i) => { b.door.material.opacity = i === R.lane ? .75 : .3; }); }
 // The Go button comes when the pupil has chosen a word, so nobody runs before looking at the answers. It goes away in a dash.
@@ -3763,16 +3764,22 @@ addEventListener('keydown', e => {
 });
 // Swipe to move. Tap the right side for the sword and the left side for the shield, the same sides as the two buttons. A mouse click is always the sword. One finger can make several moves without lifting, if each one has a new direction.
 let sw = null;
+// Two quick taps or clicks near each other, both after the question came, make the knight dash to the gate.
+function twoTaps(e) {
+  if (mode !== 'run' || R.phase !== 'ask' || sw.ask !== R.gate) return false; const l = R.tap; R.tap = { t: e.timeStamp, x: e.clientX, y: e.clientY };
+  if (!l || e.timeStamp - l.t > 400 || Math.hypot(e.clientX - l.x, e.clientY - l.y) > 110) return false; R.tap = 0; return true;
+}
 // One hand can hold the shield button while the other hand swipes. A swipe that starts on an answer does not also choose that answer.
 let swiped = false;
-addEventListener('pointerdown', e => { if (mode === 'show') return endShow(); if (mode !== 'run') return; Sound.start(); swiped = false; if (sw && !e.isPrimary && !(sw.btn && !sw.dir)) return; sw = { id: e.pointerId, x: e.clientX, y: e.clientY, dir: '', btn: !!e.target.closest('button') }; });
+addEventListener('pointerdown', e => { if (mode === 'show') return endShow(); if (mode !== 'run') return; Sound.start(); swiped = false; if (sw && !e.isPrimary && !(sw.btn && !sw.dir)) return; sw = { id: e.pointerId, x: e.clientX, y: e.clientY, dir: '', btn: !!e.target.closest('button'), ask: mode === 'run' && R.phase === 'ask' ? R.gate : 0 }; });
 // The second tap of a double tap must not press a button on the screen that has just opened.
 addEventListener('click', e => { if (e.isTrusted && e.detail && e.timeStamp - shownAt < 350) { e.stopPropagation(); e.preventDefault(); return; } if (swiped && mode === 'run' && e.target.closest('#answers')) { e.stopPropagation(); e.preventDefault(); } swiped = false; }, true);
 addEventListener('pointermove', e => {
   if (!sw || e.pointerId !== sw.id || mode !== 'run') return; const x = e.clientX - sw.x, y = e.clientY - sw.y; if (Math.max(Math.abs(x), Math.abs(y)) < 26) return;
   const d = Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'); sw.x = e.clientX; sw.y = e.clientY; if (d !== sw.dir) { sw.dir = d; act[d](); }
 });
-addEventListener('pointerup', e => { if (!sw || e.pointerId !== sw.id) return; swiped = !!sw.dir; if (!sw.dir && !sw.btn && mode === 'run' && !(R.safe && R.phase === 'ask')) (e.pointerType !== 'mouse' && e.clientX < innerWidth / 2 ? shield : sword)(); sw = null; }); addEventListener('pointercancel', e => { if (sw && e.pointerId === sw.id) sw = null; });
+addEventListener('pointerup', e => { if (!sw || e.pointerId !== sw.id) return; swiped = !!sw.dir; if (sw.dir || sw.btn) { if (R) R.tap = 0; } else if (twoTaps(e)) { P.fast = 3; dash(); sw = null; return; }
+  if (!sw.dir && !sw.btn && mode === 'run' && !(R.safe && R.phase === 'ask')) (e.pointerType !== 'mouse' && e.clientX < innerWidth / 2 ? shield : sword)(); sw = null; }); addEventListener('pointercancel', e => { if (sw && e.pointerId === sw.id) sw = null; });
 $('shieldBtn').addEventListener('pointerdown', shield); $('swordBtn').addEventListener('pointerdown', sword);
 // ---------- Main loop ----------
 function update(dt) {
