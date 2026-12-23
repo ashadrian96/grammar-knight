@@ -201,7 +201,7 @@ const setPressed = (box, i) => [...box.children].forEach((b, k) => b.setAttribut
 
 function toMenu() {
   mode = 'menu'; HA.red = DG.red = 0; arc.visible = dome.visible = rim.visible = false; $('slowmo').style.opacity = 0; Sound.tempo(1); Sound.music(0); Sound.calm(false); Sound.hush(); setTheme(0); clearAll(); gates.visible = false; scenery(0);
-  stopShow(); princess.visible = dragon.visible = wizard.visible = false; dress(); hero.position.set(1, 0, 0); hero.rotation.y = -.25; feel(hero, 'happy'); setCam('menu'); drawMenu(); show('menu'); if (SHOWS.menu) startShow('menu');
+  stopShow(); hideStars(); princess.visible = dragon.visible = wizard.visible = false; dress(); hero.position.set(1, 0, 0); hero.rotation.y = -.25; feel(hero, 'happy'); setCam('menu'); drawMenu(); show('menu'); if (SHOWS.menu) startShow('menu');
 }
 function drawMenu() {
   $('whoBtn').innerHTML = `<img alt="" src="${charThumb(P.eq.char)}"><span>${esc(P.name)}<small>Standard ${P.std}</small></span>`;
@@ -384,7 +384,7 @@ function skip() {
 let S = null;
 function startStory(ch) { newRun(true, ch); }
 function startScene(def, ch, title, done) {
-  stopShow(); mode = 'scene'; flash(); setTheme(ch); clearAll(); gates.visible = false; scenery(0); R && (R.d = 0); for (let i = live.length - 1; i >= 0; i--) if (Math.abs(live[i].x) < 9 && live[i].w < 14) drop(i);
+  stopShow(); hideStars(); mode = 'scene'; flash(); setTheme(ch); clearAll(); gates.visible = false; scenery(0); R && (R.d = 0); for (let i = live.length - 1; i >= 0; i--) if (Math.abs(live[i].x) < 9 && live[i].w < 14) drop(i);
   dress(); setCam('scene'); $('quiz').hidden = true; $('slowmo').style.opacity = 0; S = { lines: linesFor(def, ch), i: -1, done, who: '', end: def === ENDING }; $('place').textContent = title; Sound.moss(S.lines.flatMap(x => [x.m, x.t, x.spot, x.hint, x.why, x.ask, x.lesson && lessonOf(ch).ask]).filter(Boolean).map(plain)); Sound.music(S.end ? 5 : ch); Sound.calm(true); Sound.tempo(1);
   Object.assign(DG, { hurt: 0, red: 0, bump: S.end || ch > 1 }); dragon.userData.g.position.set(0, 0, 0); dragon.rotation.set(0, 0, 0);
   princess.visible = dragon.visible = wizard.visible = false; [hero, princess, dragon, wizard].forEach(a => { a.userData.onStage = 0; feel(a, 'calm'); }); show('scene'); nextLine();
@@ -465,13 +465,16 @@ function poseDragon(dt) {
   else if (u.was) u.g.rotation.x = u.g.position.z = 0; u.was = hurt;
 }
 
+const starGeo = bake([[G.star, '#ffd21f', 0, 0, 0, .4, .4, .7]], false), starMat = new THREE.MeshBasicMaterial({ vertexColors: true });
 // ---------- Sword and shield ----------
 const SLASH = .34, BLOCK = .85, HA = { red: 0, slash: 0, block: 0, k: 0 };
 const glow = (g, c, o) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, side: THREE.DoubleSide, depthWrite: false })); m.visible = false; scene.add(m); return m; };
 const arcGeo = new THREE.RingGeometry(1.25, 2.35, 26, 1, -.2, Math.PI * .95); arcGeo.rotateX(-Math.PI / 2); const arc = glow(arcGeo, '#fff6c4', .9);
 const dome = glow(new THREE.CircleGeometry(1.45, 30), '#3b9bff', .4), rim = glow(new THREE.RingGeometry(1.33, 1.52, 34), '#e2f5ff', .95);
-function sword() { if (R && R.safe && R.phase === 'ask') return dash(); if (mode !== 'run' || R.over > 0 || HA.slash > .08) return; HA.slash = SLASH; HA.block = 0; Sound.fx('slash'); }
-function shield() { if (mode !== 'run' || R.over > 0 || HA.block > .45) return; HA.block = BLOCK; HA.slash = 0; Sound.fx('shield'); }
+// After a wrong answer, a tap runs on once there was time to look.
+function runOn() { if (mode !== 'run' || R.phase !== 'told' || R.over > 0 || $('quiz').className !== 'bad' || R.moss) return false; if (R.wait > .9) { R.wait = .9; Sound.hush(); } return true; }
+function sword() { if (runOn()) return; if (R && R.safe && R.phase === 'ask') return dash(); if (mode !== 'run' || R.over > 0 || HA.slash > .08) return; HA.slash = SLASH; HA.block = 0; Sound.fx('slash'); }
+function shield() { if (runOn()) return; if (mode !== 'run' || R.over > 0 || HA.block > .45) return; HA.block = BLOCK; HA.slash = 0; Sound.fx('shield'); }
 const qBlock = new THREE.Quaternion().setFromUnitVectors(DOWN, new THREE.Vector3(.42, -.12, .9).normalize()), qSlash = new THREE.Quaternion(), vSlash = new THREE.Vector3();
 function poseArms(dt) {
   const u = hero.userData, away = Math.cos(hero.rotation.y), x = hero.position.x, z = hero.position.z; HA.slash = Math.max(0, HA.slash - dt); HA.block = Math.max(0, HA.block - dt); let far = .17;
@@ -487,16 +490,19 @@ function poseArms(dt) {
   grip(u, u.aim, HA.k, far);
 }
 
+const starRing = [0, 1, 2, 3, 4].map(() => { const m = new THREE.Mesh(starGeo, starMat); m.visible = false; scene.add(m); return m; });
+const hideStars = () => starRing.forEach(m => { m.visible = false; });
 // ---------- The run ----------
 // Pace: the run starts quick and gets faster all the time, as in Subway Surfers. A question turns on slow motion.
 let R = null, TS = 1; const PER = 5, MAXH = 5, GHP = 10, ASKD = 44;
+// QT is the answer time. A long sentence gets more: see ask().
 const QT = [0, 8, 6.5, 5], START = [0, 15, 17.5, 20], GROW = [0, .17, .2, .24], TOP = [0, 29, 34, 39], ROWT = [0, 1.3, 1.12, .96], ROWN = [0, 5, 6, 7];
 const topSpeed = () => Math.min(TOP[R.std], START[R.std] + (R.story ? R.ch : 0) + R.secs * GROW[R.std]);
 const fresh = (story, ch) => ({ story, ch, std: P.std, score: 0, coins: 0, right: 0, asked: 0, hearts: MAXH, streak: 0, miss: [], slain: 0, blocked: 0, secs: 0, pow: {}, armour: 0, clue: 0, gh: GHP });
 function newRun(story, ch) { R = fresh(story, ch); if (story) startScene(CHAPTERS[ch], ch, `Chapter ${ch + 1}: ${THEMES[ch].name}`, () => beginRun(ch)); else beginRun(ch); }
 function newRunQuick(ch) { R = fresh(true, ch); beginRun(ch); }
 function beginRun(ch) {
-  stopShow(); wizard.visible = princess.visible = false; flash(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: 0, chMiss: [], wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], secs: 0, dx: 0, dy: 9, spit: 0 });
+  stopShow(); wizard.visible = princess.visible = false; flash(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: 0, chMiss: [], wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], secs: 0, dx: 0, dy: 9, spit: 0, stars: 0, spin: 0, flee: 0, moss: null, again: 0 });
   Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); R.teach = P.taught ? 0 : 1; R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
   setTheme(ch); clearAll(); scenery(0); dress(); setCam('run'); Sound.music(ch); Sound.calm(false); $('quiz').hidden = true; R.gate = segment(); placeGate(); show('hud'); hudKey = ''; hud();
   dragon.visible = true; dragon.scale.setScalar(1.15); if (document.activeElement) document.activeElement.blur(); if (!R.teach) hint(R.safe ? 'Warm up! The first gate is safe.' : THEMES[ch].name, 2.4);
@@ -532,7 +538,12 @@ function segment() {
   });
   const gw = s + n * gap + v * .5 + ASKD; R.segEnd = gw + v * 1.9 + 6; return { w: gw, q: nextQuestion() };
 }
-function placeGate() { const g = R.gate; g.words = shuffle([g.q.a, g.q.w1, g.q.w2]); g.words.forEach((w, i) => sign(i, w)); gates.visible = true; }
+// The last gate of a chapter brings back the last question that the pupil got wrong.
+function placeGate() {
+  const g = R.gate, m = R.story && R.n === PER - 1 && !R.safe && R.chMiss[R.chMiss.length - 1];
+  if (m) { const b = P.bags[g.q.key] = P.bags[g.q.key] || []; if (g.q !== m.q) b.push(g.q.i); g.q = m.q; P.bags[m.q.key] = (P.bags[m.q.key] || []).filter(i => i !== m.q.i); R.again = 1; save(); }
+  g.words = shuffle([g.q.a, g.q.w1, g.q.w2]); g.words.forEach((w, i) => sign(i, w)); gates.visible = true;
+}
 
 // Each chapter and Standard has its own shuffled bag, so a question returns only when the bag is empty.
 function nextQuestion() {
@@ -543,7 +554,7 @@ function nextQuestion() {
 const full = q => plain(q.s).replace('_', q.a);
 
 function ask() {
-  const g = R.gate; R.phase = 'ask'; R.asked++; R.dash = false; R.q = QT[R.std]; R.tick = 4; R.shut = -1; Sound.calm(true); Sound.tempo(.72); Sound.fx('slow'); Sound.fx('ask'); $('hint').hidden = true; $('slowmo').style.opacity = 1;
+  const g = R.gate; R.phase = 'ask'; R.asked++; R.dash = false; R.q = R.qt = Math.max(QT[R.std], Math.min(8, 2 + .6 * plain(g.q.s).split(' ').length)); R.tick = 4; R.shut = -1; Sound.calm(true); Sound.tempo(.72); Sound.fx('slow'); Sound.fx('ask'); $('hint').hidden = true; $('slowmo').style.opacity = 1;
   $('quiz').className = ''; $('quiz').hidden = false; $('tip').hidden = true; $('answers').hidden = false; $('q').innerHTML = paint(g.q.s); $('keyWhen').hidden = !g.q.s.includes('{');
   $('answers').innerHTML = g.words.map(w => `<button>${esc(w)}</button>`).join(''); [...$('answers').children].forEach((b, i) => b.onclick = () => { b.blur(); if (R.phase !== 'ask') return; if (R.lane === i) dash(); else goLane(i); });
   if (R.clue) { R.clue--; R.shut = pick([0, 1, 2].filter(i => g.words[i] !== g.q.a)); $('answers').children[R.shut].className = 'crossed'; sign(R.shut, g.words[R.shut], 'bad'); hint('Magic clue: one gate is closed!', 1.6); }
@@ -552,7 +563,7 @@ function ask() {
 }
 function mark() { [...$('answers').children].forEach((b, i) => b.classList.toggle('on', i === R.lane)); gateBits.forEach((b, i) => { b.door.material.opacity = i === R.lane ? .75 : .3; }); }
 $('goBtn').onclick = () => { $('goBtn').blur(); dash(); };
-function dash() { if (R.phase !== 'ask' || R.dash) return; R.dash = true; R.bonus = Math.round(R.q * 10); Sound.fx('dash'); }
+function dash() { runOn(); if (R.phase !== 'ask' || R.dash) return; R.dash = true; R.bonus = Math.round(Math.min(R.q, QT[R.std]) * 10); Sound.fx('dash'); }
 function judge() {
   const g = R.gate, q = g.q, mine = g.words[R.lane], ok = mine === q.a, x = (R.lane - 1) * LANE, quiz = $('quiz');
   // The safe gate: a wrong word only pushes the knight back, Moss explains, and the pupil tries again.
@@ -566,18 +577,18 @@ function judge() {
     const b = R.dash ? R.bonus : 0; R.right++; R.chRight++; R.streak++; R.score += 100 + b; addCoins(5); R.wait = 2; quiz.className = 'good'; Sound.fx('right'); burst(x, 2, 0, ['#ffe14d', '#fff', '#7dff9a', '#6fd6ff'], 30, 8);
     let m = b ? `Fast answer! ${b} bonus points.` : 'That hurts Grumble! You get 5 coins.'; if (R.streak % 3 === 0 && R.hearts < MAXH) { R.hearts++; Sound.fx('heart'); m = '3 in a row! You get a heart back.'; }
     $('tip').innerHTML = `<b>${pick(['Correct!', 'Well done!', 'Great job!', 'Brilliant!'])}</b>${m}`; Sound.say(full(q));
-    HA.slash = SLASH; Sound.fx('slash'); const last = R.story && R.n >= PER; if (last) R.wait = 3; starShot(x, 1.6, -1, () => { wound(2, last); hurtDragon(true); });
+    HA.slash = SLASH; Sound.fx('slash'); const last = R.story && R.n >= PER; if (last) R.wait = 3; R.spin = .62; if (R.y <= 0) { R.vy = 9; R.y = .02; } if (R.story) R.stars = Math.min(PER, (R.stars || 0) + 1); starShot(x, 1.6, -1, () => { wound(2, last); hurtDragon(true); });
   } else {
-    R.streak = 0; R.hearts--; HA.red = RED; R.wait = 3.8; quiz.className = 'bad'; Sound.fx('wrong'); Sound.clip('Ha ha! Wrong!'); if (!calmMotion) shake = .5; burst(x, 2, 0, ['#e33a36', '#888'], 26, 7); R.trip = .8;
-    const seen = { s: q.s, a: q.a, bad: mine, tip: TIPS[q.tip] }; R.miss.push(seen); R.chMiss.push(seen); (P.bags[q.key] = P.bags[q.key] || []).unshift(q.i); save();
-    $('tip').innerHTML = `<b>Not quite!</b>Wizard Moss: ${paint(TIPS[q.tip])}`; if (R.hearts <= 0) R.over = 3.4;
+    R.streak = 0; R.hearts--; HA.red = RED; const say = plain(TIPS[q.tip]), c = Sound.clips[say], long = c && DB.voice && DB.sound ? (c[2] - c[1]) / .94 : say.split(' ').length * .34; R.wait = Math.max(3.8, 1.7 + long + .8); R.moss = { t: 1.7, say }; quiz.className = 'bad'; Sound.fx('wrong'); Sound.clip('Ha ha! Wrong!'); if (!calmMotion) shake = .5; burst(x, 2, 0, ['#e33a36', '#888'], 26, 7); R.trip = .8;
+    const seen = { q, s: q.s, a: q.a, bad: mine, tip: TIPS[q.tip] }; R.miss.push(seen); R.chMiss.push(seen); (P.bags[q.key] = P.bags[q.key] || []).unshift(q.i); save();
+    $('tip').innerHTML = `<b>Not quite!</b>Wizard Moss: ${paint(TIPS[q.tip])}`; if (R.hearts <= 0) R.over = R.wait; else if (R.story && R.ch === 4 && R.n >= PER) { R.n--; R.next = segment(); $('tip').innerHTML += '<small>Grumble is still flying. Hit him one more time!</small>'; } // only a right answer ends the last fight
   }
   R.dash = false; Sound.calm(false); Sound.tempo(1); hud();
 }
 // Grumble's health
 function wound(n, last) {
   R.gh = Math.max(last ? 0 : .5, R.gh - n); DG.bump = R.gh <= GHP / 2;
-  if (last && R.gh <= 0) { DG.ko = 9; hint('Grumble falls down!', 2); }
+  if (last && R.ch === 4) { R.gh = 0; DG.ko = 9; hint('Grumble falls down!', 2); } else if (last) { R.flee = .01; hint('Grumble flies away!', 2); }
   if (!R.story && R.gh <= .5) { R.gh = GHP; DG.bump = false; addCoins(20); hint('Grumble is dizzy! You get 20 coins!', 2); Sound.fx('win'); }
 }
 function addCoins(n) { const k = R.pow.double > 0 ? 2 : 1; R.coins += n * k; R.chCoins += n * k; P.coins += n * k; }
@@ -615,9 +626,9 @@ function runStep(dt) {
   // Speed of time. A question slows the world so that the gate arrives exactly when the time is up.
   const goal = topSpeed(); let want = 1, left = R.gate.w - R.d; stop -= dt;
   if (R.back > 0) { const b = Math.min(R.back, dt * 34); R.back -= b; R.d -= b; left += b; }
-  if (R.phase === 'ask' && R.safe) { want = R.dash ? 1.7 : Math.max(0, Math.min(.7, (left - 14) / 12)); R.step += dt * 7; } else if (R.phase === 'ask') { R.q -= dt * (R.dash ? 0 : 1); want = R.dash ? 1.7 : Math.max(0, left) / Math.max(.02, R.q) / R.sp; } else if (R.phase === 'told' && R.miss.length && R.wait > 1.8 && $('quiz').className === 'bad') want = .32;
+  if (R.phase === 'ask' && R.safe) { want = R.dash ? 1.7 : Math.max(0, Math.min(.7, (left - 14) / 12)); R.step += dt * 7; } else if (R.phase === 'ask') { R.q -= dt * (R.dash ? 0 : 1); want = R.dash ? 1.7 : Math.max(0, left) / Math.max(.02, R.q) / R.sp; } else if (R.phase === 'told' && R.miss.length && $('quiz').className === 'bad') want = R.wait > 1 ? .08 : 1;
   let near = null; if (R.phase === 'run' && R.tut.length) { const t = R.tut[0], z = t.w - R.d; if (z < -1) R.tut.shift(); else if (z < 30) { near = t; hint(TUT[t.k][TOUCH ? 1 : 0], .2); const done = { move: R.lane !== 1, jump: R.y > .1, duck: R.slide > 0, sword: HA.slash > 0, shield: HA.block > 0 }[t.k]; if (z < 14 && !done) want = .3; } }
-  if (R.over > 0) want = 0; TS = R.phase === 'ask' && !R.dash && R.q < QT[R.std] - .4 ? want : lerp(TS, want, dt * (want < TS ? 11 : 4)); const s = stop > 0 ? 0 : dt * TS;
+  if (R.over > 0) want = 0; TS = R.phase === 'ask' && !R.dash && R.q < R.qt - .4 ? want : lerp(TS, want, dt * (want < TS ? 11 : 4)); const s = stop > 0 ? 0 : dt * TS;
   if (R.phase === 'run') R.secs += s; R.sp = lerp(R.sp, goal, dt * 1.5); const v = R.sp * s; R.v = dt > 0 ? v / dt : 0; R.d += v; R.score += v * .5; R.step += v; left -= v;
   for (const k in R.pow) if (R.phase !== 'ask') R.pow[k] -= s; R.inv -= dt; R.trip -= dt;
   // The knight
@@ -636,6 +647,9 @@ function runStep(dt) {
   if (u.cape) u.cape.rotation.x = .35 + run * .5 + Math.sin(R.step * .8) * .1; hero.children[1].scale.setScalar(1.3 - Math.min(.7, R.y * .3)); poseArms(dt);
   if (Math.random() < s * (P.eq.trail === 'none' ? 9 : 42) && R.y < .2) bit(R.x + rnd(-.35, .35), rnd(.1, P.eq.trail === 'none' ? .2 : .7), .5, rnd(-.6, .6), rnd(.5, 2.2), 0, pick(by(TRAILS, P.eq.trail).cols), P.eq.trail === 'none' ? .16 : .27, .6, 3);
   if (R.sp > 21 && TS > .8 && !calmMotion && Math.random() < s * (R.sp - 18) * 2) bit(pick([-1, 1]) * rnd(4.5, 8), rnd(1, 6), -28, 0, 0, 20, '#ffffff', .1, 1, 0);
+  // A right answer: he spins in the air. In the story each one leaves a gold star that circles him.
+  if (R.spin > 0) { R.spin -= dt; const k = Math.max(0, R.spin / .62); u.g.rotation.y = calmMotion ? 0 : (1 - k) * (1 - k) * -6.2832 * (R.spin > 0 ? 1 : 0); }
+  for (let i = 0; i < PER; i++) { const m = starRing[i], on = i < (R.stars || 0) && R.over <= 0; m.visible = on; if (on) { const a = T * 2.2 + i * 1.2566; m.position.set(R.x + Math.cos(a) * 1.05, R.y + 1.15 + Math.sin(T * 3 + i) * .12, Math.sin(a) * 1.05); m.rotation.y = -a * 2; } }
   // Things on the road
   const reach = 3.2 + R.sp * .15; let fire = false, foeNear = false;
   for (let i = live.length - 1; i >= 0; i--) {
@@ -669,15 +683,15 @@ function runStep(dt) {
   gates.position.z = -left; gates.position.y = Math.max(0, -left) * 4;
   if (R.phase === 'run' && left <= ASKD) { if (R.n + 1 < PER || !R.story) R.next = segment(); ask(); }
   else if (R.phase === 'ask') {
-    const k = Math.max(0, R.q / QT[R.std]); $('tbar').style.transform = `scaleX(${k})`; $('quiz').classList.toggle('low', k < .35);
+    const k = Math.max(0, R.q / R.qt); $('tbar').style.transform = `scaleX(${k})`; $('quiz').classList.toggle('low', k < .35);
     const t = Math.ceil(R.q); if (t < R.tick && !R.dash) { R.tick = t; if (t > 0) Sound.fx('tick'); }
     if (R.back <= 0 && (left <= .05 || R.q <= 0)) judge();
   }
   if (R.phase === 'told') {
-    R.wait -= dt; if (left < -9) gates.visible = false;
+    R.wait -= dt; if (R.moss && (R.moss.t -= dt) <= 0) { Sound.say(R.moss.say, 1, 'Wizard Moss'); R.moss = null; } if (left < -9) gates.visible = false;
     if (R.wait <= 0 && R.over <= 0) {
       $('quiz').hidden = true; if (R.story && R.n >= PER) return chapterDone();
-      R.gate = R.next; placeGate(); R.phase = 'run'; R.teach = 0; if (!P.taught) { P.taught = true; save(); } hint(R.n ? 'Faster!' : 'Now run!', 1); Sound.fx('faster');
+      R.gate = R.next; R.next = null; placeGate(); R.phase = 'run'; R.teach = 0; if (!P.taught) { P.taught = true; save(); } hint(R.again ? 'One more try at this one!' : R.n ? 'Faster!' : 'Now run!', R.again ? 2 : 1); R.again = 0; Sound.fx('faster');
       if (!R.story && R.n && R.n % PER === 0) { flash(); setTheme((TH + 1) % 5); Sound.music(TH); R.ch = TH; decoW = Math.max(decoW, R.d + 90); hint(THEMES[TH].name, 2); }
     }
   }
@@ -685,8 +699,8 @@ function runStep(dt) {
   if (R.over > 0) { R.over -= dt; hero.visible = true; u.g.rotation.x = -.5; u.g.position.y = 0; if (R.over <= 0) return gameOver(); }
   // Grumble flies ahead
   const du = dragon.userData, quiz = R.phase !== 'run', wide = innerWidth > innerHeight, tired = 1 - R.gh / GHP, f = Math.sin(T * (10 - tired * 4)); R.spit -= s;
-  R.dx = lerp(R.dx, quiz ? (wide ? 5.4 : 2.7) : Math.sin(T * .7) * 3.4, dt * 3); R.dy = lerp(R.dy, quiz ? 0 : 4.3 - tired * 1.2, dt * 3); if (DG.ko > 0) { DG.ko += dt * 9; R.dy -= dt * Math.max(0, DG.ko - 16) * .8; }
-  dragon.position.set(R.dx, R.dy + Math.sin(T * 1.8) * (quiz ? .12 : .5), lerp(dragon.position.z, quiz ? -11.5 : -15, dt * 3)); dragon.scale.setScalar(lerp(dragon.scale.x, quiz ? .92 : 1.15, dt * 3)); dragon.rotation.set(0, DG.ko > 0 ? T * 9 : Math.sin(T * .7) * .3 - (quiz && wide ? .35 : 0), Math.sin(T * 1.3) * .16 * tired);
+  R.dx = lerp(R.dx, quiz ? (wide ? 5.4 : 2.7) : Math.sin(T * .7) * 3.4, dt * 3); R.dy = lerp(R.dy, R.flee > .9 ? 16 : quiz ? 0 : 4.3 - tired * 1.2, dt * (R.flee > .9 ? .9 : 3)); if (R.flee) R.flee += dt; if (DG.ko > 0) { DG.ko += dt * 9; R.dy -= dt * Math.max(0, DG.ko - 16) * .8; }
+  dragon.position.set(R.dx, R.dy + Math.sin(T * 1.8) * (quiz ? .12 : .5), lerp(dragon.position.z, R.flee > .9 ? -130 : quiz ? -11.5 : -15, dt * (R.flee > .9 ? 1.1 : 3))); dragon.scale.setScalar(lerp(dragon.scale.x, quiz ? .92 : 1.15, dt * 3)); dragon.rotation.set(0, R.flee > .9 ? Math.PI * Math.min(1, (R.flee - .9) * 2) : DG.ko > 0 ? T * 9 : Math.sin(T * .7) * .3 - (quiz && wide ? .35 : 0), Math.sin(T * 1.3) * .16 * tired);
   du.g.scale.set(1, 1, 1); du.g.rotation.set(0, 0, 0); du.wL.rotation.y = f * .8; du.wR.rotation.y = -f * .8; du.shadow.visible = false; const dv = Sound.voice(); du.face.mood = R.over > 0 || R.phase === 'told' && $('quiz').className === 'bad' ? 'joy' : R.phase === 'ask' ? (R.q < 2 ? 'scared' : 'smug') : R.gh < GHP * .35 ? 'scared' : R.spit > 0 ? 'wow' : 'angry'; moveFace(du.face, dt, dv.who === 'Grumble' ? dv.level : R.spit > 0 ? 1 : 0); du.head.rotation.set(R.spit > 0 ? .5 : Math.sin(T * 3) * .1, 0, 0); du.aL.rotation.set(R.spit > 0 ? -1.6 : -.3, 0, -.2); du.aR.rotation.set(R.spit > 0 ? -1.6 : -.3, 0, .2);
   hud();
 }
@@ -694,13 +708,13 @@ function runStep(dt) {
 // ---------- Results ----------
 function results(title, text, stars, right, asked, coins, miss, next, fn) {
   R.won = stars > 0; feel(hero, R.won ? 'joy' : 'brave'); hero.userData.free = 0; hero.userData.mark = null;
-  mode = 'result'; arc.visible = dome.visible = rim.visible = dragon.visible = false; HA.slash = HA.block = HA.k = 0; $('slowmo').style.opacity = 0; Sound.tempo(1); $('quiz').hidden = true; $('rTitle').textContent = title; $('rText').textContent = text; $('stars').hidden = stars < 0; $('stars').innerHTML = [0, 1, 2].map(i => i < stars ? I.star : I.star.replace('class="ico"', 'class="ico off"')).join('');
+  hideStars(); mode = 'result'; arc.visible = dome.visible = rim.visible = dragon.visible = false; HA.slash = HA.block = HA.k = 0; $('slowmo').style.opacity = 0; Sound.tempo(1); $('quiz').hidden = true; $('rTitle').textContent = title; $('rText').textContent = text; $('stars').hidden = stars < 0; $('stars').innerHTML = [0, 1, 2].map(i => i < stars ? I.star : I.star.replace('class="ico"', 'class="ico off"')).join('');
   $('nums').innerHTML = `<div><b>${right} of ${asked}</b>right</div><div><b>${coins}</b>coins</div><div><b>${Math.round(R.score)}</b>points</div>`;
   const seen = [...new Map(miss.map(m => [m.s, m])).values()]; $('fix').hidden = !seen.length; $('fix').innerHTML = '<h3>Read these again</h3><ul>' + seen.map(m => `<li>${paint(m.s, `<span class="bad-w cross">${esc(m.bad)}</span> <span class="fill">${esc(m.a)}</span>`)}<small>${paint(m.tip)}</small></li>`).join('') + '</ul>';
   $('rLearn').hidden = !(R.story && stars < 0); $('rNext').textContent = next; $('rNext').onclick = fn; show('result'); Sound.calm(true); save();
 }
 function chapterDone() {
-  const ch = R.ch, r = R.chRight; P.open = Math.max(P.open, Math.min(4, ch + 1)); Sound.fx('win'); const st = r >= PER ? 3 : r >= 3 ? 2 : 1; hero.visible = true;
+  const ch = R.ch, r = R.chRight; P.open = Math.max(P.open, Math.min(4, ch + 1)); Sound.fx('win'); const st = r >= PER && !R.chMiss.length ? 3 : r >= 3 ? 2 : 1; hero.visible = true;
   if (ch === 4) { P.coins += 50; R.coins += 50; save(); return playShow('final', () => startScene(ENDING, 4, 'The end of the road', () => { mode = 'result'; postScore(); R.party = 1; hero.position.set(0, 0, 0); hero.rotation.y = 0; results('You saved the princess!', 'Thank you, brave knight! A bonus of 50 coins is yours.', st, R.right, R.asked, R.coins, R.miss, 'Leaderboard', () => { toMenu(); bTab = P.std; drawBoard(); show('board'); }); })); }
   results(`${THEMES[ch].name}: done!`, 'Wizard Moss says: ' + lessonOf(ch).wise, st, r, PER, R.chCoins, R.chMiss, 'Next chapter', () => { R.hearts = Math.min(MAXH, R.hearts + 2); startScene(CHAPTERS[ch + 1], ch + 1, `Chapter ${ch + 2}: ${THEMES[ch + 1].name}`, () => beginRun(ch + 1)); });
 }

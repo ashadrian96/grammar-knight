@@ -152,5 +152,5 @@ function moveShow(dt) {
   if (s.t >= s.def.len && !s.end) { s.end = 1; const d = s.done; if (s.over) { stopShow(); d(); } }
 }
 // A show on the whole screen, with no words. A tap or a key ends it.
-function playShow(name, done) { if (!SHOWS[name] || calmMotion && SHOWS[name].skipCalm) return done(); mode = 'show'; show(); S = null; [hero, dragon, princess, wizard].forEach(a => { a.userData.onStage = 0; }); startShow(name, done, true); }
+function playShow(name, done) { if (!SHOWS[name] || calmMotion && SHOWS[name].skipCalm) return done(); mode = 'show'; show(); S = null; hideStars(); $('quiz').hidden = true; $('slowmo').style.opacity = 0; Sound.tempo(1); [hero, dragon, princess, wizard].forEach(a => { a.userData.onStage = 0; }); startShow(name, done, true); }
 function endShow() { if (mode !== 'show' || !SH || SH.t < .5) return; const d = SH.done; stopShow(); d(); }
