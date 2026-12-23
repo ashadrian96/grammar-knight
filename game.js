@@ -680,7 +680,7 @@ function runStep(dt) {
   // The button that you need lights up.
   $('shieldBtn').classList.toggle('now', fire && HA.block <= 0); $('swordBtn').classList.toggle('now', foeNear && !fire);
   // Questions
-  gates.position.z = -left; gates.position.y = Math.max(0, -left) * 4;
+  gates.position.z = -left; gates.position.y = Math.max(0, -left) * 6;
   if (R.phase === 'run' && left <= ASKD) { if (R.n + 1 < PER || !R.story) R.next = segment(); ask(); }
   else if (R.phase === 'ask') {
     const k = Math.max(0, R.q / R.qt); $('tbar').style.transform = `scaleX(${k})`; $('quiz').classList.toggle('low', k < .35);
@@ -688,7 +688,7 @@ function runStep(dt) {
     if (R.back <= 0 && (left <= .05 || R.q <= 0)) judge();
   }
   if (R.phase === 'told') {
-    R.wait -= dt; if (R.moss && (R.moss.t -= dt) <= 0) { Sound.say(R.moss.say, 1, 'Wizard Moss'); R.moss = null; } if (left < -9) gates.visible = false;
+    R.wait -= dt; if (R.moss && (R.moss.t -= dt) <= 0) { Sound.say(R.moss.say, 1, 'Wizard Moss'); R.moss = null; } if (left < -4.5) gates.visible = false;
     if (R.wait <= 0 && R.over <= 0) {
       $('quiz').hidden = true; if (R.story && R.n >= PER) return chapterDone();
       R.gate = R.next; R.next = null; placeGate(); R.phase = 'run'; R.teach = 0; if (!P.taught) { P.taught = true; save(); } hint(R.again ? 'One more try at this one!' : R.n ? 'Faster!' : 'Now run!', R.again ? 2 : 1); R.again = 0; Sound.fx('faster');
