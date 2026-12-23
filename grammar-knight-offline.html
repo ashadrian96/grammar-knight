@@ -97,7 +97,7 @@ ol.board .s{font:400 24px var(--big);font-variant-numeric:tabular-nums}ol.board 
 #scene:has(#lesson:not([hidden])) #talk{min-height:0;padding:16px 12px 8px;gap:5px 10px;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-width:4px}#scene:has(#lesson:not([hidden])) #talk .name{font-size:16px;padding:5px 12px 7px;top:-18px}#scene:has(#lesson:not([hidden])) #line{font-size:17px}#scene:has(#lesson:not([hidden])) #talk .btn{font-size:17px;min-height:44px;padding:3px 12px 7px}#scene:has(#lesson:not([hidden])) #picks{grid-column:1/-1;grid-row:2}#scene:has(#lesson:not([hidden])) #picks:empty{display:none}#talk .row{flex-wrap:nowrap}}
 @media(max-width:640px){#scene:has(#lesson:not([hidden])) #place{display:none}#skip{font-size:18px;min-height:46px;padding:5px 14px 9px}}
 @media(max-width:380px){#lesson{padding:6px 7px;border-width:5px}#lesson ul{gap:5px}#lesson li{font-size:16px;padding:3px 8px}#talk{padding:22px 14px 10px;gap:8px;min-height:140px}#line{font-size:19px}}
-#quiz.safe .time{display:none}#quiz.safe{border-color:var(--green)}#goBtn{display:flex;margin:0 auto 11px}
+#quiz.safe .time{display:none}#quiz.safe{border-color:var(--green)}#goBtn{display:flex;align-items:center;gap:8px;margin:0 auto 11px}#goBtn svg{width:1.15em;height:.8em}#goBtn.gone{visibility:hidden}
 #skip{position:absolute;top:clamp(10px,2vw,24px);right:clamp(10px,2vw,24px)}
 #place{position:absolute;top:clamp(10px,2vw,24px);left:clamp(10px,2vw,24px);font-size:clamp(24px,4.4vw,46px);color:#fff;-webkit-text-stroke:2px var(--deep);paint-order:stroke fill;text-shadow:0 3px 0 var(--deep);max-width:62%}
 
@@ -185,14 +185,14 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webk
 <section class="screen" id="scene" hidden><h2 id="place"></h2><button class="btn white" id="skip">Skip story</button>
   <div id="lesson" hidden></div><div id="talk"><span class="name" id="speaker"></span><p id="line" aria-live="polite"></p><div id="picks"></div><div class="row" style="justify-content:flex-end"><button class="btn white" id="again">Say it again</button><button class="btn" id="nextBtn">Next</button></div></div></section>
 
-<section class="screen" id="hud" hidden><div class="bar"><div id="hearts"></div><span class="row" style="flex-wrap:nowrap;gap:8px"><span class="chip" id="hCoins"></span><span class="chip" id="hScore"></span></span><button class="round" id="pauseBtn" aria-label="Pause"></button></div>
+<div id="slowmo"></div><section class="screen" id="hud" hidden><div class="bar"><div id="hearts"></div><span class="row" style="flex-wrap:nowrap;gap:8px"><span class="chip" id="hCoins"></span><span class="chip" id="hScore"></span></span><button class="round" id="pauseBtn" aria-label="Pause"></button></div>
   <div id="boss">Grumble<div role="img" aria-label="Grumble's health"><i id="glag"></i><i id="gbar"></i></div></div><div id="pows"></div><button class="hand" id="shieldBtn" aria-label="Shield"></button><button class="hand" id="swordBtn" aria-label="Sword"></button>
-  <div id="quiz" hidden><div class="time"><i id="tbar"></i></div><p class="q" id="q" aria-live="polite"></p><div class="key"><span class="who-w">who</span><span class="verb-w">verb</span><span class="when-w" id="keyWhen">when</span></div><div id="answers"></div><div id="tip" hidden></div><button class="btn" id="goBtn" hidden>Go!</button></div><p id="hint" hidden></p></section>
+  <div id="quiz" hidden><div class="time"><i id="tbar"></i></div><p class="q" id="q" aria-live="polite"></p><div class="key"><span class="who-w">who</span><span class="verb-w">verb</span><span class="when-w" id="keyWhen">when</span></div><div id="answers"></div><div id="tip" hidden></div><button class="btn" id="goBtn" hidden>Go!<svg viewBox="0 0 28 20" aria-hidden="true"><path d="M2 2l11 8-11 8zM15 2l11 8-11 8z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button></div><p id="hint" hidden></p></section>
 
 <section class="screen" id="pause" hidden><div class="sheet" style="width:min(440px,94%)"><header><h2>Paused</h2></header><div class="in"><dl class="how"><dt>Move</dt><dd>Left and right arrows, or swipe</dd><dt>Jump, slide</dt><dd>Up and down arrows, or swipe</dd><dt>Sword</dt><dd>Space, or tap the right side: hits monsters and barrels</dd><dt>Shield</dt><dd>F, or tap the left side: stops fire</dd></dl><div class="key big"><span class="who-w">blue: who</span><span class="verb-w">orange: verb</span><span class="when-w">purple: when</span><span class="fill">green: right</span><span class="bad-w">red: wrong</span></div><button class="btn" id="goOn">Keep running</button><button class="btn white" id="quit">Go to menu</button></div></div></section>
 
 <section class="screen" id="result" hidden><div class="sheet"><header><h2 id="rTitle"></h2></header><div class="in"><div id="stars"></div><p id="rText" style="text-align:center;font-size:19px"></p><div class="nums" id="nums"></div><div id="fix"></div><div class="row end"><button class="btn" id="rNext"></button><button class="btn blue" id="rLearn" hidden>Learn with Moss</button><button class="btn white" id="rMenu">Menu</button></div></div></div></section>
-<div id="slowmo"></div><div id="flash"></div>
+<div id="flash"></div>
 
 <script>
 /**
@@ -3575,20 +3575,22 @@ const full = q => plain(q.s).replace('_', q.a);
 function ask() {
   const g = R.gate; R.phase = 'ask'; R.asked++; R.dash = false; R.q = R.qt = Math.max(QT[R.std], 2 + .8 * (plain(g.q.s) + ' ' + g.words.join(' ')).split(' ').length) * (P.slow ? 1.6 : 1); R.tick = 4; R.shut = -1; Sound.calm(true); Sound.tempo(.72); Sound.fx('slow'); Sound.fx('ask'); $('hint').hidden = true; $('slowmo').style.opacity = 1;
   $('quiz').className = ''; $('quiz').hidden = false; $('tip').hidden = true; $('answers').hidden = false; $('q').innerHTML = paint(g.q.s); $('keyWhen').hidden = !g.q.s.includes('{');
-  $('answers').innerHTML = g.words.map(w => `<button>${esc(w)}</button>`).join(''); [...$('answers').children].forEach((b, i) => b.onclick = () => { b.blur(); if (mode !== 'run' || R.phase !== 'ask') return; if (R.lane === i) dash(); else goLane(i); });
+  $('answers').innerHTML = g.words.map(w => `<button>${esc(w)}</button>`).join(''); [...$('answers').children].forEach((b, i) => b.onclick = () => { b.blur(); if (mode !== 'run' || R.phase !== 'ask') return; if (R.lane !== i) goLane(i); else if (R.safe || R.chose) dash(); else choose(); });
   if (R.clue && !R.safe) { R.clue--; R.shut = pick([0, 1, 2].filter(i => g.words[i] !== g.q.a)); $('answers').children[R.shut].className = 'crossed'; sign(R.shut, g.words[R.shut], 'bad'); hint('Magic clue: one gate is closed!', 1.6); }
-  $('goBtn').hidden = !R.safe; if (R.safe) { R.asked--; $('quiz').className = 'safe'; $('slowmo').style.opacity = 0; hint('Safe gate: no clock! Choose, then go.', 9); }
+  R.chose = false; $('goBtn').hidden = !R.safe; $('goBtn').classList.remove('gone'); if (R.safe) { R.asked--; $('quiz').className = 'safe'; $('slowmo').style.opacity = 0; hint('Safe gate: no clock! Choose, then go.', 9); }
   mark(); Sound.say(plain(g.q.s).replace('_', ', blank, ')); if (!P.asked && !R.safe) { P.asked = 1; hint('Run to the gate with the right word!', 3); }
 }
 function mark() { [...$('answers').children].forEach((b, i) => b.classList.toggle('on', i === R.lane)); gateBits.forEach((b, i) => { b.door.material.opacity = i === R.lane ? .75 : .3; }); }
+// The Go button comes when the pupil has chosen a word, so nobody runs before looking at the answers. It goes away in a dash.
+function choose() { R.chose = true; $('goBtn').hidden = false; $('goBtn').classList.remove('gone'); }
 $('goBtn').onclick = () => { $('goBtn').blur(); dash(); };
-function dash() { runOn(); if (mode !== 'run' || R.phase !== 'ask' || R.dash) return; R.dash = true; R.bonus = Math.round(Math.min(R.q, QT[R.std]) * 10); Sound.fx('dash'); }
+function dash() { runOn(); if (mode !== 'run' || R.phase !== 'ask' || R.dash) return; R.dash = true; $('goBtn').classList.add('gone'); R.bonus = Math.round(Math.min(R.q, QT[R.std]) * 10); Sound.fx('dash'); }
 // The chapter is not finished yet, so the road goes on to one more gate.
 function moreGate() { R.n--; R.next = segment(); const k = NEED - R.chRight; $('tip').innerHTML += `<small>${k > 0 ? `Grumble is still strong! ${k} more right ${k > 1 ? 'answers' : 'answer'} to go.` : 'Grumble is still flying. Hit him one more time!'}</small>`; }
 function judge() {
   const g = R.gate, q = g.q, mine = g.words[R.lane], ok = mine === q.a, x = (R.lane - 1) * LANE, quiz = $('quiz');
   // The safe gate: a wrong word only pushes the knight back, Moss explains, and the pupil tries again.
-  if (R.safe && !ok) { R.dash = false; R.back = 15; Sound.fx('no'); $('answers').children[R.lane].classList.add('crossed'); sign(R.lane, mine, 'bad'); $('tip').hidden = false; $('tip').innerHTML = `<b>No heart lost. Look again!</b>Wizard Moss: ${paint(TIPS[q.tip])}`; Sound.say(plain(TIPS[q.tip]), 1, 'Wizard Moss'); return; }
+  if (R.safe && !ok) { R.dash = false; $('goBtn').classList.remove('gone'); R.back = 15; Sound.fx('no'); $('answers').children[R.lane].classList.add('crossed'); sign(R.lane, mine, 'bad'); $('tip').hidden = false; $('tip').innerHTML = `<b>No heart lost. Look again!</b>Wizard Moss: ${paint(TIPS[q.tip])}`; Sound.say(plain(TIPS[q.tip]), 1, 'Wizard Moss'); return; }
   if (R.safe) R.n--;
   R.phase = 'told'; R.n++; $('hint').hidden = true; $('slowmo').style.opacity = 0; $('answers').hidden = $('goBtn').hidden = true; $('tip').hidden = false;
   gateBits[R.lane].door.visible = false; g.words.forEach((w, i) => sign(i, w, w === q.a ? 'good' : i === R.lane ? 'bad' : '', true));
@@ -3628,7 +3630,7 @@ function hud() {
 }
 
 // You can always change lanes, also in a dash. A new lane stops the dash.
-function goLane(l) { l = Math.max(0, Math.min(2, l)); if (l === R.lane || R.over > 0) return; R.lane = l; R.dash = false; Sound.fx('lane'); if (R.phase === 'ask') mark(); }
+function goLane(l) { l = Math.max(0, Math.min(2, l)); if (l === R.lane || R.over > 0) return; R.lane = l; R.dash = false; Sound.fx('lane'); if (R.phase === 'ask') { mark(); choose(); } }
 function jump() { if (R.safe && R.phase === 'ask') return dash(); if (R.y <= .01 && R.over <= 0) { R.vy = 11.6; R.y = .02; R.slide = 0; Sound.fx('jump'); } }
 function duck() { if (R.over > 0) return; if (R.y > .05) R.vy = -16; if (R.slide <= 0) Sound.fx('slide'); R.slide = .75; }
 const act = { left: () => goLane(R.lane - 1), right: () => goLane(R.lane + 1), up: jump, down: duck, sword, shield };

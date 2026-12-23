@@ -601,20 +601,22 @@ const full = q => plain(q.s).replace('_', q.a);
 function ask() {
   const g = R.gate; R.phase = 'ask'; R.asked++; R.dash = false; R.q = R.qt = Math.max(QT[R.std], 2 + .8 * (plain(g.q.s) + ' ' + g.words.join(' ')).split(' ').length) * (P.slow ? 1.6 : 1); R.tick = 4; R.shut = -1; Sound.calm(true); Sound.tempo(.72); Sound.fx('slow'); Sound.fx('ask'); $('hint').hidden = true; $('slowmo').style.opacity = 1;
   $('quiz').className = ''; $('quiz').hidden = false; $('tip').hidden = true; $('answers').hidden = false; $('q').innerHTML = paint(g.q.s); $('keyWhen').hidden = !g.q.s.includes('{');
-  $('answers').innerHTML = g.words.map(w => `<button>${esc(w)}</button>`).join(''); [...$('answers').children].forEach((b, i) => b.onclick = () => { b.blur(); if (mode !== 'run' || R.phase !== 'ask') return; if (R.lane === i) dash(); else goLane(i); });
+  $('answers').innerHTML = g.words.map(w => `<button>${esc(w)}</button>`).join(''); [...$('answers').children].forEach((b, i) => b.onclick = () => { b.blur(); if (mode !== 'run' || R.phase !== 'ask') return; if (R.lane !== i) goLane(i); else if (R.safe || R.chose) dash(); else choose(); });
   if (R.clue && !R.safe) { R.clue--; R.shut = pick([0, 1, 2].filter(i => g.words[i] !== g.q.a)); $('answers').children[R.shut].className = 'crossed'; sign(R.shut, g.words[R.shut], 'bad'); hint('Magic clue: one gate is closed!', 1.6); }
-  $('goBtn').hidden = !R.safe; if (R.safe) { R.asked--; $('quiz').className = 'safe'; $('slowmo').style.opacity = 0; hint('Safe gate: no clock! Choose, then go.', 9); }
+  R.chose = false; $('goBtn').hidden = !R.safe; $('goBtn').classList.remove('gone'); if (R.safe) { R.asked--; $('quiz').className = 'safe'; $('slowmo').style.opacity = 0; hint('Safe gate: no clock! Choose, then go.', 9); }
   mark(); Sound.say(plain(g.q.s).replace('_', ', blank, ')); if (!P.asked && !R.safe) { P.asked = 1; hint('Run to the gate with the right word!', 3); }
 }
 function mark() { [...$('answers').children].forEach((b, i) => b.classList.toggle('on', i === R.lane)); gateBits.forEach((b, i) => { b.door.material.opacity = i === R.lane ? .75 : .3; }); }
+// The Go button comes when the pupil has chosen a word, so nobody runs before looking at the answers. It goes away in a dash.
+function choose() { R.chose = true; $('goBtn').hidden = false; $('goBtn').classList.remove('gone'); }
 $('goBtn').onclick = () => { $('goBtn').blur(); dash(); };
-function dash() { runOn(); if (mode !== 'run' || R.phase !== 'ask' || R.dash) return; R.dash = true; R.bonus = Math.round(Math.min(R.q, QT[R.std]) * 10); Sound.fx('dash'); }
+function dash() { runOn(); if (mode !== 'run' || R.phase !== 'ask' || R.dash) return; R.dash = true; $('goBtn').classList.add('gone'); R.bonus = Math.round(Math.min(R.q, QT[R.std]) * 10); Sound.fx('dash'); }
 // The chapter is not finished yet, so the road goes on to one more gate.
 function moreGate() { R.n--; R.next = segment(); const k = NEED - R.chRight; $('tip').innerHTML += `<small>${k > 0 ? `Grumble is still strong! ${k} more right ${k > 1 ? 'answers' : 'answer'} to go.` : 'Grumble is still flying. Hit him one more time!'}</small>`; }
 function judge() {
   const g = R.gate, q = g.q, mine = g.words[R.lane], ok = mine === q.a, x = (R.lane - 1) * LANE, quiz = $('quiz');
   // The safe gate: a wrong word only pushes the knight back, Moss explains, and the pupil tries again.
-  if (R.safe && !ok) { R.dash = false; R.back = 15; Sound.fx('no'); $('answers').children[R.lane].classList.add('crossed'); sign(R.lane, mine, 'bad'); $('tip').hidden = false; $('tip').innerHTML = `<b>No heart lost. Look again!</b>Wizard Moss: ${paint(TIPS[q.tip])}`; Sound.say(plain(TIPS[q.tip]), 1, 'Wizard Moss'); return; }
+  if (R.safe && !ok) { R.dash = false; $('goBtn').classList.remove('gone'); R.back = 15; Sound.fx('no'); $('answers').children[R.lane].classList.add('crossed'); sign(R.lane, mine, 'bad'); $('tip').hidden = false; $('tip').innerHTML = `<b>No heart lost. Look again!</b>Wizard Moss: ${paint(TIPS[q.tip])}`; Sound.say(plain(TIPS[q.tip]), 1, 'Wizard Moss'); return; }
   if (R.safe) R.n--;
   R.phase = 'told'; R.n++; $('hint').hidden = true; $('slowmo').style.opacity = 0; $('answers').hidden = $('goBtn').hidden = true; $('tip').hidden = false;
   gateBits[R.lane].door.visible = false; g.words.forEach((w, i) => sign(i, w, w === q.a ? 'good' : i === R.lane ? 'bad' : '', true));
@@ -654,7 +656,7 @@ function hud() {
 }
 
 // You can always change lanes, also in a dash. A new lane stops the dash.
-function goLane(l) { l = Math.max(0, Math.min(2, l)); if (l === R.lane || R.over > 0) return; R.lane = l; R.dash = false; Sound.fx('lane'); if (R.phase === 'ask') mark(); }
+function goLane(l) { l = Math.max(0, Math.min(2, l)); if (l === R.lane || R.over > 0) return; R.lane = l; R.dash = false; Sound.fx('lane'); if (R.phase === 'ask') { mark(); choose(); } }
 function jump() { if (R.safe && R.phase === 'ask') return dash(); if (R.y <= .01 && R.over <= 0) { R.vy = 11.6; R.y = .02; R.slide = 0; Sound.fx('jump'); } }
 function duck() { if (R.over > 0) return; if (R.y > .05) R.vy = -16; if (R.slide <= 0) Sound.fx('slide'); R.slide = .75; }
 const act = { left: () => goLane(R.lane - 1), right: () => goLane(R.lane + 1), up: jump, down: duck, sword, shield };
