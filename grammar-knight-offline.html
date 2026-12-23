@@ -3546,7 +3546,7 @@ function segment() {
 // The last gate of a chapter brings back the rule that the pupil got wrong, in a new sentence.
 function placeGate() {
   const g = R.gate, m = R.story && R.n === PER - 1 && !R.safe && R.chMiss[R.chMiss.length - 1];
-  if (m) { const b = P.bags[g.q.key] = P.bags[g.q.key] || [], t = twin(m.q); if (!b.includes(g.q.i)) b.push(g.q.i); g.q = t; P.bags[t.key] = (P.bags[t.key] || []).filter(i => i !== t.i); R.again = 1; save(); }
+  if (m) { const b = P.bags[g.q.key] = P.bags[g.q.key] || [], t = twin(m.q); if (!b.includes(g.q.i)) b.push(g.q.i); g.q = t; (R.past = R.past || []).push(t); P.bags[t.key] = (P.bags[t.key] || []).filter(i => i !== t.i); R.again = 1; save(); }
   g.words = shuffle([g.q.a, g.q.w1, g.q.w2]); g.words.forEach((w, i) => sign(i, w)); gates.visible = true;
 }
 
@@ -3567,13 +3567,13 @@ function nextQuestion() {
 }
 // A new sentence with the same rule as a question that was wrong. If there is none, the same question again.
 function twin(q) {
-  const n = QUESTIONS[q.key.split('-')[0]][R.std].length, bag = P.bags[q.key] || [], done = (R.past || []).map(o => o.i), fits = [...Array(n).keys()].filter(i => i !== q.i).map(i => readQ(q.key, i)).filter(o => o.tip === q.tip), fresh = fits.filter(o => bag.includes(o.i)), l = fresh.length ? fresh : fits.filter(o => !done.includes(o.i)), same = l.filter(o => o.a.toLowerCase() === q.a.toLowerCase());
+  const n = QUESTIONS[q.key.split('-')[0]][R.std].length, bag = P.bags[q.key] || [], done = (R.past || []).map(o => o.i), fits = [...Array(n).keys()].filter(i => i !== q.i).map(i => readQ(q.key, i)).filter(o => o.tip === q.tip), fresh = fits.filter(o => bag.includes(o.i) && !done.includes(o.i)), l = fresh.length ? fresh : fits.filter(o => !done.includes(o.i)), same = l.filter(o => o.a.toLowerCase() === q.a.toLowerCase());
   return same.length ? pick(same) : l.length ? pick(l) : q;
 }
 const full = q => plain(q.s).replace('_', q.a);
 
 function ask() {
-  const g = R.gate; R.phase = 'ask'; R.asked++; R.dash = false; R.q = R.qt = Math.max(QT[R.std], 2 + .8 * (plain(g.q.s) + ' ' + g.words.join(' ')).split(' ').length) * (P.slow ? 1.6 : 1); // time to read the sentence and the three answers R.tick = 4; R.shut = -1; Sound.calm(true); Sound.tempo(.72); Sound.fx('slow'); Sound.fx('ask'); $('hint').hidden = true; $('slowmo').style.opacity = 1;
+  const g = R.gate; R.phase = 'ask'; R.asked++; R.dash = false; R.q = R.qt = Math.max(QT[R.std], 2 + .8 * (plain(g.q.s) + ' ' + g.words.join(' ')).split(' ').length) * (P.slow ? 1.6 : 1); R.tick = 4; R.shut = -1; Sound.calm(true); Sound.tempo(.72); Sound.fx('slow'); Sound.fx('ask'); $('hint').hidden = true; $('slowmo').style.opacity = 1;
   $('quiz').className = ''; $('quiz').hidden = false; $('tip').hidden = true; $('answers').hidden = false; $('q').innerHTML = paint(g.q.s); $('keyWhen').hidden = !g.q.s.includes('{');
   $('answers').innerHTML = g.words.map(w => `<button>${esc(w)}</button>`).join(''); [...$('answers').children].forEach((b, i) => b.onclick = () => { b.blur(); if (mode !== 'run' || R.phase !== 'ask') return; if (R.lane === i) dash(); else goLane(i); });
   if (R.clue && !R.safe) { R.clue--; R.shut = pick([0, 1, 2].filter(i => g.words[i] !== g.q.a)); $('answers').children[R.shut].className = 'crossed'; sign(R.shut, g.words[R.shut], 'bad'); hint('Magic clue: one gate is closed!', 1.6); }
@@ -3602,7 +3602,7 @@ function judge() {
   } else {
     R.streak = 0; R.hearts--; HA.red = RED; const say = plain(TIPS[q.tip]), c = Sound.clips[say], long = c && DB.voice && DB.sound ? (c[2] - c[1]) / .94 : say.split(' ').length * .34; R.wait = Math.max(3.8, .9 + long + .8); R.moss = { t: .9, say }; quiz.className = 'bad'; Sound.fx('wrong'); if (!calmMotion) shake = .5; burst(x, 2, 0, ['#e33a36', '#888'], 26, 7); R.trip = .8;
     const seen = { q, s: q.s, a: q.a, bad: mine, tip: TIPS[q.tip] }; R.miss.push(seen); R.chMiss.push(seen); { const b = P.bags[q.key] = P.bags[q.key] || []; if (!b.includes(q.i)) b.unshift(q.i); } save();
-    $('tip').innerHTML = `<b>Not quite!</b>Wizard Moss: ${paint(TIPS[q.tip])}`; if (R.hearts <= 0) R.over = R.wait; else if (R.story && R.n >= PER && (R.ch === 4 || R.chRight < NEED)) moreGate(); // only a right answer ends the last fight
+    $('tip').innerHTML = `<b>Not quite!</b>Wizard Moss: ${paint(TIPS[q.tip])}`; if (R.hearts <= 0) R.over = R.wait; else if (R.story && R.n >= PER) moreGate(); // only a right answer ends the last fight
   }
   R.dash = false; Sound.calm(false); Sound.tempo(1); hud();
 }
