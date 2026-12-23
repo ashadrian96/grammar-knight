@@ -216,7 +216,7 @@ function setCam(mode) {
   if (mode === 'run') { camP.set(0, 4.7, 7.4); camL.set(0, 1.5, -6); shift(0, 0); }
   camera.updateProjectionMatrix(); camNow.copy(camP); lookNow.copy(camL);
 }
-function resize() { renderer.setSize(innerWidth, innerHeight, false); setCam(camMode); skyKey = ''; }
+function resize() { renderer.setSize(innerWidth, innerHeight, false); setCam(camMode); skyKey = ''; if (mode === 'show' && SH && SH.tall !== undefined && SH.tall !== innerWidth / innerHeight < .8) playShow(SH.name, SH.done); }
 addEventListener('resize', resize);
 
 // ---------- Screens ----------
@@ -450,7 +450,7 @@ function moods(who, text, key) {
 // Start the show for this line, if there is one (CUES in shows.js).
 function cue(key) { const n = CUES[S.end ? 5 : R.ch][key]; if (n) startShow(n); }
 function nextLine() {
-  stopShow(); const L = S.lines[++S.i]; $('picks').innerHTML = ''; $('nextBtn').hidden = false;
+  stopShow(); shots.length = 0; const L = S.lines[++S.i]; $('picks').innerHTML = ''; $('nextBtn').hidden = false;
   if (!L) return endScene(); drawSkip(); if (L.lesson) return lessonLine(L);
   board(''); if (camMode !== 'scene') setCam('scene');
   if (Array.isArray(L)) {
@@ -463,7 +463,7 @@ function nextLine() {
       if (b.textContent !== right) { b.disabled = true; b.classList.add('crossed'); Sound.fx('wrong'); if (dragon.visible) feel(dragon, 'smug'); feel(hero, 'think'); $('line').innerHTML = 'Nearly! ' + paint(L.tip); tell(['Nearly!', L.tip], 1, 'Wizard Moss'); return; }
       Sound.fx('right'); $('line').innerHTML = 'Yes! ' + paint(L.ask, `<span class="fill">${esc(right)}</span>`); $('picks').innerHTML = ''; $('nextBtn').hidden = false; $('nextBtn').focus({ preventScroll: true }); if (R) R.coins += 5, P.coins += 5, save();
       if (L.kind || R && R.ch === 2 || !dragon.visible) { burst(0, 2, .5, ['#ffe14d', '#fff', '#ffb02e'], 26, 6); Sound.say(['Yes!', plain(L.ask).replace('_', right)], 1, 'Wizard Moss'); }
-      else { HA.slash = SLASH; Sound.fx('slash'); feel(hero, 'brave'); starShot(hero.position.x + .6, 1.6, .6, () => { hurtDragon(true); feel(hero, 'happy'); if (princess.visible) { feel(princess, R.ch === 2 ? 'happy' : 'joy'); if (R.ch !== 2) hop(princess, .5); } cue('fixed'); }); }
+      else { Sound.say('Yes!', 1, 'Wizard Moss'); S.said = [['Fix the sentence.', plain(L.ask)], 1, 'Wizard Moss']; HA.slash = SLASH; Sound.fx('slash'); feel(hero, 'brave'); starShot(hero.position.x + .6, 1.6, .6, () => { hurtDragon(true); feel(hero, 'happy'); if (princess.visible) { feel(princess, R.ch === 2 ? 'happy' : 'joy'); if (R.ch !== 2) hop(princess, .5); } cue('fixed'); }); }
     });
   }
 }
@@ -570,14 +570,14 @@ function segment() {
 // The last gate of a chapter brings back the last question that the pupil got wrong.
 function placeGate() {
   const g = R.gate, m = R.story && R.n === PER - 1 && !R.safe && R.chMiss[R.chMiss.length - 1];
-  if (m) { const b = P.bags[g.q.key] = P.bags[g.q.key] || []; if (g.q !== m.q) b.push(g.q.i); g.q = m.q; P.bags[m.q.key] = (P.bags[m.q.key] || []).filter(i => i !== m.q.i); R.again = 1; save(); }
+  if (m) { const b = P.bags[g.q.key] = P.bags[g.q.key] || []; if (g.q !== m.q && !b.includes(g.q.i)) b.push(g.q.i); g.q = m.q; P.bags[m.q.key] = (P.bags[m.q.key] || []).filter(i => i !== m.q.i); R.again = 1; save(); }
   g.words = shuffle([g.q.a, g.q.w1, g.q.w2]); g.words.forEach((w, i) => sign(i, w)); gates.visible = true;
 }
 
 // Each chapter and Standard has its own shuffled bag, so a question returns only when the bag is empty.
 function nextQuestion() {
   const ch = R.story ? R.ch : Math.floor(Math.random() * 5), key = ch + '-' + R.std, list = QUESTIONS[ch][R.std]; let bag = P.bags[key];
-  if (!bag || !bag.length) bag = P.bags[key] = shuffle(list.map((_, i) => i));
+  if (!bag || !bag.length) { bag = P.bags[key] = shuffle(list.map((_, i) => i)); const now = R.gate && R.gate.q; if (now && now.key === key && bag[bag.length - 1] === now.i) bag.unshift(bag.pop()); }
   const i = bag.pop(); save(); const [s, a, w1, w2, tip] = (list[i] || list[0]).split('|'); return { s, a, w1, w2, tip, key, i };
 }
 const full = q => plain(q.s).replace('_', q.a);
@@ -609,7 +609,7 @@ function judge() {
     HA.slash = SLASH; Sound.fx('slash'); const last = R.story && R.n >= PER; if (last) R.wait = 3; R.spin = .62; if (R.y <= 0) { R.vy = 9; R.y = .02; } if (R.story) R.stars = Math.min(PER, (R.stars || 0) + 1); starShot(x, 1.6, -1, () => { wound(2, last); hurtDragon(true); });
   } else {
     R.streak = 0; R.hearts--; HA.red = RED; const say = plain(TIPS[q.tip]), c = Sound.clips[say], long = c && DB.voice && DB.sound ? (c[2] - c[1]) / .94 : say.split(' ').length * .34; R.wait = Math.max(3.8, 1.7 + long + .8); R.moss = { t: 1.7, say }; quiz.className = 'bad'; Sound.fx('wrong'); Sound.clip('Ha ha! Wrong!'); if (!calmMotion) shake = .5; burst(x, 2, 0, ['#e33a36', '#888'], 26, 7); R.trip = .8;
-    const seen = { q, s: q.s, a: q.a, bad: mine, tip: TIPS[q.tip] }; R.miss.push(seen); R.chMiss.push(seen); (P.bags[q.key] = P.bags[q.key] || []).unshift(q.i); save();
+    const seen = { q, s: q.s, a: q.a, bad: mine, tip: TIPS[q.tip] }; R.miss.push(seen); R.chMiss.push(seen); { const b = P.bags[q.key] = P.bags[q.key] || []; if (!b.includes(q.i)) b.unshift(q.i); } save();
     $('tip').innerHTML = `<b>Not quite!</b>Wizard Moss: ${paint(TIPS[q.tip])}`; if (R.hearts <= 0) R.over = R.wait; else if (R.story && R.ch === 4 && R.n >= PER) { R.n--; R.next = segment(); $('tip').innerHTML += '<small>Grumble is still flying. Hit him one more time!</small>'; } // only a right answer ends the last fight
   }
   R.dash = false; Sound.calm(false); Sound.tempo(1); hud();

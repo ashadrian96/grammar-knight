@@ -149,6 +149,9 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webk
 @media(max-width:420px){#hud .bar,#hud .bar .row{gap:4px!important}#hearts{padding:5px 8px;gap:0}#hearts svg{width:19px;height:19px}#hud .bar .chip{font-size:16px;padding:4px 8px 4px 5px;gap:4px}#hud .bar .chip .ico{width:20px;height:20px}#hud .round{width:42px;height:42px}}
 @media(max-height:560px){#pause .btn{order:-1}#shop .sheet header{padding:4px 8px 8px 14px}#shop .in{padding:8px 12px;gap:8px}#shop footer{padding:6px 14px}#shop .btn{min-height:44px;font-size:18px}#shop .sheet header h2{font-size:22px;white-space:nowrap}#shop header .row{flex-wrap:nowrap}#shop .tabs{gap:4px;flex-wrap:nowrap}#shop .tabs button{font-size:15px;padding:4px 9px 6px}}
 @media(max-height:340px){#menu h1{font-size:34px}#menu .sub{display:none}}
+/* Lower screens: the lesson board stays clear of the text box, and on a phone held sideways the people stay in view */
+@media(min-aspect-ratio:11/10) and (min-height:561px) and (max-height:720px){#lesson{min-height:0;top:78px;padding:8px 12px}#lesson ul{gap:5px}#lesson li{font-size:20px;padding:3px 10px}#lesson .big{font-size:30px;padding:10px}}
+@media(max-height:420px){#talk{grid-template-columns:minmax(0,1fr) auto;min-height:0;padding:18px 14px 9px;gap:6px;align-items:center}#talk #picks{grid-column:1/-1;grid-row:2}#talk #picks:empty{display:none}}
 </style>
 </head>
 <body>
@@ -359,7 +362,7 @@ const QUESTIONS = [
         '_ [you] ~come~ to my party {next week}?|Will|Are|Did|will',
         '{Yesterday} it rained. {Tomorrow} [it] _ sunny.|will be|was|were|will',
         '[My friends] _ here {now}.|are|were|is|are',
-        'Last year I was eight. {Next year} [I] _ ten.|will be|was|am|will']
+        'Last year I was eight. {Next year} [I] _ ten.|will be|was|were|will']
   }
 ];
 
@@ -549,6 +552,12 @@ const Sound = (() => {
     'I am a knight. I am brave. I will save you, Princess Aria!': ['leoB', 0.12, 5.21],
     'Brrr! I have cold feet, but I have a brave heart!': ['leoB', 5.41, 9.35],
     'You have friends now. Come and live in our village!': ['leoB', 9.63, 12.46],
+    'I am a knight. I am brave.': ['leoB', 0.12, 2.95],
+    'Do not give up!': ['ariaB', 10.27, 11.6],
+    'Now learn to say what is yours. That is the work of have and has.': ['teach2', 2.45, 7.8],
+    'Now learn to say no. We have two helpers: don\'t and doesn\'t.': ['teach5', 33.35, 38.44],
+    'Which word is wrong? Tap it.': ['short', 22.42, 24.64],
+    'Now use it!': ['short', 10.65, 11.84],
     'Take that!': ['leoB', 12.58, 13.55],
     'Grumble is lonely. That is his secret!': ['ariaB', 0.08, 3.73],
     'Every day he flies. Yesterday he flew. Look, now he is flying!': ['ariaB', 4.12, 10.1],
@@ -1088,7 +1097,7 @@ const SHOWS = {}, CUES = [{}, {}, {}, {}, {}, {}]; let SH = null;
 const actorNamed = n => ({ hero, dragon, princess, wizard })[n];
 function startShow(name, done, over) {
   stopShow(); const def = SHOWS[name]; if (!def) { if (done) done(); return; }
-  const s = SH = { name, def, t: 0, was: -1, done, over, props: [], hit: at => s.was < at && s.t >= at, k: (a, b) => { const x = Math.max(0, Math.min(1, (s.t - a) / (b - a))); return x * x * (3 - 2 * x); },
+  const s = SH = { name, def, tall: innerWidth / innerHeight < .8, t: 0, was: -1, done, over, props: [], hit: at => s.was < at && s.t >= at, k: (a, b) => { const x = Math.max(0, Math.min(1, (s.t - a) / (b - a))); return x * x * (3 - 2 * x); },
     add: o => { scene.add(o); s.props.push(o); return o; }, make: (parts, x = 0, y = 0, z = 0) => { const m = limb(parts, x, y, z, true); s.props.push(m); scene.add(m); return m; }, cam: (p, l, sp = 3) => { if (!calmMotion) camTo = { p, l, sp }; } };
   (def.use || []).forEach(n => { actorNamed(n).userData.free = 1; }); if (def.start) def.start(s);
 }
@@ -1431,7 +1440,7 @@ const LESSONS = {
   },
   dont: { // don't, doesn't
     teach: [
-      { m: "You have come far, my friend. Now learn to say no. We have two helpers: ~don't~ and ~doesn't~.", b: ["[I] ~don't like~ smoke.", "[Aria] ~doesn't like~ smoke."] },
+      { m: "Now learn to say no. We have two helpers: ~don't~ and ~doesn't~.", b: ["[I] ~don't like~ smoke.", "[Aria] ~doesn't like~ smoke."] },
       { m: "~Don't~ is short for ~do not~. ~Doesn't~ is short for ~does not~.", b: [['[I] [you] [we] [they]', "~don't~", 'do not'], ['[he] [she] [it]', "~doesn't~", 'does not']] },
       { m: '~Do~ and ~does~ are helpers. When ~does~ comes, it takes the letter s away. So ~have~ stays plain.', b: ['[She] ~has~ a map.', '[She] ~does not have~ a map.', "[She] ~doesn't have~ a map."] },
       { m: "Watch me think. Who? The bat. One bat is [it]. So I choose ~doesn't~. Then a plain verb: ~like~.", b: [['1. Who?', '[The bat]', 'one'], ['2. Helper', "~doesn't~"], ['3. Plain verb', '~like~'], "[The bat] ~doesn't like~ the sun."] }
@@ -1569,7 +1578,8 @@ const LESSONS = {
   },
   have: { // has, have (and had in Standard 3)
     teach: [
-      { m: 'You learned to say what you ~are~. Now learn to say what is yours. That is the work of ~have~ and ~has~.', b: ['[I] ~have~ a staff.', '[Aria] ~has~ a crown.'] },
+      { std: [2, 3], m: 'You learned to say what you ~are~. Now learn to say what is yours. That is the work of ~have~ and ~has~.', b: ['[I] ~have~ a staff.', '[Aria] ~has~ a crown.'] },
+      { std: [1], m: 'Now learn to say what is yours. That is the work of ~have~ and ~has~.', b: ['[I] ~have~ a staff.', '[Aria] ~has~ a crown.'] },
       { m: '~Have~ is for almost everyone. ~Has~ is special. It is only for one [he], [she] or [it].', b: [['[I] [you] [we] [they]', '~have~'], ['[he] [she] [it]', '~has~', 'one']] },
       { std: [1], m: '[He], [she] and [it] love the letter s.', b: [['[he]', '~is~  ~has~'], ['[she]', '~is~  ~has~'], ['[it]', '~is~  ~has~']] },
       { std: [3], m: 'Here is an old secret. [He], [she] and [it] love the letter s. Listen: is, was, has. Do you hear it?', b: [['[he]', '~is~  ~was~  ~has~'], ['[she]', '~is~  ~was~  ~has~'], ['[it]', '~is~  ~was~  ~has~']] },
@@ -2007,7 +2017,7 @@ const friend = s => { const g = s.pal = s.add(once('pal', () => {
   o.add(body, head); return Object.assign(o, { head, body }); })); g.rotation.set(0, 0, 0); g.scale.setScalar(1.12); g.head.position.set(0, 1.05, 0); g.head.rotation.set(0, 0, 0); return g; };
 // Where they stand. On a narrow phone everything is closer together.
 const PX = () => wide() ? Math.min(5.2, innerWidth / innerHeight * 3.6 - .6) : 2.3, GX = () => PX() - (wide() ? 2.35 : 1.65), GZ = -2.5, PZ = -1.6, TURN = .88;
-const room = () => { princess.userData.mark = wide() ? [.15, .1, -.1] : [-.55, .2, -.1]; };
+const room = () => { princess.userData.mark = wide() ? [.15, .1, -.1] : [-.2, .2, -.1]; if (!wide()) hero.userData.mark = [-1.85, .9, .5]; };
 // Grumble goes down into the snow: he sits. k: 0 standing, 1 sitting.
 const sit = k => { const d = dragon.userData; d.g.position.y -= .62 * k; d.g.scale.y *= 1 - .07 * k; d.g.scale.x *= 1 + .05 * k; d.g.scale.z *= 1 + .05 * k; };
 
@@ -2198,13 +2208,13 @@ Object.assign(CUES[2], { story: 'windWalk', 'Brrr! I have cold feet, but I have 
   // The right answer hits him: he spins round, falls backwards and goes head first into the sand. Only his feet and tail wave in the air. Then he pops out.
   SHOWS.headInSand = {
     len: 4.2, use: ['dragon'],
-    start(s) { buildCastle(); const f = far(); s.f = f; s.lump = s.make([[G.dome, '#dda650', 0, 0, 0, 4, 1.1, 3], [G.dome, '#d39a47', -1.4, 0, .6, 1.7, .8, 1.5], [G.dome, '#d39a47', 1.4, 0, .5, 1.8, .9, 1.5]], f < 1 ? 1.9 : 3.8, -.05, -4); s.lump.visible = false; dragon.rotation.order = 'ZYX'; },
+    start(s) { buildCastle(); if (princess.visible) princess.userData.mark = [far() < 1 ? -.35 : -.3, .1, .3]; const f = far(); s.f = f; s.lump = s.make([[G.dome, '#dda650', 0, 0, 0, 4, 1.1, 3], [G.dome, '#d39a47', -1.4, 0, .6, 1.7, .8, 1.5], [G.dome, '#d39a47', 1.4, 0, .5, 1.8, .9, 1.5]], f < 1 ? 1.9 : 3.8, -.05, -4); s.lump.visible = false; dragon.rotation.order = 'ZYX'; },
     step(s, t, dt) {
       const u = dragon.userData, p = dragon.position, x = 2.8 * s.f, H = s.f < 1 ? 1.9 : 3.8, tip = on((t - .28) / .52), dive = tip * tip, out = on((t - 2.5) / .62), kick = bell(t, .95, 1.55) + bell(t, 1.7, 2.35); let a = 3.5 * dive, y = Math.sin(tip * 3.14) * 1.1 + 1.45 * s.k(.5, .8), z = mix(-2.4, -4.3, tip);
       if (t < .3) a = Math.sin(t * 21) * .07;
       if (t > .8 && t < 2.5) { a += Math.sin(t * 22) * .13 * kick + .05 * Math.sin(t * 5); y += Math.sin(t * 17) * .06 * kick - .35 * s.k(2.32, 2.47); }
       if (out > 0) { a = mix(3.5, 6.2832, 1 - (1 - out) ** 1.7); y = .9 * (1 - out) + Math.sin(out * Math.PI) * 1.7; z = mix(-4.3, -2.4, out); }
-      if (out >= 1) a = 0; p.set(mix(x, H, out ? 1 - out : tip), Math.max(-.2, y), z); dragon.rotation.set(0, mix(-.45, 1.35, out ? 1 - s.k(2.65, 3.1) : s.k(.1, .6)), a); u.shadow.visible = Math.abs(a) < .2 && y < .3; u.flap = out > 0 && out < 1 ? 18 : 0;
+      if (out >= 1) a = 0; p.set(mix(x, H, out ? 1 - out : tip), Math.max(-.2, y), z); dragon.rotation.set(0, mix(-.45, 1.35, out ? 1 - s.k(2.65, 3.1) : s.k(.1, .6)), -a); u.shadow.visible = Math.abs(a) < .2 && y < .3; u.flap = out > 0 && out < 1 ? 18 : 0;
       if (s.hit(.8)) { Sound.fx('thud'); if (!calmMotion) shake = .35; puff(H, -3.2, 26, 5); for (let i = 0; i < 22; i++) bit(H + rnd(-1.3, 1.3), .5, -3.3, rnd(-3, 3), rnd(3, 8), rnd(0, 2.5), pick(SAND), rnd(.25, .55), 1.1, 11); s.lump.visible = true; }
       // The wings and arms are under the sand.
       u.wL.visible = u.wR.visible = t < .74 || t > 2.5; if (t > .8 && t < 2.5) { turn(u.aL, -2.9, 0, 0, 1); turn(u.aR, -2.9, 0, 0, 1); }
@@ -2381,7 +2391,8 @@ Object.assign(CUES[2], { story: 'windWalk', 'Brrr! I have cold feet, but I have 
       if (s.hit(COOL + .15)) feel(hero, 'happy'); if (s.hit(WIND)) feel(hero, 'brave'); if (s.hit(KIND - .15)) feel(hero, 'shy'); if (s.hit(KIND + .5)) feel(hero, 'happy');
 
       // The shield dome
-      const dv = block > .03; s.dome.visible = s.rim.visible = dv; if (dv) { const q = block * (1 + Math.sin(t * 33) * .015 * heat); for (const o of [s.dome, s.rim]) { o.position.set(hero.position.x + fx * .1, 1.12, hero.position.z + fz * .1); o.rotation.y = Math.atan2(fx, fz); o.scale.setScalar(q); } domeMat.opacity = .3 + .14 * heat * (.5 + .5 * Math.sin(t * 9)); }
+      const dv = block > .03; s.dome.visible = s.rim.visible = dv; if (dv) { const q = block * (1 + Math.sin(t * 33) * .015 * heat); for (const o of [s.dome, s.rim]) { o.position.set(hero.position.x + fx * .1, 1.12, hero.position.z + fz * .1); o.rotation.y = Math.atan2(fx, fz) * .5; // half turned to us, or we would see only its edge
+        o.scale.setScalar(q); } domeMat.opacity = .3 + .14 * heat * (.5 + .5 * Math.sin(t * 9)); }
       if (s.hit(COOL + .05)) burst(hero.position.x + fx, 1.3, hero.position.z + fz, ['#6fd6ff', '#fff'], 14, 4);
       if (s.hit(.34)) Sound.fx('shield');
 
@@ -2564,6 +2575,11 @@ Object.assign(CUES[2], { story: 'windWalk', 'Brrr! I have cold feet, but I have 
 
   Object.assign(CUES[5], { 'Stop, please! I was wrong. I have no friends, so I took the princess.': 'sorry', 'Grumble! Every word was right! Your grammar is wonderful.': 'wonder', 'You have friends now. Come and live in our village!': 'home', 'Really? I am so happy! I will be a good dragon.': 'glad', 'The princess was safe, Grumble had friends, and they had a big party. The end!': 'party' });
 }
+
+// The shorter lines of Standard 1 play the same scenes.
+CUES[0]['I am a knight. I am brave.'] = CUES[0]['I am a knight. I am brave. I will save you, Princess Aria!']; CUES[4]['Do not give up!'] = CUES[4]['Do not give up! You will do it!'];
+// In Standard 2 Grumble says that he can fly, so he shows it, and he is not sad yet.
+Object.defineProperty(CUES[2], 'grumble', { enumerable: true, get: () => R && R.std === 2 ? 'loop' : 'onlySnow' });
 
 </script>
 <script>
@@ -2785,7 +2801,7 @@ function setCam(mode) {
   if (mode === 'run') { camP.set(0, 4.7, 7.4); camL.set(0, 1.5, -6); shift(0, 0); }
   camera.updateProjectionMatrix(); camNow.copy(camP); lookNow.copy(camL);
 }
-function resize() { renderer.setSize(innerWidth, innerHeight, false); setCam(camMode); skyKey = ''; }
+function resize() { renderer.setSize(innerWidth, innerHeight, false); setCam(camMode); skyKey = ''; if (mode === 'show' && SH && SH.tall !== undefined && SH.tall !== innerWidth / innerHeight < .8) playShow(SH.name, SH.done); }
 addEventListener('resize', resize);
 
 // ---------- Screens ----------
@@ -2833,7 +2849,7 @@ $('voiceBtn').onclick = () => { DB.voice = !DB.voice; Sound.set({ voice: DB.voic
 
 // Players
 let after = null;
-const STDNOTE = ['', 'You learn: am, is, are, not, has, have, like, likes, don\'t and doesn\'t. You have 8 seconds for each question.', 'You learn: play and plays, there is and there are, can, is wearing, Do and Does. You have 6 and a half seconds for each question.', 'You learn: every day or now, was, were, had, past verbs and will. You have 5 seconds for each question.'];
+const STDNOTE = ['', 'You learn: am, is, are, not, has, have, like, likes, don\'t and doesn\'t. You have 8 seconds for each question.', 'You learn: play and plays, there is and there are, can, is wearing, Do and Does. You have 6 to 8 seconds for each question.', 'You learn: every day or now, was, were, had, past verbs and will. You have 5 to 8 seconds for each question.'];
 function addPlayer(name) { const id = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 99); DB.players[id] = newPlayer(name, P.std); DB.cur = id; P = DB.players[id]; save(); }
 function openPlayers(then) { after = then || null; show('players'); drawPlayers(); }
 function drawPlayers() {
@@ -2898,7 +2914,8 @@ const CHAPTERS = [
     'lesson',
     'fix',
     ['Grumble', 'Ow! Good grammar hurts me! Goodbye!', '', 'fly'],
-    ['me', '[I] ~am~ a knight. [I] ~am~ brave. [I] ~will save~ you, Princess Aria!'],
+    { std: [1], line: ['me', '[I] ~am~ a knight. [I] ~am~ brave.'] },
+    { std: [2, 3], line: ['me', '[I] ~am~ a knight. [I] ~am~ brave. [I] ~will save~ you, Princess Aria!'] },
     ['Wizard Moss', 'Hit monsters with your sword! Stop fire with your shield!']] },
   { col: '#23626e', lines: [
     ['Story', 'The road goes into the Whispering Forest. It is dark and quiet.'],
@@ -2923,7 +2940,8 @@ const CHAPTERS = [
     'grumble',
     'lesson',
     'fix',
-    ['Princess Aria', 'Do not give up! [You] ~will do~ it!']] }
+    { std: [1], line: ['Princess Aria', 'Do not give up!'] },
+    { std: [2, 3], line: ['Princess Aria', 'Do not give up! [You] ~will do~ it!'] }] }
 ];const ENDING = { lines: [
   ['Grumble', 'Stop, please! [I] ~was~ wrong. [I] ~have~ no friends, so [I] ~took~ the princess.'],
   ['Princess Aria', 'Grumble! [Every word] ~was~ right! [Your grammar] ~is~ wonderful.'],
@@ -2941,7 +2959,7 @@ function linesFor(def, ch) {
 function lessonLines(ch) {
   const l = lessonOf(ch), teach = l.teach.filter(x => !x.std || x.std.includes(P.std));
   const topic = planOf(ch).topic.split(', ').map(x => `~${x}~`).join(' ');
-  return [{ ...teach[0], h: "Today's lesson", b: teach[0].b || [topic] }, ...teach.slice(1), { m: 'Your turn! Nothing can hurt you here. There is no clock, so take your time and think.', h: 'Safe practice', b: ['1. Look', '2. Think', '3. Choose'] }, ...(Array.isArray(l.tries) ? l.tries : l.tries[P.std]).map((x, i) => ({ ...x, turn: i + 1 })), { m: 'Good. You did not guess. You looked, and you thought. Now use it!', b: ['&' + l.wise], done: learnKey(ch) }].map(x => ({ ...x, lesson: 1 }));
+  return [{ ...teach[0], h: "Today's lesson", b: teach[0].b || [topic] }, ...teach.slice(1), { m: 'Your turn! Nothing can hurt you here. There is no clock, so take your time and think.', h: 'Safe practice', b: ['1. Look', '2. Think', '3. Choose'] }, ...(Array.isArray(l.tries) ? l.tries : l.tries[P.std]).map((x, i) => ({ ...x, turn: i + 1 })), { m: P.std === 1 ? 'Now use it!' : 'Good. You did not guess. You looked, and you thought. Now use it!', b: ['&' + l.wise], done: learnKey(ch) }].map(x => ({ ...x, lesson: 1 }));
 }
 function startLesson(ch) { R = fresh(true, ch); startScene({ lines: ['lesson'] }, ch, "Wizard Moss's lesson", () => beginRun(ch)); }
 const row = b => Array.isArray(b) ? `<li class="pair"><span>${paint(b[0])}</span><i>&#10140;</i><span>${paint(b[1])}</span><small>${b[2] ? paint(b[2]) : ''}</small></li>` : b[0] === '&' ? `<li class="wise">${esc(b.slice(1))}</li>` : `<li>${paint(b)}</li>`;
@@ -2956,7 +2974,7 @@ function lessonLine(L) {
   if (L.m) { $('line').innerHTML = paint(L.m); board((L.b || []).map(row).join(''), L.h); if (L.b && L.b.length === 1 && L.h) lesson.querySelector('li').className = 'big'; return tell(L.m, 1, 'Wizard Moss'); }
   // Try it: no clock, no hearts. A wrong choice gives a hint, and the pupil tries again.
   const spot = !!L.spot, head = `Safe practice ${L.turn} of 3`, words = spot ? L.spot.split(' ') : shuffle(L.o.split('|')), right = spot ? L.bad : L.o.split('|')[0], bare = w => w.replace(/[.?!,]/g, '');
-  const start = spot ? 'Grumble wrote this. Which word is wrong? Tap it.' : L.turn === 1 ? L.hint : 'Now with less help. Think first, then choose.';
+  const start = spot ? (P.std === 1 ? '' : 'Grumble wrote this. ') + 'Which word is wrong? Tap it.' : L.turn === 1 ? L.hint : 'Now with less help. Think first, then choose.';
   $('nextBtn').hidden = true; $('line').innerHTML = paint(start); tell([!spot && L.turn === 1 ? recordedOr(L.hint, lessonOf(R.ch).ask) : start, spot ? L.spot : L.t], 1, 'Wizard Moss');
   board(spot ? '<li class="big">' + words.map(w => `<button class="word">${esc(w)}</button>`).join(' ') + '</li>' : `<li class="big">${paint(L.t, '<span class="gapp">_____</span>')}</li>`, head);
   if (!spot) $('picks').innerHTML = words.map(w => `<button class="btn verb">${esc(w)}</button>`).join('');
@@ -3017,7 +3035,7 @@ function moods(who, text, key) {
 // Start the show for this line, if there is one (CUES in shows.js).
 function cue(key) { const n = CUES[S.end ? 5 : R.ch][key]; if (n) startShow(n); }
 function nextLine() {
-  stopShow(); const L = S.lines[++S.i]; $('picks').innerHTML = ''; $('nextBtn').hidden = false;
+  stopShow(); shots.length = 0; const L = S.lines[++S.i]; $('picks').innerHTML = ''; $('nextBtn').hidden = false;
   if (!L) return endScene(); drawSkip(); if (L.lesson) return lessonLine(L);
   board(''); if (camMode !== 'scene') setCam('scene');
   if (Array.isArray(L)) {
@@ -3029,8 +3047,8 @@ function nextLine() {
     [...$('picks').children].forEach(b => b.onclick = () => {
       if (b.textContent !== right) { b.disabled = true; b.classList.add('crossed'); Sound.fx('wrong'); if (dragon.visible) feel(dragon, 'smug'); feel(hero, 'think'); $('line').innerHTML = 'Nearly! ' + paint(L.tip); tell(['Nearly!', L.tip], 1, 'Wizard Moss'); return; }
       Sound.fx('right'); $('line').innerHTML = 'Yes! ' + paint(L.ask, `<span class="fill">${esc(right)}</span>`); $('picks').innerHTML = ''; $('nextBtn').hidden = false; $('nextBtn').focus({ preventScroll: true }); if (R) R.coins += 5, P.coins += 5, save();
-      if (L.kind || !dragon.visible) { burst(0, 2, .5, ['#ffe14d', '#fff', '#ffb02e'], 26, 6); Sound.say(['Yes!', plain(L.ask).replace('_', right)], 1, 'Wizard Moss'); }
-      else { HA.slash = SLASH; Sound.fx('slash'); feel(hero, 'brave'); starShot(hero.position.x + .6, 1.6, .6, () => { hurtDragon(true); feel(hero, 'happy'); if (princess.visible) { feel(princess, R.ch === 2 ? 'happy' : 'joy'); if (R.ch !== 2) hop(princess, .5); } cue('fixed'); }); }
+      if (L.kind || R && R.ch === 2 || !dragon.visible) { burst(0, 2, .5, ['#ffe14d', '#fff', '#ffb02e'], 26, 6); Sound.say(['Yes!', plain(L.ask).replace('_', right)], 1, 'Wizard Moss'); }
+      else { Sound.say('Yes!', 1, 'Wizard Moss'); S.said = [['Fix the sentence.', plain(L.ask)], 1, 'Wizard Moss']; HA.slash = SLASH; Sound.fx('slash'); feel(hero, 'brave'); starShot(hero.position.x + .6, 1.6, .6, () => { hurtDragon(true); feel(hero, 'happy'); if (princess.visible) { feel(princess, R.ch === 2 ? 'happy' : 'joy'); if (R.ch !== 2) hop(princess, .5); } cue('fixed'); }); }
     });
   }
 }
@@ -3137,14 +3155,14 @@ function segment() {
 // The last gate of a chapter brings back the last question that the pupil got wrong.
 function placeGate() {
   const g = R.gate, m = R.story && R.n === PER - 1 && !R.safe && R.chMiss[R.chMiss.length - 1];
-  if (m) { const b = P.bags[g.q.key] = P.bags[g.q.key] || []; if (g.q !== m.q) b.push(g.q.i); g.q = m.q; P.bags[m.q.key] = (P.bags[m.q.key] || []).filter(i => i !== m.q.i); R.again = 1; save(); }
+  if (m) { const b = P.bags[g.q.key] = P.bags[g.q.key] || []; if (g.q !== m.q && !b.includes(g.q.i)) b.push(g.q.i); g.q = m.q; P.bags[m.q.key] = (P.bags[m.q.key] || []).filter(i => i !== m.q.i); R.again = 1; save(); }
   g.words = shuffle([g.q.a, g.q.w1, g.q.w2]); g.words.forEach((w, i) => sign(i, w)); gates.visible = true;
 }
 
 // Each chapter and Standard has its own shuffled bag, so a question returns only when the bag is empty.
 function nextQuestion() {
   const ch = R.story ? R.ch : Math.floor(Math.random() * 5), key = ch + '-' + R.std, list = QUESTIONS[ch][R.std]; let bag = P.bags[key];
-  if (!bag || !bag.length) bag = P.bags[key] = shuffle(list.map((_, i) => i));
+  if (!bag || !bag.length) { bag = P.bags[key] = shuffle(list.map((_, i) => i)); const now = R.gate && R.gate.q; if (now && now.key === key && bag[bag.length - 1] === now.i) bag.unshift(bag.pop()); }
   const i = bag.pop(); save(); const [s, a, w1, w2, tip] = (list[i] || list[0]).split('|'); return { s, a, w1, w2, tip, key, i };
 }
 const full = q => plain(q.s).replace('_', q.a);
@@ -3176,7 +3194,7 @@ function judge() {
     HA.slash = SLASH; Sound.fx('slash'); const last = R.story && R.n >= PER; if (last) R.wait = 3; R.spin = .62; if (R.y <= 0) { R.vy = 9; R.y = .02; } if (R.story) R.stars = Math.min(PER, (R.stars || 0) + 1); starShot(x, 1.6, -1, () => { wound(2, last); hurtDragon(true); });
   } else {
     R.streak = 0; R.hearts--; HA.red = RED; const say = plain(TIPS[q.tip]), c = Sound.clips[say], long = c && DB.voice && DB.sound ? (c[2] - c[1]) / .94 : say.split(' ').length * .34; R.wait = Math.max(3.8, 1.7 + long + .8); R.moss = { t: 1.7, say }; quiz.className = 'bad'; Sound.fx('wrong'); Sound.clip('Ha ha! Wrong!'); if (!calmMotion) shake = .5; burst(x, 2, 0, ['#e33a36', '#888'], 26, 7); R.trip = .8;
-    const seen = { q, s: q.s, a: q.a, bad: mine, tip: TIPS[q.tip] }; R.miss.push(seen); R.chMiss.push(seen); (P.bags[q.key] = P.bags[q.key] || []).unshift(q.i); save();
+    const seen = { q, s: q.s, a: q.a, bad: mine, tip: TIPS[q.tip] }; R.miss.push(seen); R.chMiss.push(seen); { const b = P.bags[q.key] = P.bags[q.key] || []; if (!b.includes(q.i)) b.unshift(q.i); } save();
     $('tip').innerHTML = `<b>Not quite!</b>Wizard Moss: ${paint(TIPS[q.tip])}`; if (R.hearts <= 0) R.over = R.wait; else if (R.story && R.ch === 4 && R.n >= PER) { R.n--; R.next = segment(); $('tip').innerHTML += '<small>Grumble is still flying. Hit him one more time!</small>'; } // only a right answer ends the last fight
   }
   R.dash = false; Sound.calm(false); Sound.tempo(1); hud();
@@ -3316,7 +3334,7 @@ function chapterDone() {
   results(`${THEMES[ch].name}: done!`, 'Wizard Moss says: ' + lessonOf(ch).wise, st, r, PER, R.chCoins, R.chMiss, 'Next chapter', () => { R.hearts = Math.min(MAXH, R.hearts + 2); startScene(CHAPTERS[ch + 1], ch + 1, `Chapter ${ch + 2}: ${THEMES[ch + 1].name}`, () => beginRun(ch + 1)); });
 }
 function gameOver() {
-  Sound.fx('over'); postScore(); const best = DB.scores.filter(s => s.id === DB.cur && s.std === R.std)[0], top = best && Math.round(R.score) >= best.score && R.score > 0;
+  Sound.fx('over'); postScore(); const best = DB.scores.filter(s => s.id === DB.cur && s.std === R.std)[0], top = best && Math.round(R.score) >= best.score && R.right > 0;
   results(top ? 'New best score!' : 'Good try, knight!', R.story ? 'Wizard Moss can teach you this chapter again. Or run now!' : 'Rest a little, then run again.', -1, R.right, R.asked, R.coins, R.miss, 'Try again', R.story ? (ch => () => { newRunQuick(ch); })(R.ch) : () => newRun(false, Math.floor(Math.random() * 5)));
 }
 $('rLearn').onclick = () => startLesson(R.ch);
