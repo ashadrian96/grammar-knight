@@ -604,8 +604,7 @@ function ask() {
   $('answers').innerHTML = g.words.map(w => `<button>${esc(w)}</button>`).join(''); [...$('answers').children].forEach((b, i) => b.onclick = () => { b.blur(); if (mode !== 'run' || R.phase !== 'ask') return; if (R.lane !== i) goLane(i); else if (R.safe || R.chose) dash(); else choose(); });
   if (R.clue && !R.safe) { R.clue--; R.shut = pick([0, 1, 2].filter(i => g.words[i] !== g.q.a)); $('answers').children[R.shut].className = 'crossed'; sign(R.shut, g.words[R.shut], 'bad'); hint('Magic clue: one gate is closed!', 1.6); }
   R.chose = false; $('goBtn').hidden = !R.safe; $('goBtn').classList.remove('gone'); if (R.safe) { R.asked--; $('quiz').className = 'safe'; $('slowmo').style.opacity = 0; hint('Safe gate: no clock! Choose, then go.', 9); }
-  mark(); Sound.say(plain(g.q.s).replace('_', ', blank, ')); if (!P.asked && !R.safe) { P.asked = 1; hint('Run to the gate with the right word!', 3); } else if (!R.safe && R.shut < 0 && (P.fast || 0) < 3) { P.fast = (P.fast || 0) + 1; hint(TOUCH ? 'Double-tap to go fast!' : 'Double-click to go fast!', 4); }
-  R.tap = 0;
+  mark(); Sound.say(plain(g.q.s).replace('_', ', blank, ')); if (!P.asked && !R.safe) { P.asked = 1; hint('Run to the gate with the right word!', 3); } else if (!R.safe && R.shut < 0 && (P.up || 0) < 3) { P.up = (P.up || 0) + 1; hint(TOUCH ? 'Swipe up to go fast!' : 'Press ↑ to go fast!', 4); }
 }
 function mark() { [...$('answers').children].forEach((b, i) => b.classList.toggle('on', i === R.lane)); gateBits.forEach((b, i) => { b.door.material.opacity = i === R.lane ? .75 : .3; }); }
 // The Go button comes when the pupil has chosen a word, so nobody runs before looking at the answers. It goes away in a dash.
@@ -658,7 +657,8 @@ function hud() {
 
 // You can always change lanes, also in a dash. A new lane stops the dash.
 function goLane(l) { l = Math.max(0, Math.min(2, l)); if (l === R.lane || R.over > 0) return; R.lane = l; R.dash = false; Sound.fx('lane'); if (R.phase === 'ask') { mark(); choose(); } }
-function jump() { if (R.safe && R.phase === 'ask') return dash(); if (R.y <= .01 && R.over <= 0) { R.vy = 11.6; R.y = .02; R.slide = 0; Sound.fx('jump'); } }
+// Nothing is on the road between a question and its gate, so there up means go.
+function jump() { if (R.phase === 'ask') { if (!R.safe && R.over <= 0) P.up = 3; return dash(); } if (R.y <= .01 && R.over <= 0) { R.vy = 11.6; R.y = .02; R.slide = 0; Sound.fx('jump'); } }
 function duck() { if (R.over > 0) return; if (R.y > .05) R.vy = -16; if (R.slide <= 0) Sound.fx('slide'); R.slide = .75; }
 const act = { left: () => goLane(R.lane - 1), right: () => goLane(R.lane + 1), up: jump, down: duck, sword, shield };
 
@@ -790,22 +790,18 @@ addEventListener('keydown', e => {
 });
 // Swipe to move. Tap the right side for the sword and the left side for the shield, the same sides as the two buttons. A mouse click is always the sword. One finger can make several moves without lifting, if each one has a new direction.
 let sw = null;
-// Two quick taps or clicks near each other, both after the question came, make the knight dash to the gate.
-function twoTaps(e) {
-  if (mode !== 'run' || R.phase !== 'ask' || sw.ask !== R.gate) return false; const l = R.tap; R.tap = { t: e.timeStamp, x: e.clientX, y: e.clientY };
-  if (!l || e.timeStamp - l.t > 400 || Math.hypot(e.clientX - l.x, e.clientY - l.y) > 110) return false; R.tap = 0; return true;
-}
 // One hand can hold the shield button while the other hand swipes. A swipe that starts on an answer does not also choose that answer.
 let swiped = false;
-addEventListener('pointerdown', e => { if (mode === 'show') return endShow(); if (mode !== 'run') return; Sound.start(); swiped = false; if (sw && !e.isPrimary && !(sw.btn && !sw.dir)) return; sw = { id: e.pointerId, x: e.clientX, y: e.clientY, dir: '', btn: !!e.target.closest('button'), ask: mode === 'run' && R.phase === 'ask' ? R.gate : 0 }; });
+addEventListener('pointerdown', e => { if (mode === 'show') return endShow(); if (mode !== 'run') return; Sound.start(); swiped = false; if (sw && !e.isPrimary && !(sw.btn && !sw.dir)) return; sw = { id: e.pointerId, x: e.clientX, y: e.clientY, dir: '', btn: !!e.target.closest('button') }; });
+// During a run a tap is only for the game. Without this, some phones zoom in on two quick taps.
+addEventListener('touchstart', e => { if (mode === 'run' && e.cancelable && !e.target.closest('button')) e.preventDefault(); }, { passive: false });
 // The second tap of a double tap must not press a button on the screen that has just opened.
 addEventListener('click', e => { if (e.isTrusted && e.detail && e.timeStamp - shownAt < 350) { e.stopPropagation(); e.preventDefault(); return; } if (swiped && mode === 'run' && e.target.closest('#answers')) { e.stopPropagation(); e.preventDefault(); } swiped = false; }, true);
 addEventListener('pointermove', e => {
   if (!sw || e.pointerId !== sw.id || mode !== 'run') return; const x = e.clientX - sw.x, y = e.clientY - sw.y; if (Math.max(Math.abs(x), Math.abs(y)) < 26) return;
   const d = Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'); sw.x = e.clientX; sw.y = e.clientY; if (d !== sw.dir) { sw.dir = d; act[d](); }
 });
-addEventListener('pointerup', e => { if (!sw || e.pointerId !== sw.id) return; swiped = !!sw.dir; if (sw.dir || sw.btn) { if (R) R.tap = 0; } else if (twoTaps(e)) { P.fast = 3; dash(); sw = null; return; }
-  if (!sw.dir && !sw.btn && mode === 'run' && !(R.safe && R.phase === 'ask')) (e.pointerType !== 'mouse' && e.clientX < innerWidth / 2 ? shield : sword)(); sw = null; }); addEventListener('pointercancel', e => { if (sw && e.pointerId === sw.id) sw = null; });
+addEventListener('pointerup', e => { if (!sw || e.pointerId !== sw.id) return; swiped = !!sw.dir; if (!sw.dir && !sw.btn && mode === 'run' && !(R.safe && R.phase === 'ask')) (e.pointerType !== 'mouse' && e.clientX < innerWidth / 2 ? shield : sword)(); sw = null; }); addEventListener('pointercancel', e => { if (sw && e.pointerId === sw.id) sw = null; });
 $('shieldBtn').addEventListener('pointerdown', shield); $('swordBtn').addEventListener('pointerdown', sword);
 // ---------- Main loop ----------
 function update(dt) {
