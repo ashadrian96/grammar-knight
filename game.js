@@ -35,8 +35,8 @@ const SLOW = 'grammar-knight-slow'; let wasSlow = false; try { wasSlow = Date.no
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: !wasSlow }); } catch (e) { $('loadmsg').textContent = 'This device cannot show 3D right now. Please try another browser or another device.'; throw e; }
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, .1, 320);
-const hemi = new THREE.HemisphereLight(0xffffff, 0x88aa66, .78), sun = new THREE.DirectionalLight(0xffffff, .66);
-sun.position.set(-5, 9, 7); scene.add(hemi, sun);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x88aa66, LAMP.hemi), sun = new THREE.DirectionalLight(0xffffff, LAMP.sun);
+scene.add(hemi, sun); sunShadows(sun, scene); sun.castShadow = true; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; blobMat.opacity = .17; scene.add(greenBox, glows);
 scene.fog = new THREE.Fog(0xffffff, 55, 150);
 
 const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; };
@@ -44,7 +44,7 @@ const ROAD = 8.6;
 const flat = (w, l, sx, sz) => { const g = new THREE.PlaneGeometry(w, l, sx, sz); g.rotateX(-Math.PI / 2); g.translate(0, 0, -l / 2 + 24); return g; };
 const ground = new THREE.Mesh(flat(190, 240, 1, 60), new THREE.MeshLambertMaterial());
 const road = new THREE.Mesh(flat(ROAD, 240, 1, 60), new THREE.MeshLambertMaterial());
-road.position.y = .02; ground.frustumCulled = road.frustumCulled = false; scene.add(ground, road);
+road.position.y = .02; ground.frustumCulled = road.frustumCulled = false; ground.receiveShadow = road.receiveShadow = true; scene.add(ground, road);
 
 const airGeo = new THREE.BufferGeometry(), AIR = 130;
 airGeo.setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: AIR * 3 }, (_, i) => i % 3 === 0 ? rnd(-16, 16) : i % 3 === 1 ? rnd(0, 12) : rnd(-45, 6)), 3));
@@ -54,22 +54,16 @@ let TH = -1, skyKey = '';
 const texCache = {};
 function setTheme(n) {
   if (TH === n) return; TH = n; const t = THEMES[n]; soon(n);
-  scene.fog.color.set(t.fog); sun.color.set(t.light[0]); hemi.color.set(t.light[1]); hemi.groundColor.set(t.light[2]); air.material.color.set(t.air);
+  scene.fog.color.set(t.fog); sun.color.set(t.light[0]); hemi.color.set(t.light[1]); hemi.groundColor.set(t.light[2]).lerp(COL.set('#fff0dc'), [.6, .2, .4, .35, .15][n]); air.material.color.set(t.air); RIM.value.set(t.sky[1]).lerp(COL.set(t.light[0]), .5); plant(n);
   const c = paper(n); for (const [m, k] of [[ground, 'ground'], [road, 'road']]) { m.material.map = c[k]; m.material.needsUpdate = true; }
   skyKey = '';
 }
 // The pictures of the ground and the road
 function paper(n) {
   if (texCache[n]) return texCache[n]; const t = THEMES[n], c = texCache[n] = {
-    ground: canvasTex(256, 256, (x, w) => { x.fillStyle = t.ground[0]; x.fillRect(0, 0, w, w); x.fillStyle = t.ground[1]; x.fillRect(0, 0, w, w / 2); x.globalAlpha = .5; for (let i = 0; i < 70; i++) { x.fillStyle = t.ground[i % 2]; x.beginPath(); x.ellipse(rnd(10, 246), rnd(8, 248), rnd(4, 14), rnd(2, 6), 0, 0, 7); x.fill(); } }),
-    road: canvasTex(512, 512, (x, w) => {
-      x.fillStyle = t.road[1]; x.fillRect(0, 0, w, w);
-      for (let r = 0; r < 8; r++) for (let i = -1; i < 7; i++) { x.fillStyle = (r * 3 + i * 5) % 4 ? t.road[0] : t.road[1]; x.globalAlpha = .55 + ((r * 7 + i * 3 + 7) % 5) * .1; x.beginPath(); const X = i * 74 + (r % 2) * 37 + 4, Y = r * 64 + 4; x.moveTo(X + 12, Y); x.arcTo(X + 66, Y, X + 66, Y + 56, 12); x.arcTo(X + 66, Y + 56, X, Y + 56, 12); x.arcTo(X, Y + 56, X, Y, 12); x.arcTo(X, Y, X + 66, Y, 12); x.fill(); }
-      x.globalAlpha = 1; x.fillStyle = t.road[2]; x.fillRect(0, 0, 20, w); x.fillRect(w - 20, 0, 20, w);
-      x.fillStyle = 'rgba(255,255,255,.4)'; for (const X of [w / 2 - 78, w / 2 + 72]) for (let i = 0; i < 4; i++) x.fillRect(X, i * 128 + 24, 7, 70);
-    })
+    ground: canvasTex(PX, PX, (x, w) => paintGround(x, w, n)), road: canvasTex(PX, PX, (x, w) => paintRoad(x, w, n))
   };
-  for (const [k, rx, ry] of [['ground', 14, 240 / 14], ['road', 1, 240 / ROAD]]) { const q = c[k]; q.wrapS = q.wrapT = THREE.RepeatWrapping; q.repeat.set(rx, ry); }
+  for (const [k, rx, ry] of [['ground', 190 / GROUND, 240 / GROUND], ['road', 1, 240 / ROAD]]) { const q = c[k]; q.wrapS = q.wrapT = THREE.RepeatWrapping; q.repeat.set(rx, ry); }
   return c;
 }
 let skyTex, skyHz = 0; const skyDir = new THREE.Vector3();
@@ -82,15 +76,7 @@ function paintSky() {
   const t = THEMES[TH], H = 640, W = Math.max(200, Math.round(H * innerWidth / innerHeight));
   if (skyTex) skyTex.dispose();
   skyTex = canvasTex(W, H, x => {
-    const Y = H * hz, g = x.createLinearGradient(0, 0, 0, Y); g.addColorStop(0, t.sky[0]); g.addColorStop(1, t.sky[1]); x.fillStyle = g; x.fillRect(0, 0, W, H);
-    const [sc, sx, sy, sr] = t.sun; for (const [k, a] of [[2.6, .13], [1.7, .2], [1, 1]]) { x.globalAlpha = a; x.fillStyle = sc; x.beginPath(); x.arc(W * sx, H * sy, H * sr * k, 0, 7); x.fill(); } x.globalAlpha = 1;
-    let seed = TH + 3; const r = () => (seed = seed * 16807 % 2147483647) / 2147483647; r(); r();
-    if (TH === 1 || TH === 4) { x.fillStyle = '#fff'; for (let i = 0; i < 60; i++) { x.globalAlpha = .3 + r() * .6; x.fillRect(r() * W, r() * Y * .7, 2.5, 2.5); } x.globalAlpha = 1; }
-    x.fillStyle = TH === 4 ? '#7a3570' : '#fff';
-    for (let i = 0; i < 5; i++) { x.globalAlpha = TH === 1 ? .16 : .8; const cx = (i + r()) * W / 5, cy = Y * (.12 + r() * .5), s = H * (.025 + r() * .025); x.beginPath(); for (const [a, b, q] of [[0, 0, 1], [1.1, .15, .8], [-1.1, .2, .75], [2, .4, .5], [-1.9, .42, .5]]) { x.moveTo(cx + a * s + q * s, cy + b * s); x.arc(cx + a * s, cy + b * s, q * s, 0, 7); } x.fill(); }
-    x.globalAlpha = 1;
-    const sharp = TH === 2 || TH === 4;
-    t.hills.forEach((c, k) => { x.fillStyle = c; x.beginPath(); x.moveTo(0, H); const n = 9 + k * 4, amp = H * (sharp ? .17 : .085) * (1 - k * .45); let px = 0, py = Y - amp * .5; x.lineTo(0, py); for (let i = 1; i <= n; i++) { const X = i * W / n, h = Y - amp * (i % 2 ? .75 + r() * .4 : .15 + r() * .3); if (sharp) x.lineTo(X, h); else x.quadraticCurveTo(px + (X - px) / 2, Math.min(py, h) - amp * .35, X, h); px = X; py = h; } x.lineTo(W, H); x.fill(); });
+    const Y = H * hz; paintHeaven(x, W, H, hz, TH);
     // The dragon's castle gets closer with every chapter.
     const s = H * (.05 + TH * .024), X = W * .5, B = Y + 4; x.fillStyle = TH === 4 ? '#24103a' : t.hills[1]; if (TH < 4) x.globalAlpha = .95;
     x.beginPath(); for (const [a, w, h] of [[-1, .42, 1.3], [-.5, .5, 1], [0, .56, 2], [.55, .5, 1.1], [1, .42, 1.5]]) { const l = X + (a - w / 2) * s, rr = X + (a + w / 2) * s, top = B - h * s; x.rect(l, top, rr - l, h * s); x.moveTo(l - s * .06, top); x.lineTo((l + rr) / 2, top - s * .62); x.lineTo(rr + s * .06, top); } x.rect(X - 1.2 * s, B - .6 * s, 2.4 * s, .6 * s); x.fill(); x.globalAlpha = 1;
@@ -105,7 +91,7 @@ const thumbs = {};
 function thumb(key, make, y = 1.15, dist = 4.3) {
   if (thumbs[key]) return thumbs[key];
   const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(34, 1, .1, 50), o = make(), N = 128, pr = renderer.getPixelRatio();
-  s.background = new THREE.Color('#d6e8ff'); s.add(new THREE.HemisphereLight(0xffffff, 0x99aadd, .6)); const l = new THREE.DirectionalLight(0xffffff, .6); l.position.set(-3, 5, 6); s.add(l, o);
+  s.background = new THREE.Color('#d6e8ff'); s.add(new THREE.HemisphereLight(0xffffff, 0x99aadd, .68)); const l = new THREE.DirectionalLight(0xffffff, .68); l.position.set(-3, 5, 6); s.add(l, o);
   c.position.set(0, y + .35, dist); c.lookAt(0, y, 0);
   renderer.setViewport(0, 0, N, N); renderer.setScissor(0, 0, N, N); renderer.setScissorTest(true); renderer.render(s, c);
   const k = document.createElement('canvas'), px = Math.floor(N * pr); k.width = k.height = N;
@@ -128,7 +114,7 @@ function geoOf(kind) { return geoCache[kind] = geoCache[kind] || forge([[kind]])
 const matOf = kind => kind === 'ball' ? fireMat : /^(foe|pow_)/.test(kind) ? toon : world;
 function spawn(kind, w, x, y = 0, o = {}) {
   let m = (pools[kind] = pools[kind] || []).pop();
-  if (!m) { m = new THREE.Mesh(geoOf(kind), matOf(kind)); if (o.shadow) m.add(blob(o.shadow)); scene.add(m); }
+  if (!m) { m = new THREE.Mesh(geoOf(kind), matOf(kind)); if (kind !== 'ball') { solid(m); if (/^d0_[45]/.test(kind)) m.castShadow = false; } if (o.shadow) m.add(blob(o.shadow)); scene.add(m); }
   m.visible = true; m.position.set(x, y, -999); m.rotation.set(0, o.ry || 0, 0); m.scale.setScalar(o.s || 1);
   const e = { kind, m, w, x, y, type: o.type || 'deco', k: o.k, gone: 0 }; live.push(e); return e;
 }function drop(i) { const e = live[i]; redden(e.m, false); e.m.visible = false; pools[e.kind].push(e.m); live[i] = live[live.length - 1]; live.pop(); }
@@ -145,7 +131,7 @@ function warm() {
 // Light mode for a slow device. 1: a shorter view, fewer plants and sparkles. 2: also no ink lines.
 let LIGHT = 0, SEE = 150;
 function lighten(n) {
-  LIGHT = Math.min(2, n); SEE = LIGHT ? 105 : 150; scene.fog.near = LIGHT ? 38 : 55; scene.fog.far = LIGHT ? 100 : 150; ink.visible = LIGHT < 2; document.body.classList.toggle('light', LIGHT > 0);
+  LIGHT = Math.min(2, n); SEE = LIGHT ? 105 : 150; scene.fog.near = LIGHT ? 38 : 55; scene.fog.far = LIGHT ? 100 : 150; ink.visible = LIGHT < 2; if (LIGHT) lessRich(); document.body.classList.toggle('light', LIGHT > 0);
   if (LIGHT > 1) try { localStorage.setItem(SLOW, Date.now()); } catch (e) {}
 }
 function scenery(d) {
@@ -175,7 +161,7 @@ function moveBits(dt, back) {
 // All three gates are orange, the colour of verbs. After the answer the right gate is green and a wrong choice is red.
 const VERB = '#d96a00', LANE = 2.6, gates = new THREE.Group(); gates.visible = false; scene.add(gates);
 const gateBits = [0, 1, 2].map(i => {
-  const g = new THREE.Group(); g.position.x = (i - 1) * LANE; g.add(new THREE.Mesh(forge([['arch', { gate: '#f08a1c' }]]), world));
+  const g = new THREE.Group(); g.position.x = (i - 1) * LANE; g.add(solid(new THREE.Mesh(forge([['arch', { gate: '#f08a1c' }]]), world)));
   const tex = canvasTex(512, 320, () => {}), board = new THREE.Mesh(new THREE.PlaneGeometry(2.36, 1.48), new THREE.MeshBasicMaterial({ map: tex })); board.position.set(0, 3.93, .22);
   const door = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 2.9), new THREE.MeshBasicMaterial({ color: '#ffb648', transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false })); door.position.y = 1.45;
   g.add(board, door); gates.add(g); return { g, tex, door };
@@ -817,7 +803,7 @@ function update(dt) {
   if (mode !== 'pause') { HA.red -= dt; DG.red -= dt; redden(hero, pulse(HA.red)); redden(dragon, pulse(DG.red)); if (dragon.visible) poseDragon(stop > 0 ? 0 : dt); moveShots(dt); if (mode !== 'run') stop -= dt; }
   const d = mode === 'run' || mode === 'pause' || mode === 'result' ? (R ? R.d : 0) : 0; if (mode === 'run') scenery(d);
   for (let i = live.length - 1; i >= 0; i--) { const e = live[i], z = d - e.w; if (z > 14) { drop(i); continue; } if (e.fly && !e.gone) e.m.position.set(...e.fly); else e.m.position.set(e.x, e.y, z); e.m.visible = z > -SEE - 10; }
-  if (road.material.map) { road.material.map.offset.y = (d / ROAD) % 1; ground.material.map.offset.y = (d / 14) % 1; }
+  if (road.material.map) { road.material.map.offset.y = (d / ROAD) % 1; ground.material.map.offset.y = (d / GROUND) % 1; } if (greens[2]) greens[2].kerb.visible = !(SH && SH.field); DRIFT.go.value = d % STRIP; DRIFT.t.value = calmMotion ? 0 : T; moveGlows(live, T, camera, renderer.domElement.height, [.5, .9, .45, .5, .9][TH]);
   moveBits(dt, back);
   const a = airGeo.attributes.position, down = TH === 1 || TH === 4 ? .5 : -1.1; for (let i = 0; i < AIR; i++) { let y = a.getY(i) + down * dt * (1 + i % 3 * .4), z = a.getZ(i) + back * dt; if (y < 0) y = 12; if (y > 12) y = 0; if (z > -3) z -= 42; a.setXYZ(i, a.getX(i) + Math.sin(T + i) * dt * .5, y, z); } a.needsUpdate = true;
   if (hintT > 0 && mode === 'run') { hintT -= dt; if (hintT <= 0) $('hint').hidden = true; }
@@ -826,15 +812,17 @@ function update(dt) {
   if (camMode === 'run') { camNow.copy(camP); lookNow.copy(camL); } else { const c = camTo, q = Math.min(1, dt * (c ? c.sp : 4)); camNow.lerp(c ? VA.set(...c.p) : camP, c || camHome ? q : 1); lookNow.lerp(c ? VA.set(...c.l) : camL, c || camHome ? q : 1); }
   camera.position.set(camNow.x + Math.sin(T * 60) * sh, camNow.y + Math.cos(T * 53) * sh, camNow.z); camera.lookAt(lookNow);
 }
-let last = 0, slow = 0, frames = 0, worn = 0;
+let last = 0, slow = 0, frames = 0, worn = 0, dull = 0;
 function frame(t) {
   requestAnimationFrame(frame); const raw = (t - last) / 1000, dt = Math.min(.05, raw || .016); last = t;
   // Slow device: draw fewer pixels. Still slow, or very slow: light mode. One long stop, such as a voice being unpacked, counts little.
   if (mode === 'run' || mode === 'scene') {
     slow += Math.min(raw, .1); if (++frames === 90 || slow > 3) {
       const a = slow / frames, p = renderer.getPixelRatio(); slow = frames = 0;
-      if (a > .036 && (++worn > 1 || a > .05)) lighten(a > .07 ? 2 : LIGHT + 1);
-      if (a > .03 && p > (LIGHT > 1 ? .6 : .8)) { renderer.setPixelRatio(p * .75); renderer.setSize(innerWidth, innerHeight, false); }
+      // First the shadows and the grass go: at once when it is slow, or when it was not smooth two times.
+      if (RICH && a > .026 && a < .07) { if (a > .036 || ++dull > 1) lessRich(); }
+      else { if (a > .036 && (++worn > 1 || a > .05)) lighten(a > .07 ? 2 : LIGHT + 1);
+      if (a > .03 && p > (LIGHT > 1 ? .6 : .8)) { renderer.setPixelRatio(p * .75); renderer.setSize(innerWidth, innerHeight, false); } }
     }
   }
   warm(); update(dt); paintSky(); renderer.render(scene, camera);

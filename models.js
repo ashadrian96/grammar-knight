@@ -90,7 +90,7 @@ const blobMat = new THREE.MeshBasicMaterial({ color: 0x10142e, transparent: true
 const blobGeo = new THREE.CircleGeometry(.5, 20); blobGeo.rotateX(-Math.PI / 2);
 
 function limb(parts, x = 0, y = 0, z = 0, outline = true, mat = toon) {
-  const g = typeof parts[0][0] === 'string' ? forge(parts) : bake(parts), o = new THREE.Mesh(g, mat);
+  const g = typeof parts[0][0] === 'string' ? forge(parts) : bake(parts), o = new THREE.Mesh(g, mat); o.castShadow = true;
   if (outline) o.add(new THREE.Mesh(g, ink));
   o.position.set(x, y, z);
   return o;
@@ -212,7 +212,7 @@ function buildPrincess() {
 }
 
 function buildDragon() {
-  const root = new THREE.Group(), g = new THREE.Group(), u = root.userData, m = u.mat = toon.clone(); m.gradientMap = ramp; m.emissive = new THREE.Color(0);
+  const root = new THREE.Group(), g = new THREE.Group(), u = root.userData, m = u.mat = rimLight(toon.clone()); m.color.setScalar(.92); m.gradientMap = ramp; m.emissive = new THREE.Color(0);
   u.g = g; root.add(g); root.add(u.shadow = blob(3.6)); const L = (n, x, y, z, o) => limb([[n]], x, y, z, o, m);
   u.body = L('g_body', 0, 0, 0); u.aL = L('g_arm', -.92, 1.65, .35); u.aR = L('g_arm', .92, 1.65, .35); u.head = L('g_head', 0, 2.2, .3);
   u.face = faceRig('g_eyes', {}, m); u.ouch = L('g_ouch', 0, 0, 0, false); u.bump = L('g_bump', 0, 0, 0, false); u.head.add(u.face.g, u.ouch, u.bump); u.ouch.visible = u.bump.visible = false;

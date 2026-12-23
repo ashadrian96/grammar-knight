@@ -140,7 +140,7 @@ const actorNamed = n => ({ hero, dragon, princess, wizard })[n];
 function startShow(name, done, over) {
   stopShow(); const def = SHOWS[name]; if (!def) { if (done) done(); return; }
   const s = SH = { name, def, tall: innerWidth / innerHeight < .8, t: 0, was: -1, done, over, props: [], hit: at => s.was < at && s.t >= at, k: (a, b) => { const x = Math.max(0, Math.min(1, (s.t - a) / (b - a))); return x * x * (3 - 2 * x); },
-    add: o => { scene.add(o); s.props.push(o); return o; }, make: (parts, x = 0, y = 0, z = 0) => { const m = limb(parts, x, y, z, true); s.props.push(m); scene.add(m); return m; }, cam: (p, l, sp = 3) => { if (!calmMotion) camTo = { p, l, sp }; } };
+    add: o => { scene.add(solidAll(o)); s.props.push(o); return o; }, make: (parts, x = 0, y = 0, z = 0) => { const m = limb(parts, x, y, z, true); s.props.push(m); scene.add(m); return m; }, cam: (p, l, sp = 3) => { if (!calmMotion) camTo = { p, l, sp }; } };
   (def.use || []).forEach(n => { actorNamed(n).userData.free = 1; }); if (def.start) def.start(s);
 }
 function stopShow() {

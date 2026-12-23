@@ -30,7 +30,7 @@
   // Less daylight. k: 0 = day, 1 = Grumble is in front of the sun. The sky is a picture, so a dark sheet hangs in front of it.
   let dusk = 0, left = 0, darkMat;
   const sheet = s => { s.dark = s.add(new THREE.Mesh(geoCache.skyA = geoCache.skyA || new THREE.PlaneGeometry(420, 300), darkMat = darkMat || new THREE.MeshBasicMaterial({ color: DUSK, transparent: true, depthWrite: false, fog: false }))); s.dark.position.set(0, 20, -125); };
-  function dim(s, k) { dusk = k; hemi.intensity = .78 - .33 * k; sun.intensity = .66 - .5 * k; scene.fog.color.set(THEMES[TH].fog).lerp(DUSK, .5 * k); if (s) { s.dark.visible = k > .01; s.dark.material.opacity = .5 * k; } }
+  function dim(s, k) { dusk = k; hemi.intensity = LAMP.hemi * (1 - .42 * k); sun.intensity = LAMP.sun * (1 - .76 * k); scene.fog.color.set(THEMES[TH].fog).lerp(DUSK, .5 * k); if (s) { s.dark.visible = k > .01; s.dark.material.opacity = .5 * k; } }
   // A place in the world that is seen at a place on the screen (-1 to 1), d metres away.
   const skyAt = (x, y, d) => { V.set(x, y, .5).unproject(camera).sub(camera.position).normalize().multiplyScalar(d).add(camera.position); V.y += d * d * .0006; return V; };
   // The camera goes closer (k < 1) to the point x, y. The angle stays the same, so the painted sky does not jump.
@@ -207,8 +207,8 @@ const LAMPS = [[3.9, -8.2], [-4.6, -4.6], [4.5, -1.4]], TREES = [[-6.3, -5.6, 1.
 const EYES = { w: [[-7.9, 1.7, -4.6], [-5.9, .7, -3.4], [-5.7, 3, -4.3], [-9.6, 3.2, -6.2], [-3.3, 3.8, -9], [.9, 4.3, -11], [7.9, .6, -3.2], [7.9, 2, -4.3], [8.5, 3.3, -4.6], [6.4, 3.3, -4]],
   n: [[-.7, 7.5, -10], [-2.9, 2.9, -3.8], [-3.2, 4.3, -5], [-3.6, 5.6, -7], [-1.9, 5.9, -9], [-3.6, 7.2, -9], [.6, 5.5, -10], [3.5, 6.5, -8.6], [1.9, 7.2, -9], [2.3, 5, -5.5]] };
 const ETINT = ['#fff3a0', '#c9ffd9', '#ffe0a8'], E4 = new THREE.Object3D();
-const night = k => { const h = THEMES[TH]; hemi.intensity = .78 - .33 * k; sun.intensity = .66 - .36 * k; made.veil.material.color.setRGB(1 - .68 * k, 1 - .7 * k, 1 - .52 * k); scene.fog.color.set(h.fog); scene.fog.color.r *= 1 - .68 * k; scene.fog.color.g *= 1 - .7 * k; scene.fog.color.b *= 1 - .52 * k; };
-const day = s => { s.moved.forEach(e => { e.x -= e.x < 0 ? -7 : 7; }); hemi.intensity = .78; sun.intensity = .66; scene.fog.color.set(THEMES[TH].fog); };
+const night = k => { const h = THEMES[TH]; hemi.intensity = LAMP.hemi * (1 - .42 * k); sun.intensity = LAMP.sun * (1 - .55 * k); made.veil.material.color.setRGB(1 - .68 * k, 1 - .7 * k, 1 - .52 * k); scene.fog.color.set(h.fog); scene.fog.color.r *= 1 - .68 * k; scene.fog.color.g *= 1 - .7 * k; scene.fog.color.b *= 1 - .52 * k; };
+const day = s => { s.moved.forEach(e => { e.x -= e.x < 0 ? -7 : 7; }); hemi.intensity = LAMP.hemi; sun.intensity = LAMP.sun; scene.fog.color.set(THEMES[TH].fog); };
 const forest = (s, dark, lit, open) => {
   const f = side(); s.lamp = once('lamps', () => LAMPS.map(() => {
     const g = new THREE.Group(), post = new THREE.Mesh(keep('post', () => bake([[G.cyl, '#4b3b5e', 0, 1.4, 0, .18, 2.8, .18], [G.cyl, '#3b2f4b', 0, .12, 0, .5, .24, .5], [G.box, '#4b3b5e', .3, 2.8, 0, .8, .12, .12], [G.cone, '#4b3b5e', .62, 2.83, 0, .56, .3, .56], [G.cyl, '#3b2f4b', .62, 2.1, 0, .34, .08, .34]])), world);

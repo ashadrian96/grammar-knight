@@ -49,6 +49,7 @@ Teachers: open [teacher-guide.html](https://ashadrian96.github.io/grammar-knight
 - `lessons.js`: what Wizard Moss teaches, for each topic.
 - `game.js`: the story and the run. `QT` is the answer time in seconds for each Standard. `START`, `GROW` and `TOP` set the speed.
 - `models.js`: characters, hats, capes, and how they hold the sword and shield.
+- `look.js`: how the worlds look: shadows, grass and stones (`GREENS`), painted ground and sky, and glowing lights (`GLOWS`).
 - `act.js`: how the characters act: faces, feelings (`MOODS`), arm movements (`GESTURES`), and mouths that follow the voices.
 - `shows.js`: the short scenes in the story. `CUES` says which line starts which scene.
 - `audio.js`: sounds, music, and where each spoken line starts and ends. `voice.js` holds the recordings as data.
@@ -56,7 +57,7 @@ Teachers: open [teacher-guide.html](https://ashadrian96.github.io/grammar-knight
 - `voice/`: the recordings, and `RECORDING-SCRIPT.md` for adding lines.
 - `blender/build_models.py`: builds the 3D models and writes `meshes.js`. Run it with Blender 4.5:
   `blender --background --factory-startup --python blender/build_models.py`
-- **Slow devices:** the game lowers its own graphics when it runs slowly (`lighten` in `game.js`).
+- **Slow devices:** the game lowers its own graphics when it runs slowly (first `lessRich` in `look.js`, then `lighten` in `game.js`).
 - `icons/` and `manifest.webmanifest`: the game icon for browser tabs and home screens.
 - `build.ps1`: makes `grammar-knight-offline.html` again after you change something. Paste its contents into PowerShell in this folder, or run it.
 
