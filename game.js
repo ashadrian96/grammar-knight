@@ -455,13 +455,13 @@ function nextLine() {
     const [who, text, fx, act] = L, me = by(CHARS, P.eq.char); S.who = who; $('speaker').textContent = who === 'me' ? me.name : who; $('line').innerHTML = paint(text); cast(who); if (act === 'fly') S.fly = { t: 0 }; if (fx) { Sound.fx(fx); shake = calmMotion ? 0 : .5; } tell(text, who === 'me' ? me.rate || 1 : 1, who); moods(who, text, L.cue); cue(L.cue || (S.i || S.end ? plain(text) : 'story'));
     if (S.end && S.i === S.lines.length - 1) { S.who = 'party'; Sound.calm(false); Sound.fx('win'); }
   } else {
-    S.who = ''; if (!S.end) cast('Grumble'); $('speaker').textContent = S.end ? 'Fix the sentence' : 'Fix it and hurt Grumble'; $('line').innerHTML = paint(L.ask, '<span class="gapp">_____</span>'); $('nextBtn').hidden = true; const right = L.right || L.opts[0]; tell(['Fix the sentence.', L.ask], 1, 'Wizard Moss'); moods('', '', 'fix'); cue('fix');
+    S.who = ''; if (!S.end) cast('Grumble'); $('speaker').textContent = S.end ? 'Fix the sentence' : R.ch === 2 ? 'Help Grumble fix it' : 'Fix it and hurt Grumble'; $('line').innerHTML = paint(L.ask, '<span class="gapp">_____</span>'); $('nextBtn').hidden = true; const right = L.right || L.opts[0]; tell(['Fix the sentence.', L.ask], 1, 'Wizard Moss'); moods('', '', 'fix'); cue('fix');
     $('picks').innerHTML = shuffle(L.opts).map(o => `<button class="btn verb">${o}</button>`).join('');
     [...$('picks').children].forEach(b => b.onclick = () => {
       if (b.textContent !== right) { b.disabled = true; b.classList.add('crossed'); Sound.fx('wrong'); if (dragon.visible) feel(dragon, 'smug'); feel(hero, 'think'); $('line').innerHTML = 'Nearly! ' + paint(L.tip); tell(['Nearly!', L.tip], 1, 'Wizard Moss'); return; }
       Sound.fx('right'); $('line').innerHTML = 'Yes! ' + paint(L.ask, `<span class="fill">${esc(right)}</span>`); $('picks').innerHTML = ''; $('nextBtn').hidden = false; $('nextBtn').focus({ preventScroll: true }); if (R) R.coins += 5, P.coins += 5, save();
       if (L.kind || !dragon.visible) { burst(0, 2, .5, ['#ffe14d', '#fff', '#ffb02e'], 26, 6); Sound.say(['Yes!', plain(L.ask).replace('_', right)], 1, 'Wizard Moss'); }
-      else { HA.slash = SLASH; Sound.fx('slash'); feel(hero, 'brave'); starShot(hero.position.x + .6, 1.6, .6, () => { hurtDragon(true); feel(hero, 'happy'); if (princess.visible) { feel(princess, 'joy'); hop(princess, .5); } cue('fixed'); }); }
+      else { HA.slash = SLASH; Sound.fx('slash'); feel(hero, 'brave'); starShot(hero.position.x + .6, 1.6, .6, () => { hurtDragon(true); feel(hero, 'happy'); if (princess.visible) { feel(princess, R.ch === 2 ? 'happy' : 'joy'); if (R.ch !== 2) hop(princess, .5); } cue('fixed'); }); }
     });
   }
 }
