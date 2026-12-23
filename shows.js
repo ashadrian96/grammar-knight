@@ -566,9 +566,9 @@ Object.assign(CUES[2], { story: 'windWalk', 'Brrr! I have cold feet, but I have 
   // The right answer hits him: he spins round, falls backwards and goes head first into the sand. Only his feet and tail wave in the air. Then he pops out.
   SHOWS.headInSand = {
     len: 4.2, use: ['dragon'],
-    start(s) { buildCastle(); const f = far(); s.f = f; s.lump = s.make([[G.dome, '#dda650', 0, 0, 0, 4, 1.1, 3], [G.dome, '#d39a47', -1.4, 0, .6, 1.7, .8, 1.5], [G.dome, '#d39a47', 1.4, 0, .5, 1.8, .9, 1.5]], 3.8 * f, -.05, -4); s.lump.visible = false; dragon.rotation.order = 'ZYX'; },
+    start(s) { buildCastle(); const f = far(); s.f = f; s.lump = s.make([[G.dome, '#dda650', 0, 0, 0, 4, 1.1, 3], [G.dome, '#d39a47', -1.4, 0, .6, 1.7, .8, 1.5], [G.dome, '#d39a47', 1.4, 0, .5, 1.8, .9, 1.5]], f < 1 ? 1.9 : 3.8, -.05, -4); s.lump.visible = false; dragon.rotation.order = 'ZYX'; },
     step(s, t, dt) {
-      const u = dragon.userData, p = dragon.position, x = 2.8 * s.f, H = 3.8 * s.f, tip = on((t - .28) / .52), dive = tip * tip, out = on((t - 2.5) / .62), kick = bell(t, .95, 1.55) + bell(t, 1.7, 2.35); let a = 3.5 * dive, y = Math.sin(tip * 3.14) * 1.1 + 1.45 * s.k(.5, .8), z = mix(-2.4, -4.3, tip);
+      const u = dragon.userData, p = dragon.position, x = 2.8 * s.f, H = s.f < 1 ? 1.9 : 3.8, tip = on((t - .28) / .52), dive = tip * tip, out = on((t - 2.5) / .62), kick = bell(t, .95, 1.55) + bell(t, 1.7, 2.35); let a = 3.5 * dive, y = Math.sin(tip * 3.14) * 1.1 + 1.45 * s.k(.5, .8), z = mix(-2.4, -4.3, tip);
       if (t < .3) a = Math.sin(t * 21) * .07;
       if (t > .8 && t < 2.5) { a += Math.sin(t * 22) * .13 * kick + .05 * Math.sin(t * 5); y += Math.sin(t * 17) * .06 * kick - .35 * s.k(2.32, 2.47); }
       if (out > 0) { a = mix(3.5, 6.2832, 1 - (1 - out) ** 1.7); y = .9 * (1 - out) + Math.sin(out * Math.PI) * 1.7; z = mix(-4.3, -2.4, out); }
@@ -606,10 +606,10 @@ Object.assign(CUES[2], { story: 'windWalk', 'Brrr! I have cold feet, but I have 
   // The camera starts at a river of fire, goes along it and climbs to the castle. Leo walks up the road, very small, stops, and lifts his sword.
   SHOWS.castle = {
     len: 6, use: ['hero'],
-    start(s) { buildCastle(); const f = far(); hero.position.set(.1 * f, 0, -3); hero.rotation.set(0, 2.9, 0); feel(hero, 'wow'); if (!calmMotion) { camNow.set(-3.4 * f, 1.5, camP.z - 2.5); lookNow.set(-5.6 * f, .3, -5); } },
+    start(s) { buildCastle(); const f = far(); hero.position.set(.1 * f, 0, -3); hero.rotation.set(0, 2.9, 0); feel(hero, 'wow'); if (!calmMotion) { camNow.set(-3.4 * f, 1.5, camP.z - 2.5); lookNow.set(-5.6 * f * f * f, .3, -5); } },
     step(s, t, dt) {
       const u = hero.userData, f = far(), k = s.k(0, 2.6); embers(dt); hero.position.set(mix(.1, -.4, k) * f, 0, mix(-3, -5.6, k)); u.pace = k < 1 && k > 0 ? .7 : 0;
-      if (t < 1.1) s.cam([-2.6 * f, 1.6, camP.z - 1.5], [-3.6 * f, 1.2, -12], 1.5); else s.cam([0, 1.9, camP.z + .6], [0, 3.3, -6], 1.5);
+      if (t < 1.1) s.cam([-2.6 * f, 1.6, camP.z - 1.5], [-3.6 * f, 1.2, -12], 1.5); else s.cam([0, 1.9, camP.z + .6], [0, innerHeight < 450 ? 1.5 : 3.3, -6], 1.5);
       hero.rotation.y = mix(2.9, .55, s.k(3.5, 4)); u.head.rotation.x -= .3 * s.k(1.6, 2.4) * (1 - s.k(3.4, 3.7));
       if (s.hit(2.7)) flinch(hero); if (s.hit(3.55)) { feel(hero, 'brave'); } if (s.hit(4.15)) { pose(hero, 'up'); u.s.v[12] += 3; } if (s.hit(4.7)) Sound.fx('power'); if (s.hit(4.75)) burst(hero.position.x + .9, 3, -4.6, GOLD, 12, 3);
     },
