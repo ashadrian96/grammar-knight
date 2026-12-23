@@ -40,6 +40,7 @@ Names, coins and scores are saved only in the browser that the game is played in
 - `voice/`: the recordings, and `RECORDING-SCRIPT.md` for adding lines.
 - `blender/build_models.py`: builds the 3D models and writes `meshes.js`. Run it with Blender 4.5:
   `blender --background --factory-startup --python blender/build_models.py`
+- `icons/` and `manifest.webmanifest`: the game icon for browser tabs and home screens.
 - `build.ps1`: makes `grammar-knight-offline.html` again after you change something. Paste its contents into PowerShell in this folder, or run it.
 
 Colour marks in sentences: `[who]` blue, `~verb~` orange, `{when}` purple, `^wrong^` red.
