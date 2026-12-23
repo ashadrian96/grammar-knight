@@ -161,3 +161,24 @@ Model eleven_v4, the same voices as above.
 - **Wizard Moss**: Can is the same for everyone. After can, use the plain verb: she can swim.
 - **Wizard Moss**: To say no, use can't and a plain verb: fish can't walk.
 - **Wizard Moss**: To ask with he, she and it, use Does.
+
+## Recorded for Standard 3, Chapter 5: did, didn't (23 December 2026)
+
+Same model and voices. Files: `moss-did.mp3` and `grumble-did.mp3`.
+
+- **Wizard Moss**: Did is the same for everyone. It does not change for he, she or it.
+- **Wizard Moss**: To say no, use didn't. It is short for did not. Then use a plain verb.
+- **Wizard Moss**: One last trap. Did already carries the past. So we say didn't go. We do not say didn't went.
+- **Wizard Moss**: Watch me think. When? Last night, so it is finished. It is a question, so I choose did. Then a plain verb: hear.
+- **Wizard Moss**: Yesterday is finished. Which helper carries the past?
+- **Wizard Moss**: Yesterday is finished, so we ask with did.
+- **Wizard Moss**: After didn't, the verb stays plain: take.
+- **Wizard Moss**: After didn't, the verb stays plain: see.
+- **Wizard Moss**: blank you watch TV yesterday?
+- **Wizard Moss**: Siti didn't blank the bus yesterday.
+- **Wizard Moss**: I didn't saw the snake.
+- **Wizard Moss**: You didn't blank the princess yesterday.
+- **Wizard Moss**: Is it finished? Then let did carry the past.
+- **Wizard Moss**: It is in the past. To ask, use Did with everyone.
+- **Wizard Moss**: It is in the past. To say no, use didn't with everyone.
+- **Grumble**: [evil laugh] Ha ha! [boasting] You didn't SAVED the princess yesterday!

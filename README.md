@@ -2,7 +2,7 @@
 
 A 3D running game that teaches English grammar to Standard 1-3 pupils. Sir Leo learns from Wizard Moss, then runs, jumps and answers questions to save Princess Aria from Grumble the dragon.
 
-It follows the Malaysian syllabus, with 90 questions, 5 story chapters, coins, a shop and a leaderboard.
+It follows the Malaysian syllabus, with 450 questions, 5 story chapters, coins, a shop and a leaderboard.
 
 | Chapter | Standard 1 | Standard 2 | Standard 3 |
 | --- | --- | --- | --- |
@@ -37,13 +37,15 @@ Names, coins and scores are saved only in the browser that the game is played in
 3. **Fix the sentence:** the pupil repairs what Grumble said.
 4. **The run:** one safe gate with no clock, then five gates with a clock. Long sentences get more time.
 
-A wrong answer costs a heart, and Wizard Moss explains the rule. The last gate brings back the last question that the pupil got wrong. Chapter 5 ends only with a right answer.
+A wrong answer costs a heart, and Wizard Moss explains the rule. The last gate brings back that rule in a new sentence. Chapter 5 ends only with a right answer.
+
+Each topic is matched to KP2027 (Standard 1) and DSKP KSSR (Standard 2 and 3), with page numbers: [syllabus-match.html](https://ashadrian96.github.io/grammar-knight/syllabus-match.html).
 
 Teachers: open [teacher-guide.html](https://ashadrian96.github.io/grammar-knight/teacher-guide.html). It prints on two pages.
 
 ## Change the game
 
-- `questions.js`: the 90 questions, and `PLAN`, which says what each Standard learns in each chapter.
+- `questions.js`: the 450 questions (30 for each chapter and Standard), and `PLAN`, which says what each Standard learns in each chapter.
 - `lessons.js`: what Wizard Moss teaches, for each topic.
 - `game.js`: the story and the run. `QT` is the answer time in seconds for each Standard. `START`, `GROW` and `TOP` set the speed.
 - `models.js`: characters, hats, capes, and how they hold the sword and shield.

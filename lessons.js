@@ -225,22 +225,21 @@ const LESSONS = {
     ask: 'Follow the footprint: yesterday. Is it finished?',
     wise: 'Follow the clue words, and the verb will find you.'
   },
-  future: { // will, going to
+  did: { // did, didn't
     teach: [
-      { m: 'You have come far, my friend. One secret is left. Nobody can see tomorrow. But grammar can speak about it!', b: [['{tomorrow}', 'not here yet'], ['{next week}', 'not here yet'], ['{later}', 'not here yet']] },
-      { m: '~Will~ opens the door to the future. It is the same for everyone. Even [he], [she] and [it]!', b: [['[I] [you] [we] [they]', '~will help~'], ['[he] [she] [it]', '~will help~', 'no s']] },
-      { m: '~Will~ is strong. It does all the work alone. So the next verb stays plain. No s. No ed.', b: ['[She] ~will help~.', '[She] ~will~ ^helps^.', '[She] ~will~ ^helped^.'] },
-      { m: 'Do you have a plan? Then you can say ~going to~. After it, the verb is plain again.', b: ['[I] ~am going to swim~.', '[She] ~is going to swim~.', '[They] ~are going to swim~.'] },
-      { m: 'Here is a riddle. What is the plain verb of ~am~, ~is~ and ~are~? It is ~be~! So we say ~will be~.', b: [['{now}', '[I] ~am~ eight.'], ['{next year}', '[I] ~will be~ nine.']] },
-      { m: 'One last trap. Do not run to ~will~ every time. Read the clue! {Now} is not {tomorrow}.', b: [['{now}', '[They] ~are~ here.'], ['{tomorrow}', '[They] ~will be~ here.']] },
-      { m: 'Watch me think. When? Tomorrow. It is not here yet, so I need ~will~. Then a plain verb: ~visit~.', b: [['1. When?', '{tomorrow}', 'not here yet'], ['2. The door', '~will~'], ['3. Plain verb', '~visit~'], '[We] ~will visit~ Grandma {tomorrow}.'] }
+      { m: 'You have come far, my friend. One secret is left. A wise knight is never afraid to ask!', b: ['~Did~ [you] ~see~ a dragon {yesterday}?', "[I] ~didn't see~ a dragon {yesterday}."] },
+      { m: '~Does~ and ~did~ are helpers. They carry the s, and they carry the past. So the next verb stays plain.', b: [['{every day}', '~Does~ [he] ~play~?'], ['{yesterday}', '~Did~ [he] ~play~?', 'finished']] },
+      { m: '~Did~ is the same for everyone. It does not change for [he], [she] or [it].', b: [['[I] [you] [we] [they]', '~did~'], ['[he] [she] [it]', '~did~', 'the same']] },
+      { m: "To say no, use ~didn't~. It is short for ~did not~. Then use a plain verb.", b: ['[She] ~went~ home.', "[She] ~didn't go~ home."] },
+      { m: "One last trap. ~Did~ already carries the past. So we say ~didn't go~. We do not say ^didn't went^.", b: ["[I] ~didn't go~.", "[I] ~didn't~ ^went^."] },
+      { m: 'Watch me think. When? Last night, so it is finished. It is a question, so I choose ~did~. Then a plain verb: ~hear~.', b: [['1. When?', '{last night}', 'finished'], ['2. Helper', '~Did~'], ['3. Plain verb', '~hear~'], '~Did~ [you] ~hear~ the owl {last night}?'] }
     ],
     tries: [
-      { t: '{Tomorrow} [it] _ cold.', o: 'will be|was|were', tip: 'will', hint: 'Not here yet. And the plain verb of ~is~ is ~be~.', why: '{Tomorrow} is not here yet, so ~is~ becomes ~will be~.' },
-      { t: '_ [they] ~help~ us {tomorrow}?', o: 'Will|Are|Did', hint: 'A question about the future. Which word goes with plain ~help~?', why: '{Tomorrow} is the future, and ~help~ is plain. So we say ~Will~.' },
-      { spot: 'We are going to played later.', bad: 'played', fix: 'play', tip: 'going', hint: 'After ~going to~, the verb stays plain.', why: 'After ~going to~, there is no "ed": ~play~.' }
+      { t: '_ [you] ~watch~ TV {yesterday}?', o: 'Did|Do|Does', hint: '{Yesterday} is finished. Which helper carries the past?', why: '{Yesterday} is finished, so we ask with ~did~.' },
+      { t: "[Siti] ~didn't~ _ the bus {yesterday}.", o: 'take|took|takes', hint: 'Look! ~Did~ already carries the past.', tip: 'doesnt', why: "After ~didn't~, the verb stays plain: ~take~." },
+      { spot: "I didn't saw the snake.", bad: 'saw', fix: 'see', hint: 'Look! ~Did~ already carries the past.', tip: 'doesnt', why: "After ~didn't~, the verb stays plain: ~see~." }
     ],
-    ask: 'Will does all the work. Is the next verb plain?',
+    ask: 'Is it finished? Then let did carry the past.',
     wise: 'You looked first. Then you leaped. I have no more to teach you!'
   }
 };

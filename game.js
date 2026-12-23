@@ -266,7 +266,7 @@ $('voiceBtn').onclick = () => { DB.voice = !DB.voice; Sound.set({ voice: DB.voic
 
 // Players
 let after = null;
-const STDNOTE = ['', 'You learn: am, is, are, not, has, have, like, likes, don\'t and doesn\'t. You have 8 seconds for each question.', 'You learn: play and plays, there is and there are, can, is wearing, Do and Does. You have 6 to 8 seconds for each question.', 'You learn: every day or now, was, were, had, past verbs and will. You have 5 to 8 seconds for each question.'];
+const STDNOTE = ['', 'You learn: am, is, are, not, has, have, like, likes, don\'t and doesn\'t. You have 8 seconds for each question.', 'You learn: play and plays, there is and there are, can, is wearing, Do and Does. You have 6 to 8 seconds for each question.', 'You learn: every day or now, was, were, had, past verbs, did and didn\'t. You have 5 to 8 seconds for each question.'];
 function addPlayer(name) { const id = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 99); DB.players[id] = newPlayer(name, P.std); DB.cur = id; P = DB.players[id]; save(); }
 function openPlayers(then) { after = then || null; show('players'); drawPlayers(); }
 function drawPlayers() {
@@ -569,18 +569,32 @@ function segment() {
   });
   const gw = s + n * gap + v * .5 + ASKD; R.segEnd = gw + v * 1.9 + 6; return { w: gw, q: nextQuestion() };
 }
-// The last gate of a chapter brings back the last question that the pupil got wrong.
+// The last gate of a chapter brings back the rule that the pupil got wrong, in a new sentence.
 function placeGate() {
   const g = R.gate, m = R.story && R.n === PER - 1 && !R.safe && R.chMiss[R.chMiss.length - 1];
-  if (m) { const b = P.bags[g.q.key] = P.bags[g.q.key] || []; if (g.q !== m.q && !b.includes(g.q.i)) b.push(g.q.i); g.q = m.q; P.bags[m.q.key] = (P.bags[m.q.key] || []).filter(i => i !== m.q.i); R.again = 1; save(); }
+  if (m) { const b = P.bags[g.q.key] = P.bags[g.q.key] || [], t = twin(m.q); if (!b.includes(g.q.i)) b.push(g.q.i); g.q = t; P.bags[t.key] = (P.bags[t.key] || []).filter(i => i !== t.i); R.again = 1; save(); }
   g.words = shuffle([g.q.a, g.q.w1, g.q.w2]); g.words.forEach((w, i) => sign(i, w)); gates.visible = true;
 }
 
 // Each chapter and Standard has its own shuffled bag, so a question returns only when the bag is empty.
+// From the next few in the bag it takes the one least like the last two, so a run mixes the rules, the answers and the people.
+const readQ = (key, i) => { const [ch, std] = key.split('-'), list = QUESTIONS[ch][std], [s, a, w1, w2, tip] = (list[i] || list[0]).split('|'); return { s, a, w1, w2, tip, key, i }; };
+const whoIn = q => (q.s.match(/\[(.+?)\]/) || [])[1];
 function nextQuestion() {
-  const ch = R.story ? R.ch : Math.floor(Math.random() * 5), key = ch + '-' + R.std, list = QUESTIONS[ch][R.std]; let bag = P.bags[key];
-  if (!bag || !bag.length) { bag = P.bags[key] = shuffle(list.map((_, i) => i)); const now = R.gate && R.gate.q; if (now && now.key === key && bag[bag.length - 1] === now.i) bag.unshift(bag.pop()); }
-  const i = bag.pop(); save(); const [s, a, w1, w2, tip] = (list[i] || list[0]).split('|'); return { s, a, w1, w2, tip, key, i };
+  const ch = R.story ? R.ch : Math.floor(Math.random() * 5), key = ch + '-' + R.std, n = QUESTIONS[ch][R.std].length, all = shuffle([...Array(n).keys()]), size = P.qn = P.qn || {}; let bag = P.bags[key];
+  if (bag && size[key] !== n) bag = P.bags[key] = [...all.filter(i => i < 6 && !bag.includes(i)), ...all.filter(i => i > 5 || bag.includes(i))]; // the bank has grown: new questions first, the ones already seen last
+  size[key] = n; if (!bag || !bag.length) bag = P.bags[key] = all;
+  const past = R.past = R.past || []; let best = null, low = 99;
+  for (let k = bag.length - 1; k >= Math.max(0, bag.length - 10); k--) {
+    const q = readQ(key, bag[k]); let p = past.filter(o => o.tip === q.tip).length; past.slice(-2).forEach((o, r) => { p += (r + 1) * ((o.a.toLowerCase() === q.a.toLowerCase() ? 2 : 0) + (whoIn(o) === whoIn(q) ? 2 : 0) + (o.i === q.i && o.key === key ? 20 : 0)); });
+    if (p < low) { low = p; best = q; }
+  }
+  bag.splice(bag.indexOf(best.i), 1); past.push(best); if (past.length > 8) past.shift(); save(); return best;
+}
+// A new sentence with the same rule as a question that was wrong. If there is none, the same question again.
+function twin(q) {
+  const n = QUESTIONS[q.key.split('-')[0]][R.std].length, bag = P.bags[q.key] || [], done = (R.past || []).map(o => o.i), fits = [...Array(n).keys()].filter(i => i !== q.i).map(i => readQ(q.key, i)).filter(o => o.tip === q.tip), fresh = fits.filter(o => bag.includes(o.i)), l = fresh.length ? fresh : fits.filter(o => !done.includes(o.i)), same = l.filter(o => o.a.toLowerCase() === q.a.toLowerCase());
+  return same.length ? pick(same) : l.length ? pick(l) : q;
 }
 const full = q => plain(q.s).replace('_', q.a);
 
@@ -723,7 +737,7 @@ function runStep(dt) {
     R.wait -= dt; if (R.moss && (R.moss.t -= dt) <= 0) { Sound.say(R.moss.say, 1, 'Wizard Moss'); R.moss = null; } if (left < -4.5) gates.visible = false;
     if (R.wait <= 0 && R.over <= 0) {
       $('quiz').hidden = true; if (R.story && R.n >= PER) return chapterDone();
-      R.gate = R.next; R.next = null; placeGate(); R.phase = 'run'; R.teach = 0; if (!P.taught) { P.taught = true; save(); } hint(R.again ? 'One more try at this one!' : R.n ? 'Faster!' : 'Now run!', R.again ? 2 : 1); R.again = 0; Sound.fx('faster');
+      R.gate = R.next; R.next = null; placeGate(); R.phase = 'run'; R.teach = 0; if (!P.taught) { P.taught = true; save(); } hint(R.again ? 'Same rule, new sentence!' : R.n ? 'Faster!' : 'Now run!', R.again ? 2 : 1); R.again = 0; Sound.fx('faster');
       if (!R.story && R.n && R.n % PER === 0) { flash(); setTheme((TH + 1) % 5); Sound.music(TH); R.ch = TH; for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (/^(low|high|wall)\d/.test(e.kind)) spawn(e.type + TH, e.w, e.x, 0, { type: e.type, shadow: { low: 2, wall: 2.6 }[e.type] }); else if (e.type !== 'deco') continue; drop(i); } decoW = R.d - 14; hint(THEMES[TH].name, 2); }
     }
   }
