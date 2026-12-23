@@ -23,11 +23,14 @@ let DB = { players: {}, cur: null, scores: [], sound: true, music: true, voice: 
 try { DB = { ...DB, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} };
 const newPlayer = (name, std = 1) => ({ name, std, coins: 0, owned: ['c:leo', 'h:none', 'k:none', 't:none'], eq: { char: 'leo', hat: 'none', cape: 'none', trail: 'none' }, open: 0, bags: {}, taught: false, learned: {} });
-Object.values(DB.players).forEach(p => p.learned = p.learned || {}); // players saved before the lessons existed
+// An old or broken save must not stop the game: missing parts are filled in.
+if (!DB.players || typeof DB.players !== 'object') DB.players = {}; if (!Array.isArray(DB.scores)) DB.scores = [];
+for (const k in DB.players) { const p = DB.players[k] = { ...newPlayer('Knight'), ...DB.players[k] }; p.eq = { ...newPlayer('').eq, ...p.eq }; p.std = [1, 2, 3].includes(p.std) ? p.std : 1; }
+if (!DB.players[DB.cur]) DB.cur = null;
 let P = DB.players[DB.cur] || newPlayer('Knight');
 
 // ---------- Renderer ----------
-const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true });
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true }); } catch (e) { $('loadmsg').textContent = 'This device cannot show 3D right now. Please try another browser or another device.'; throw e; }
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, .1, 320);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x88aa66, .78), sun = new THREE.DirectionalLight(0xffffff, .66);
@@ -190,7 +193,7 @@ function shift(x, y) { if (x || y) camera.setViewOffset(innerWidth, innerHeight,
 function setCam(mode) {
   camMode = mode; const tall = innerWidth / innerHeight; camera.aspect = tall; camera.fov = mode === 'run' ? (tall < .8 ? 72 : tall < 1.2 ? 64 : 56) : 44;
   if (mode === 'menu') { const n = tall < .85; camP.set(1.2, 1.9, n ? 8.2 : 6.6); camL.set(n ? .9 : 0, 1.4, 0); shift(n ? 0 : Math.min(.2, (tall - .7) * .3), n ? -.21 : .04); }
-  if (mode === 'shop') { const n = innerWidth <= 640; camP.set(0, 1.9, n ? 8.4 : 6.8); camL.set(0, 1.25, 0); shift(n ? 0 : -.27, n ? -.25 : 0); }
+  if (mode === 'shop') { const n = innerWidth <= 640 && tall < 1; camP.set(0, 1.9, n ? 8.4 : 6.8); camL.set(0, 1.25, 0); shift(n ? 0 : -.27, n ? -.25 : 0); }
   if (mode === 'scene') { camP.set(0, 2.7, tall < .8 ? 14 : tall < 1.3 ? 10.5 : 9); camL.set(0, 1.9, 0); shift(0, tall < .8 ? -.08 : -.13); }
   if (mode === 'lesson') { const n = tall < 1.1; camP.set(0, 2.3, n ? 13 : tall < 1.6 ? 9.6 : 7.8); camL.set(0, 1.6, 0); shift(n ? 0 : tall < 1.6 ? .27 : .25, n ? .035 : -.12); }
   if (mode === 'run') { camP.set(0, 4.7, 7.4); camL.set(0, 1.5, -6); shift(0, 0); }
@@ -202,7 +205,7 @@ addEventListener('resize', resize);
 // ---------- Screens ----------
 let mode = 'menu', lastFocus = null;
 const SCREENS = ['menu', 'players', 'map', 'shop', 'board', 'addhow', 'scene', 'hud', 'pause', 'result'];
-function show(...ids) { SCREENS.forEach(s => $(s).hidden = !ids.includes(s)); }
+let shownAt = 0; function show(...ids) { shownAt = performance.now(); SCREENS.forEach(s => $(s).hidden = !ids.includes(s)); }
 function flash() { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = calmMotion ? .4 : 1; f.offsetWidth; f.style.transition = 'opacity .6s'; f.style.opacity = 0; }
 const setPressed = (box, i) => [...box.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
 
@@ -294,7 +297,7 @@ function drawBoard() {
 function postScore() {
   if (!R || R.posted || R.score <= 0) return; R.posted = true;
   DB.scores.push({ id: DB.cur, name: P.name, char: P.eq.char, std: R.std, score: Math.round(R.score), right: R.right });
-  DB.scores = DB.scores.sort((a, b) => b.score - a.score).slice(0, 300); save();
+  const seen = {}; DB.scores = DB.scores.sort((a, b) => b.score - a.score).filter(s => !seen[s.id + s.std] && (seen[s.id + s.std] = 1)).slice(0, 300); save(); // the best run of each player
 }
 
 // ---------- Story ----------
@@ -393,7 +396,7 @@ function startStory(ch) { newRun(true, ch); }
 function startScene(def, ch, title, done) {
   mode = 'scene'; flash(); setTheme(ch); clearAll(); gates.visible = false; scenery(0); R && (R.d = 0); for (let i = live.length - 1; i >= 0; i--) if (Math.abs(live[i].x) < 9 && live[i].w < 14) drop(i);
   dress(); setCam('scene'); $('quiz').hidden = true; $('slowmo').style.opacity = 0; S = { lines: linesFor(def, ch), i: -1, done, who: '', end: def === ENDING }; $('place').textContent = title; Sound.moss(S.lines.flatMap(x => [x.m, x.t, x.spot, x.hint, x.why, x.ask, x.lesson && lessonOf(ch).ask]).filter(Boolean).map(plain)); Sound.music(S.end ? 5 : ch); Sound.calm(true); Sound.tempo(1);
-  Object.assign(DG, { hurt: 0, red: 0, bump: S.end || ch > 1 }); dragon.userData.g.position.set(0, 0, 0); dragon.rotation.set(0, 0, 0);
+  Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: S.end || ch > 1 }); dragon.userData.g.position.set(0, 0, 0); dragon.rotation.set(0, 0, 0);
   princess.visible = dragon.visible = wizard.visible = false; show('scene'); nextLine();
 }
 function cast(who) {
@@ -494,7 +497,7 @@ const fresh = (story, ch) => ({ story, ch, std: P.std, score: 0, coins: 0, right
 function newRun(story, ch) { R = fresh(story, ch); if (story) startScene(CHAPTERS[ch], ch, `Chapter ${ch + 1}: ${THEMES[ch].name}`, () => beginRun(ch)); else beginRun(ch); }
 function newRunQuick(ch) { R = fresh(true, ch); beginRun(ch); }
 function beginRun(ch) {
-  flash(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: 0, chMiss: [], wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], secs: 0, dx: 0, dy: 9, spit: 0 });
+  flash(); Sound.hush(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: 0, chMiss: [], wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], secs: 0, dx: 0, dy: 9, spit: 0 });
   Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); R.teach = P.taught ? 0 : 1; R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
   setTheme(ch); clearAll(); scenery(0); dress(); setCam('run'); Sound.music(ch); Sound.calm(false); $('quiz').hidden = true; R.gate = segment(); placeGate(); show('hud'); hudKey = ''; hud();
   dragon.visible = true; dragon.scale.setScalar(1.15); if (document.activeElement) document.activeElement.blur(); if (!R.teach) hint(R.safe ? 'Warm up! The first gate is safe.' : THEMES[ch].name, 2.4);
@@ -543,14 +546,14 @@ const full = q => plain(q.s).replace('_', q.a);
 function ask() {
   const g = R.gate; R.phase = 'ask'; R.asked++; R.dash = false; R.q = QT[R.std]; R.tick = 4; R.shut = -1; Sound.calm(true); Sound.tempo(.72); Sound.fx('slow'); Sound.fx('ask'); $('hint').hidden = true; $('slowmo').style.opacity = 1;
   $('quiz').className = ''; $('quiz').hidden = false; $('tip').hidden = true; $('answers').hidden = false; $('q').innerHTML = paint(g.q.s); $('keyWhen').hidden = !g.q.s.includes('{');
-  $('answers').innerHTML = g.words.map(w => `<button>${esc(w)}</button>`).join(''); [...$('answers').children].forEach((b, i) => b.onclick = () => { b.blur(); if (R.phase !== 'ask') return; if (R.lane === i) dash(); else goLane(i); });
-  if (R.clue) { R.clue--; R.shut = pick([0, 1, 2].filter(i => g.words[i] !== g.q.a)); $('answers').children[R.shut].className = 'crossed'; sign(R.shut, g.words[R.shut], 'bad'); hint('Magic clue: one gate is closed!', 1.6); }
+  $('answers').innerHTML = g.words.map(w => `<button>${esc(w)}</button>`).join(''); [...$('answers').children].forEach((b, i) => b.onclick = () => { b.blur(); if (mode !== 'run' || R.phase !== 'ask') return; if (R.lane === i) dash(); else goLane(i); });
+  if (R.clue && !R.safe) { R.clue--; R.shut = pick([0, 1, 2].filter(i => g.words[i] !== g.q.a)); $('answers').children[R.shut].className = 'crossed'; sign(R.shut, g.words[R.shut], 'bad'); hint('Magic clue: one gate is closed!', 1.6); }
   $('goBtn').hidden = !R.safe; if (R.safe) { R.asked--; $('quiz').className = 'safe'; $('slowmo').style.opacity = 0; hint('Safe gate: no clock! Choose, then go.', 9); }
   mark(); Sound.say(plain(g.q.s).replace('_', ', blank, ')); if (!P.asked && !R.safe) { P.asked = 1; hint('Run to the gate with the right word!', 3); }
 }
 function mark() { [...$('answers').children].forEach((b, i) => b.classList.toggle('on', i === R.lane)); gateBits.forEach((b, i) => { b.door.material.opacity = i === R.lane ? .75 : .3; }); }
 $('goBtn').onclick = () => { $('goBtn').blur(); dash(); };
-function dash() { if (R.phase !== 'ask' || R.dash) return; R.dash = true; R.bonus = Math.round(R.q * 10); Sound.fx('dash'); }
+function dash() { if (mode !== 'run' || R.phase !== 'ask' || R.dash) return; R.dash = true; R.bonus = Math.round(R.q * 10); Sound.fx('dash'); }
 function judge() {
   const g = R.gate, q = g.q, mine = g.words[R.lane], ok = mine === q.a, x = (R.lane - 1) * LANE, quiz = $('quiz');
   // The safe gate: a wrong word only pushes the knight back, Moss explains, and the pupil tries again.
@@ -616,7 +619,7 @@ function runStep(dt) {
   if (R.phase === 'ask' && R.safe) { want = R.dash ? 1.7 : Math.max(0, Math.min(.7, (left - 14) / 12)); R.step += dt * 7; } else if (R.phase === 'ask') { R.q -= dt * (R.dash ? 0 : 1); want = R.dash ? 1.7 : Math.max(0, left) / Math.max(.02, R.q) / R.sp; } else if (R.phase === 'told' && R.miss.length && R.wait > 1.8 && $('quiz').className === 'bad') want = .32;
   let near = null; if (R.phase === 'run' && R.tut.length) { const t = R.tut[0], z = t.w - R.d; if (z < -1) R.tut.shift(); else if (z < 30) { near = t; hint(TUT[t.k][TOUCH ? 1 : 0], .2); const done = { move: R.lane !== 1, jump: R.y > .1, duck: R.slide > 0, sword: HA.slash > 0, shield: HA.block > 0 }[t.k]; if (z < 14 && !done) want = .3; } }
   if (R.over > 0) want = 0; TS = R.phase === 'ask' && !R.dash && R.q < QT[R.std] - .4 ? want : lerp(TS, want, dt * (want < TS ? 11 : 4)); const s = stop > 0 ? 0 : dt * TS;
-  if (R.phase === 'run') R.secs += s; R.sp = lerp(R.sp, goal, dt * 1.5); const v = R.sp * s; R.v = dt > 0 ? v / dt : 0; R.d += v; R.score += v * .5; R.step += v; left -= v;
+  if (R.phase === 'run') R.secs += s; R.sp = lerp(R.sp, goal, dt * 1.5); const v = R.sp * s; R.v = dt > 0 ? v / dt : 0; R.d += v; if (!R.safe || R.phase !== 'ask') R.score += v * .5; R.step += v; left -= v;
   for (const k in R.pow) if (R.phase !== 'ask') R.pow[k] -= s; R.inv -= dt; R.trip -= dt;
   // The knight
   R.x = lerp(R.x, (R.lane - 1) * LANE, dt * 14); if (R.y > 0) { const j = R.phase === 'ask' ? dt * .6 : s; R.vy -= 31 * j; R.y += R.vy * j; if (R.y <= 0) { R.y = 0; R.land = .2; burst(R.x, .1, .2, by(TRAILS, P.eq.trail).cols, 5, 2); } } R.slide -= R.phase === 'ask' ? dt * .6 : s;
@@ -676,7 +679,7 @@ function runStep(dt) {
     if (R.wait <= 0 && R.over <= 0) {
       $('quiz').hidden = true; if (R.story && R.n >= PER) return chapterDone();
       R.gate = R.next; placeGate(); R.phase = 'run'; R.teach = 0; if (!P.taught) { P.taught = true; save(); } hint(R.n ? 'Faster!' : 'Now run!', 1); Sound.fx('faster');
-      if (!R.story && R.n && R.n % PER === 0) { flash(); setTheme((TH + 1) % 5); Sound.music(TH); R.ch = TH; decoW = Math.max(decoW, R.d + 90); hint(THEMES[TH].name, 2); }
+      if (!R.story && R.n && R.n % PER === 0) { flash(); setTheme((TH + 1) % 5); Sound.music(TH); R.ch = TH; for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (/^(low|high|wall)\d/.test(e.kind)) spawn(e.type + TH, e.w, e.x, 0, { type: e.type, shadow: { low: 2, wall: 2.6 }[e.type] }); else if (e.type !== 'deco') continue; drop(i); } decoW = R.d - 14; hint(THEMES[TH].name, 2); }
     }
   }
   if (R.phase !== 'ask') Sound.tempo(1 + Math.min(.4, (R.sp - 15) * .018));
@@ -714,6 +717,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 // ---------- Controls ----------
 addEventListener('keydown', e => {
   const k = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ' ': 'sword', x: 'sword', f: 'shield', c: 'shield' }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  if (e.repeat && e.key === 'Enter' && mode !== 'run') return e.preventDefault(); // a held key presses a button only once
   if (mode === 'run') { if (k) { e.preventDefault(); if (!e.repeat) act[k](); } else if (e.key === 'Enter') { e.preventDefault(); dash(); } else if (/^[123]$/.test(e.key)) goLane(+e.key - 1); else if (e.key === 'Escape' || e.key === 'p') pause(); }
   else if (mode === 'pause' && e.key === 'Escape') $('goOn').click();
   else if (mode === 'scene' && (e.key === 'Enter' || e.key === ' ') && !e.target.closest('button') && !$('nextBtn').hidden) { e.preventDefault(); if (!e.repeat) nextLine(); }
@@ -723,7 +727,8 @@ let sw = null;
 // One hand can hold the shield button while the other hand swipes. A swipe that starts on an answer does not also choose that answer.
 let swiped = false;
 addEventListener('pointerdown', e => { if (mode !== 'run') return; Sound.start(); swiped = false; if (sw && !e.isPrimary && !(sw.btn && !sw.dir)) return; sw = { id: e.pointerId, x: e.clientX, y: e.clientY, dir: '', btn: !!e.target.closest('button') }; });
-addEventListener('click', e => { if (swiped && mode === 'run' && e.target.closest('#answers')) { e.stopPropagation(); e.preventDefault(); } swiped = false; }, true);
+// The second tap of a double tap must not press a button on the screen that has just opened.
+addEventListener('click', e => { if (e.isTrusted && e.detail && e.timeStamp - shownAt < 350) { e.stopPropagation(); e.preventDefault(); return; } if (swiped && mode === 'run' && e.target.closest('#answers')) { e.stopPropagation(); e.preventDefault(); } swiped = false; }, true);
 addEventListener('pointermove', e => {
   if (!sw || e.pointerId !== sw.id || mode !== 'run') return; const x = e.clientX - sw.x, y = e.clientY - sw.y; if (Math.max(Math.abs(x), Math.abs(y)) < 26) return;
   const d = Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'); sw.x = e.clientX; sw.y = e.clientY; if (d !== sw.dir) { sw.dir = d; act[d](); }
