@@ -266,14 +266,14 @@ $('voiceBtn').onclick = () => { DB.voice = !DB.voice; Sound.set({ voice: DB.voic
 
 // Players
 let after = null;
-const STDNOTE = ['', 'You learn: am, is, are, not, has, have, like, likes, don\'t and doesn\'t. You have 8 seconds for each question.', 'You learn: play and plays, there is and there are, can, is wearing, Do and Does. You have 6 to 8 seconds for each question.', 'You learn: every day or now, was, were, had, past verbs, did and didn\'t. You have 5 to 8 seconds for each question.'];
+const STDNOTE = ['', 'You learn: am, is, are, not, has, have, like, likes, don\'t and doesn\'t. You have about 8 to 13 seconds for each question.', 'You learn: play and plays, there is and there are, can, is wearing, Do and Does. You have about 8 to 13 seconds for each question.', 'You learn: every day or now, was, were, had, past verbs, did and didn\'t. You have about 8 to 13 seconds for each question.'];
 function addPlayer(name) { const id = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 99); DB.players[id] = newPlayer(name, P.std); DB.cur = id; P = DB.players[id]; save(); }
 function openPlayers(then) { after = then || null; show('players'); drawPlayers(); }
 function drawPlayers() {
   const ids = Object.keys(DB.players); $('plist').innerHTML = ids.map(i => `<button type="button" aria-pressed="${i === DB.cur}">${esc(DB.players[i].name)}</button>`).join('');
   [...$('plist').children].forEach((b, i) => b.onclick = () => { DB.cur = ids[i]; P = DB.players[ids[i]]; save(); dress(); hero.position.set(1, 0, 0); hero.rotation.y = -.25; drawPlayers(); });
   $('stds').innerHTML = [1, 2, 3].map(n => `<button type="button" aria-pressed="${P.std === n}">Standard ${n}</button>`).join('');
-  [...$('stds').children].forEach((b, i) => b.onclick = () => { P.std = i + 1; save(); drawPlayers(); }); $('stdNote').textContent = STDNOTE[P.std];
+  [...$('stds').children].forEach((b, i) => b.onclick = () => { P.std = i + 1; save(); drawPlayers(); }); $('stdNote').textContent = STDNOTE[P.std]; $('slowBtn').textContent = 'More reading time: ' + (P.slow ? 'on' : 'off'); $('slowBtn').setAttribute('aria-pressed', !!P.slow); $('slowBtn').style.background = P.slow ? '' : '#e8f0ff'; $('slowBtn').style.boxShadow = P.slow ? '' : '0 4px 0 #b9cbea'; $('slowBtn').onclick = () => { P.slow = P.slow ? 0 : 1; save(); drawPlayers(); };
 }
 function takeName() { const n = $('pname').value.trim().replace(/\s+/g, ' '); if (!n) return false; $('pname').value = ''; addPlayer(n); drawPlayers(); return true; }
 $('newP').onsubmit = e => { e.preventDefault(); if (!takeName()) $('pname').focus(); };
@@ -526,8 +526,8 @@ const hideStars = () => starRing.forEach(m => { m.visible = false; });
 // ---------- The run ----------
 // Pace: the run starts quick and gets faster all the time, as in Subway Surfers. A question turns on slow motion.
 let R = null, TS = 1; const PER = 5, MAXH = 5, GHP = 10, ASKD = 44;
-// QT is the answer time. A long sentence gets more: see ask().
-const QT = [0, 8, 6.5, 5], START = [0, 15, 17.5, 20], GROW = [0, .17, .2, .24], TOP = [0, 29, 34, 39], ROWT = [0, 1.3, 1.12, .96], ROWN = [0, 5, 6, 7];
+// QT is the shortest answer time. A long sentence gets more: see ask(). NEED: right answers that finish a chapter. Extra gates come until the pupil has them.
+const NEED = 4, QT = [0, 8, 6.5, 5], START = [0, 15, 17.5, 20], GROW = [0, .17, .2, .24], TOP = [0, 29, 34, 39], ROWT = [0, 1.3, 1.12, .96], ROWN = [0, 5, 6, 7];
 const topSpeed = () => Math.min(TOP[R.std], START[R.std] + (R.story ? R.ch : 0) + R.secs * GROW[R.std]);
 const fresh = (story, ch) => ({ story, ch, std: P.std, score: 0, coins: 0, right: 0, asked: 0, hearts: MAXH, streak: 0, miss: [], slain: 0, blocked: 0, secs: 0, pow: {}, armour: 0, clue: 0, gh: GHP });
 function newRun(story, ch) { R = fresh(story, ch); if (story) startScene(CHAPTERS[ch], ch, `Chapter ${ch + 1}: ${THEMES[ch].name}`, () => beginRun(ch)); else beginRun(ch); }
@@ -599,7 +599,7 @@ function twin(q) {
 const full = q => plain(q.s).replace('_', q.a);
 
 function ask() {
-  const g = R.gate; R.phase = 'ask'; R.asked++; R.dash = false; R.q = R.qt = Math.max(QT[R.std], Math.min(8, 2 + .6 * plain(g.q.s).split(' ').length)); R.tick = 4; R.shut = -1; Sound.calm(true); Sound.tempo(.72); Sound.fx('slow'); Sound.fx('ask'); $('hint').hidden = true; $('slowmo').style.opacity = 1;
+  const g = R.gate; R.phase = 'ask'; R.asked++; R.dash = false; R.q = R.qt = Math.max(QT[R.std], 2 + .8 * (plain(g.q.s) + ' ' + g.words.join(' ')).split(' ').length) * (P.slow ? 1.6 : 1); // time to read the sentence and the three answers R.tick = 4; R.shut = -1; Sound.calm(true); Sound.tempo(.72); Sound.fx('slow'); Sound.fx('ask'); $('hint').hidden = true; $('slowmo').style.opacity = 1;
   $('quiz').className = ''; $('quiz').hidden = false; $('tip').hidden = true; $('answers').hidden = false; $('q').innerHTML = paint(g.q.s); $('keyWhen').hidden = !g.q.s.includes('{');
   $('answers').innerHTML = g.words.map(w => `<button>${esc(w)}</button>`).join(''); [...$('answers').children].forEach((b, i) => b.onclick = () => { b.blur(); if (mode !== 'run' || R.phase !== 'ask') return; if (R.lane === i) dash(); else goLane(i); });
   if (R.clue && !R.safe) { R.clue--; R.shut = pick([0, 1, 2].filter(i => g.words[i] !== g.q.a)); $('answers').children[R.shut].className = 'crossed'; sign(R.shut, g.words[R.shut], 'bad'); hint('Magic clue: one gate is closed!', 1.6); }
@@ -609,6 +609,8 @@ function ask() {
 function mark() { [...$('answers').children].forEach((b, i) => b.classList.toggle('on', i === R.lane)); gateBits.forEach((b, i) => { b.door.material.opacity = i === R.lane ? .75 : .3; }); }
 $('goBtn').onclick = () => { $('goBtn').blur(); dash(); };
 function dash() { runOn(); if (mode !== 'run' || R.phase !== 'ask' || R.dash) return; R.dash = true; R.bonus = Math.round(Math.min(R.q, QT[R.std]) * 10); Sound.fx('dash'); }
+// The chapter is not finished yet, so the road goes on to one more gate.
+function moreGate() { R.n--; R.next = segment(); const k = NEED - R.chRight; $('tip').innerHTML += `<small>${k > 0 ? `Grumble is still strong! ${k} more right ${k > 1 ? 'answers' : 'answer'} to go.` : 'Grumble is still flying. Hit him one more time!'}</small>`; }
 function judge() {
   const g = R.gate, q = g.q, mine = g.words[R.lane], ok = mine === q.a, x = (R.lane - 1) * LANE, quiz = $('quiz');
   // The safe gate: a wrong word only pushes the knight back, Moss explains, and the pupil tries again.
@@ -622,11 +624,11 @@ function judge() {
     const b = R.dash ? R.bonus : 0; R.right++; R.chRight++; R.streak++; R.score += 100 + b; addCoins(5); R.wait = 2; quiz.className = 'good'; Sound.fx('right'); burst(x, 2, 0, ['#ffe14d', '#fff', '#7dff9a', '#6fd6ff'], 30, 8);
     let m = b ? `Fast answer! ${b} bonus points.` : 'That hurts Grumble! You get 5 coins.'; if (R.streak % 3 === 0 && R.hearts < MAXH) { R.hearts++; Sound.fx('heart'); m = '3 in a row! You get a heart back.'; }
     $('tip').innerHTML = `<b>${pick(['Correct!', 'Well done!', 'Great job!', 'Brilliant!'])}</b>${m}`; Sound.say(full(q));
-    HA.slash = SLASH; Sound.fx('slash'); const last = R.story && R.n >= PER; if (last) R.wait = 3; R.spin = .62; if (R.y <= 0) { R.vy = 9; R.y = .02; } if (R.story) R.stars = Math.min(PER, (R.stars || 0) + 1); starShot(x, 1.6, -1, () => { wound(2, last); hurtDragon(true); });
+    HA.slash = SLASH; Sound.fx('slash'); const end = R.story && R.n >= PER, last = end && R.chRight >= NEED; if (last) R.wait = 3; else if (end) moreGate(); R.spin = .62; if (R.y <= 0) { R.vy = 9; R.y = .02; } if (R.story) R.stars = Math.min(PER, (R.stars || 0) + 1); starShot(x, 1.6, -1, () => { wound(2, last); hurtDragon(true); });
   } else {
-    R.streak = 0; R.hearts--; HA.red = RED; const say = plain(TIPS[q.tip]), c = Sound.clips[say], long = c && DB.voice && DB.sound ? (c[2] - c[1]) / .94 : say.split(' ').length * .34; R.wait = Math.max(3.8, 1.7 + long + .8); R.moss = { t: 1.7, say }; quiz.className = 'bad'; Sound.fx('wrong'); Sound.clip('Ha ha! Wrong!'); if (!calmMotion) shake = .5; burst(x, 2, 0, ['#e33a36', '#888'], 26, 7); R.trip = .8;
+    R.streak = 0; R.hearts--; HA.red = RED; const say = plain(TIPS[q.tip]), c = Sound.clips[say], long = c && DB.voice && DB.sound ? (c[2] - c[1]) / .94 : say.split(' ').length * .34; R.wait = Math.max(3.8, .9 + long + .8); R.moss = { t: .9, say }; quiz.className = 'bad'; Sound.fx('wrong'); if (!calmMotion) shake = .5; burst(x, 2, 0, ['#e33a36', '#888'], 26, 7); R.trip = .8;
     const seen = { q, s: q.s, a: q.a, bad: mine, tip: TIPS[q.tip] }; R.miss.push(seen); R.chMiss.push(seen); { const b = P.bags[q.key] = P.bags[q.key] || []; if (!b.includes(q.i)) b.unshift(q.i); } save();
-    $('tip').innerHTML = `<b>Not quite!</b>Wizard Moss: ${paint(TIPS[q.tip])}`; if (R.hearts <= 0) R.over = R.wait; else if (R.story && R.ch === 4 && R.n >= PER) { R.n--; R.next = segment(); $('tip').innerHTML += '<small>Grumble is still flying. Hit him one more time!</small>'; } // only a right answer ends the last fight
+    $('tip').innerHTML = `<b>Not quite!</b>Wizard Moss: ${paint(TIPS[q.tip])}`; if (R.hearts <= 0) R.over = R.wait; else if (R.story && R.n >= PER && (R.ch === 4 || R.chRight < NEED)) moreGate(); // only a right answer ends the last fight
   }
   R.dash = false; Sound.calm(false); Sound.tempo(1); hud();
 }
@@ -760,9 +762,9 @@ function results(title, text, stars, right, asked, coins, miss, next, fn) {
   $('rLearn').hidden = !(R.story && stars < 0); $('rNext').textContent = next; $('rNext').onclick = fn; show('result'); Sound.calm(true); save();
 }
 function chapterDone() {
-  const ch = R.ch, r = R.chRight; P.open = Math.max(P.open, Math.min(4, ch + 1)); if (ch !== 4) Sound.fx('win'); const st = r >= PER && !R.chMiss.length ? 3 : r >= 3 ? 2 : 1; hero.visible = true;
+  const ch = R.ch, r = R.chRight; P.open = Math.max(P.open, Math.min(4, ch + 1)); if (ch !== 4) Sound.fx('win'); const st = !R.chMiss.length ? 3 : R.chMiss.length < 2 ? 2 : 1; hero.visible = true;
   if (ch === 4) { P.coins += 50; R.coins += 50; save(); return playShow('final', () => startScene(ENDING, 4, 'The end of the road', () => { mode = 'result'; postScore(); R.party = 1; hero.position.set(0, 0, 0); hero.rotation.y = 0; results('You saved the princess!', 'Thank you, brave knight! A bonus of 50 coins is yours.', st, R.right, R.asked, R.coins, R.miss, 'Leaderboard', () => { toMenu(); bTab = P.std; drawBoard(); show('board'); }); })); }
-  results(`${THEMES[ch].name}: done!`, 'Wizard Moss says: ' + lessonOf(ch).wise, st, r, PER, R.chCoins, R.chMiss, 'Next chapter', () => { R.hearts = Math.min(MAXH, R.hearts + 2); startScene(CHAPTERS[ch + 1], ch + 1, `Chapter ${ch + 2}: ${THEMES[ch + 1].name}`, () => beginRun(ch + 1)); });
+  results(`${THEMES[ch].name}: done!`, 'Wizard Moss says: ' + lessonOf(ch).wise, st, r, r + R.chMiss.length, R.chCoins, R.chMiss, 'Next chapter', () => { R.hearts = Math.min(MAXH, R.hearts + 2); startScene(CHAPTERS[ch + 1], ch + 1, `Chapter ${ch + 2}: ${THEMES[ch + 1].name}`, () => beginRun(ch + 1)); });
 }
 function gameOver() {
   Sound.fx('over'); postScore(); const best = DB.scores.filter(s => s.id === DB.cur && s.std === R.std)[0], top = best && Math.round(R.score) >= best.score && R.right > 0;

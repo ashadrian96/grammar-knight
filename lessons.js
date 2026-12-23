@@ -39,7 +39,7 @@ const LESSONS = {
       { m: 'Watch me think. Who? The camel. One camel is [it]. And [it] loves the letter s. So I choose ~drinks~.', b: [['1. Who?', '[The camel]'], ['2. Small word', '[it]', 'loves s'], ['3. The verb', '~drinks~'], '[The camel] ~drinks~ water.'] }
     ],
     tries: [
-      { t: '[You] _ the drum.', o: 'play|plays|playing', hint: 'Who? [You]. Does [you] love the letter s?', tip: 'plain', why: 'Only [he], [she] and [it] need an s. So [you] ~play~.' },
+      { t: '[You] _ the drum.', o: 'play|plays|playing', hint: 'Look at the word [you]. Does it need an s?', tip: 'plain', why: 'Only [he], [she] and [it] need an s. So [you] ~play~.' },
       { t: '[She] _ to school {every day}.', o: 'runs|run|running', hint: '{Every day} means again and again. And who? [She].', tip: 's', why: 'It happens again and again, and [she] loves the letter s: ~runs~.' },
       { spot: 'He play chess every day.', bad: 'play', tip: 's', fix: 'plays', hint: 'Which letter does [he] love?', why: '[He] loves the letter s, so we say ~plays~.' }
     ],
@@ -53,7 +53,7 @@ const LESSONS = {
       { m: "Watch me think. Who? The bat. One bat is [it]. So I choose ~doesn't~. Then a plain verb: ~like~.", b: [['1. Who?', '[The bat]', 'one'], ['2. Helper', "~doesn't~"], ['3. Plain verb', '~like~'], "[The bat] ~doesn't like~ the sun."] }
     ],
     tries: [
-      { t: '[We] _ like smoke.', o: "don't|doesn't|isn't", hint: 'Who? [We]. Does [we] love the letter s?', tip: 'dont', why: "[We] means more than one, so we say ~don't~." },
+      { t: '[We] _ like smoke.', o: "don't|doesn't|isn't", hint: 'Look at the word [we]. Does it need an s?', tip: 'dont', why: "[We] means more than one, so we say ~don't~." },
       { t: '[He] ~does not~ _ a map.', o: 'have|has|having', hint: 'Look! ~Does~ already took the letter s.', tip: 'havedo', why: 'After ~does not~, the verb stays plain: ~have~.' },
       { spot: "She don't eat fish.", bad: "don't", fix: "doesn't", hint: 'Which letter does [she] love?', tip: 'doesntuse', why: "[She] loves the letter s, so we say ~doesn't~." }
     ],
@@ -196,7 +196,7 @@ const LESSONS = {
       { m: 'Watch me think. Who? The bear. One bear is [it]. And [it] loves the letter s. So I choose ~has~.', b: [['1. Who?', '[The bear]'], ['2. Small word', '[it]', 'loves s'], ['3. The verb', '~has~'], '[The bear] ~has~ a warm cave.'] }
     ],
     tries: { 1: [
-      { t: '[You] _ a warm coat.', o: 'have|has|having', hint: 'Who? [You]. Does [you] love the letter s?', why: 'Only [he], [she] and [it] take ~has~. So [you] ~have~.' },
+      { t: '[You] _ a warm coat.', o: 'have|has|having', hint: 'Look at the word [you]. Does it need an s?', why: 'Only [he], [she] and [it] take ~has~. So [you] ~have~.' },
       { t: '[She] _ a red hat.', o: 'has|have|having', hint: 'Who? [She]. Which verb ends with s?', why: '[She] loves the letter s, so we say ~has~.' },
       { spot: 'He have a big dog.', bad: 'have', fix: 'has', hint: 'Which letter does [he] love?', why: '[He] loves the letter s, so we say ~has~.' }
     ], 3: [

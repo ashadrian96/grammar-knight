@@ -20,7 +20,7 @@ const Sound = (() => {
     } catch (e) { ac = null; }
   }
   // Recordings are unpacked only when a chapter needs them, and the last chapter's are let go, so phones use less memory.
-  const ALWAYS = ['grumbleB', 'leoB', 'ariaB', 'aria2', 'storyB', 'moss3', 'short', 'tips'];
+  const ALWAYS = ['grumbleB', 'leoB', 'ariaB', 'aria2', 'storyB', 'moss3', 'short', 'tips', 'tips2'];
   const asked = {}; let more = [], opener = null;
   function load(k) {
     if (asked[k] || !ac || typeof VOICES === 'undefined' || !VOICES[k]) return; asked[k] = 1; const s = atob(VOICES[k]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
@@ -179,6 +179,15 @@ const Sound = (() => {
     'Is it finished? Then let did carry the past.': ['teachA', 64.32, 67.6],
     'It is in the past. To ask, use Did with everyone.': ['teachA', 68.5, 72.15],
     'It is in the past. To say no, use didn\'t with everyone.': ['teachA', 73.08, 77.2],
+    'It is happening now. Use am, is or are with "ing": she is singing.': ['tips2', 0.08, 6.92],
+    'Look at the blue words. For one thing, use is.': ['tips2', 8.42, 12.14],
+    'Look at the blue words. For more than one, use are.': ['tips2', 13.54, 17.40],
+    'He, she, it, and one name or thing, need an "s" on the verb: she drinks.': ['tips2', 18.85, 24.88],
+    'I, you, we, they, and more than one, use the verb with no "s": they play.': ['tips2', 26.14, 32.28],
+    'To say no with I, you, we, they, and more than one, use don\'t.': ['tips2', 33.38, 38.93],
+    'To say no with he, she, it, and one name or thing, use doesn\'t.': ['tips2', 40.10, 45.35],
+    'Look at the word we. Does it need an s?': ['tips2', 46.62, 50.02],
+    'Look at the word you. Does it need an s?': ['tips2', 50.90, 54.36],
     'Take that!': ['leoB', 12.58, 13.55],
     'Grumble is lonely. That is his secret!': ['ariaB', 0.08, 3.73],
     'Every day he flies. Yesterday he flew. Look, now he is flying!': ['ariaB', 4.12, 10.1],

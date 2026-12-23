@@ -2,7 +2,7 @@
 
 A 3D running game that teaches English grammar to Standard 1-3 pupils. Sir Leo learns from Wizard Moss, then runs, jumps and answers questions to save Princess Aria from Grumble the dragon.
 
-It follows the Malaysian syllabus, with 450 questions, 5 story chapters, coins, a shop and a leaderboard.
+Its topics are matched to the grammar lists of the Malaysian syllabus. It has 450 questions, 5 story chapters, coins, a shop and a leaderboard.
 
 | Chapter | Standard 1 | Standard 2 | Standard 3 |
 | --- | --- | --- | --- |
@@ -10,9 +10,9 @@ It follows the Malaysian syllabus, with 450 questions, 5 story chapters, coins, 
 | 2 Whispering Forest | is not, are not | there is, there are | was, were |
 | 3 Frosty Mountain | has, have | can, can't | has, have, had |
 | 4 Golden Desert | like, likes | is wearing | past verbs |
-| 5 Dragon Castle | don't, doesn't | Do you? Does she? | will, going to (extra) |
+| 5 Dragon Castle | don't, doesn't | Do you? Does she? | did, didn't |
 
-Based on the grammar lists in the DSKP for Year 1 (2027), and the DSKP KSSR for Year 2 and Year 3. The past tense starts in Year 3.
+Based on the grammar lists in the Dokumen Kurikulum Tahun 1 (KP2027) and the DSKP KSSR (Semakan 2017) for Year 2 and Year 3. The past tense starts in Year 3.
 
 ## Play
 
@@ -37,7 +37,7 @@ Names, coins and scores are saved only in the browser that the game is played in
 3. **Fix the sentence:** the pupil repairs what Grumble said.
 4. **The run:** one safe gate with no clock, then five gates with a clock. Long sentences get more time.
 
-A wrong answer costs a heart, and Wizard Moss explains the rule. The last gate brings back that rule in a new sentence. Chapter 5 ends only with a right answer.
+A wrong answer costs a heart, and Wizard Moss explains the rule. The last gate brings back that rule in a new sentence. A chapter ends after at least four right answers, so extra gates come if they are needed. Chapter 5 ends only with a right answer.
 
 Each topic is matched to KP2027 (Standard 1) and DSKP KSSR (Standard 2 and 3), with page numbers: [syllabus-match.html](https://ashadrian96.github.io/grammar-knight/syllabus-match.html).
 
