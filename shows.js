@@ -375,7 +375,7 @@ const friend = s => { const g = s.pal = s.add(once('pal', () => {
   o.add(body, head); return Object.assign(o, { head, body }); })); g.rotation.set(0, 0, 0); g.scale.setScalar(1.12); g.head.position.set(0, 1.05, 0); g.head.rotation.set(0, 0, 0); return g; };
 // Where they stand. On a narrow phone everything is closer together.
 const PX = () => wide() ? Math.min(5.2, innerWidth / innerHeight * 3.6 - .6) : 2.3, GX = () => PX() - (wide() ? 2.35 : 1.65), GZ = -2.5, PZ = -1.6, TURN = .88;
-const room = () => { princess.userData.mark = wide() ? [.15, .1, -.1] : [-.55, .2, -.1]; };
+const room = () => { princess.userData.mark = wide() ? [.15, .1, -.1] : [-.2, .2, -.1]; if (!wide()) hero.userData.mark = [-1.85, .9, .5]; };
 // Grumble goes down into the snow: he sits. k: 0 standing, 1 sitting.
 const sit = k => { const d = dragon.userData; d.g.position.y -= .62 * k; d.g.scale.y *= 1 - .07 * k; d.g.scale.x *= 1 + .05 * k; d.g.scale.z *= 1 + .05 * k; };
 
@@ -566,13 +566,13 @@ Object.assign(CUES[2], { story: 'windWalk', 'Brrr! I have cold feet, but I have 
   // The right answer hits him: he spins round, falls backwards and goes head first into the sand. Only his feet and tail wave in the air. Then he pops out.
   SHOWS.headInSand = {
     len: 4.2, use: ['dragon'],
-    start(s) { buildCastle(); const f = far(); s.f = f; s.lump = s.make([[G.dome, '#dda650', 0, 0, 0, 4, 1.1, 3], [G.dome, '#d39a47', -1.4, 0, .6, 1.7, .8, 1.5], [G.dome, '#d39a47', 1.4, 0, .5, 1.8, .9, 1.5]], f < 1 ? 1.9 : 3.8, -.05, -4); s.lump.visible = false; dragon.rotation.order = 'ZYX'; },
+    start(s) { buildCastle(); if (princess.visible) princess.userData.mark = [far() < 1 ? -.35 : -.3, .1, .3]; const f = far(); s.f = f; s.lump = s.make([[G.dome, '#dda650', 0, 0, 0, 4, 1.1, 3], [G.dome, '#d39a47', -1.4, 0, .6, 1.7, .8, 1.5], [G.dome, '#d39a47', 1.4, 0, .5, 1.8, .9, 1.5]], f < 1 ? 1.9 : 3.8, -.05, -4); s.lump.visible = false; dragon.rotation.order = 'ZYX'; },
     step(s, t, dt) {
       const u = dragon.userData, p = dragon.position, x = 2.8 * s.f, H = s.f < 1 ? 1.9 : 3.8, tip = on((t - .28) / .52), dive = tip * tip, out = on((t - 2.5) / .62), kick = bell(t, .95, 1.55) + bell(t, 1.7, 2.35); let a = 3.5 * dive, y = Math.sin(tip * 3.14) * 1.1 + 1.45 * s.k(.5, .8), z = mix(-2.4, -4.3, tip);
       if (t < .3) a = Math.sin(t * 21) * .07;
       if (t > .8 && t < 2.5) { a += Math.sin(t * 22) * .13 * kick + .05 * Math.sin(t * 5); y += Math.sin(t * 17) * .06 * kick - .35 * s.k(2.32, 2.47); }
       if (out > 0) { a = mix(3.5, 6.2832, 1 - (1 - out) ** 1.7); y = .9 * (1 - out) + Math.sin(out * Math.PI) * 1.7; z = mix(-4.3, -2.4, out); }
-      if (out >= 1) a = 0; p.set(mix(x, H, out ? 1 - out : tip), Math.max(-.2, y), z); dragon.rotation.set(0, mix(-.45, 1.35, out ? 1 - s.k(2.65, 3.1) : s.k(.1, .6)), a); u.shadow.visible = Math.abs(a) < .2 && y < .3; u.flap = out > 0 && out < 1 ? 18 : 0;
+      if (out >= 1) a = 0; p.set(mix(x, H, out ? 1 - out : tip), Math.max(-.2, y), z); dragon.rotation.set(0, mix(-.45, 1.35, out ? 1 - s.k(2.65, 3.1) : s.k(.1, .6)), -a); u.shadow.visible = Math.abs(a) < .2 && y < .3; u.flap = out > 0 && out < 1 ? 18 : 0;
       if (s.hit(.8)) { Sound.fx('thud'); if (!calmMotion) shake = .35; puff(H, -3.2, 26, 5); for (let i = 0; i < 22; i++) bit(H + rnd(-1.3, 1.3), .5, -3.3, rnd(-3, 3), rnd(3, 8), rnd(0, 2.5), pick(SAND), rnd(.25, .55), 1.1, 11); s.lump.visible = true; }
       // The wings and arms are under the sand.
       u.wL.visible = u.wR.visible = t < .74 || t > 2.5; if (t > .8 && t < 2.5) { turn(u.aL, -2.9, 0, 0, 1); turn(u.aR, -2.9, 0, 0, 1); }
@@ -933,3 +933,8 @@ Object.assign(CUES[2], { story: 'windWalk', 'Brrr! I have cold feet, but I have 
 
   Object.assign(CUES[5], { 'Stop, please! I was wrong. I have no friends, so I took the princess.': 'sorry', 'Grumble! Every word was right! Your grammar is wonderful.': 'wonder', 'You have friends now. Come and live in our village!': 'home', 'Really? I am so happy! I will be a good dragon.': 'glad', 'The princess was safe, Grumble had friends, and they had a big party. The end!': 'party' });
 }
+
+// The shorter lines of Standard 1 play the same scenes.
+CUES[0]['I am a knight. I am brave.'] = CUES[0]['I am a knight. I am brave. I will save you, Princess Aria!']; CUES[4]['Do not give up!'] = CUES[4]['Do not give up! You will do it!'];
+// In Standard 2 Grumble says that he can fly, so he shows it, and he is not sad yet.
+Object.defineProperty(CUES[2], 'grumble', { enumerable: true, get: () => R && R.std === 2 ? 'loop' : 'onlySnow' });

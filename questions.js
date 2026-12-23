@@ -155,7 +155,7 @@ const QUESTIONS = [
         '_ [you] ~come~ to my party {next week}?|Will|Are|Did|will',
         '{Yesterday} it rained. {Tomorrow} [it] _ sunny.|will be|was|were|will',
         '[My friends] _ here {now}.|are|were|is|are',
-        'Last year I was eight. {Next year} [I] _ ten.|will be|was|am|will']
+        'Last year I was eight. {Next year} [I] _ ten.|will be|was|were|will']
   }
 ];
 

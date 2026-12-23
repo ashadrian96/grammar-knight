@@ -150,6 +150,9 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webk
 @media(max-width:420px){#hud .bar,#hud .bar .row{gap:4px!important}#hearts{padding:5px 8px;gap:0}#hearts svg{width:19px;height:19px}#hud .bar .chip{font-size:16px;padding:4px 8px 4px 5px;gap:4px}#hud .bar .chip .ico{width:20px;height:20px}#hud .round{width:42px;height:42px}}
 @media(max-height:560px){#pause .btn{order:-1}#shop .sheet header{padding:4px 8px 8px 14px}#shop .in{padding:8px 12px;gap:8px}#shop footer{padding:6px 14px}#shop .btn{min-height:44px;font-size:18px}#shop .sheet header h2{font-size:22px;white-space:nowrap}#shop header .row{flex-wrap:nowrap}#shop .tabs{gap:4px;flex-wrap:nowrap}#shop .tabs button{font-size:15px;padding:4px 9px 6px}}
 @media(max-height:340px){#menu h1{font-size:34px}#menu .sub{display:none}}
+/* Lower screens: the lesson board stays clear of the text box, and on a phone held sideways the people stay in view */
+@media(min-aspect-ratio:11/10) and (min-height:561px) and (max-height:720px){#lesson{min-height:0;top:78px;padding:8px 12px}#lesson ul{gap:5px}#lesson li{font-size:20px;padding:3px 10px}#lesson .big{font-size:30px;padding:10px}}
+@media(max-height:420px){#talk{grid-template-columns:minmax(0,1fr) auto;min-height:0;padding:18px 14px 9px;gap:6px;align-items:center}#talk #picks{grid-column:1/-1;grid-row:2}#talk #picks:empty{display:none}}
 </style>
 </head>
 <body>

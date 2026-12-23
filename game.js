@@ -264,7 +264,7 @@ $('voiceBtn').onclick = () => { DB.voice = !DB.voice; Sound.set({ voice: DB.voic
 
 // Players
 let after = null;
-const STDNOTE = ['', 'You learn: am, is, are, not, has, have, like, likes, don\'t and doesn\'t. You have 8 seconds for each question.', 'You learn: play and plays, there is and there are, can, is wearing, Do and Does. You have 6 and a half seconds for each question.', 'You learn: every day or now, was, were, had, past verbs and will. You have 5 seconds for each question.'];
+const STDNOTE = ['', 'You learn: am, is, are, not, has, have, like, likes, don\'t and doesn\'t. You have 8 seconds for each question.', 'You learn: play and plays, there is and there are, can, is wearing, Do and Does. You have 6 to 8 seconds for each question.', 'You learn: every day or now, was, were, had, past verbs and will. You have 5 to 8 seconds for each question.'];
 function addPlayer(name) { const id = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 99); DB.players[id] = newPlayer(name, P.std); DB.cur = id; P = DB.players[id]; save(); }
 function openPlayers(then) { after = then || null; show('players'); drawPlayers(); }
 function drawPlayers() {
@@ -329,7 +329,8 @@ const CHAPTERS = [
     'lesson',
     'fix',
     ['Grumble', 'Ow! Good grammar hurts me! Goodbye!', '', 'fly'],
-    ['me', '[I] ~am~ a knight. [I] ~am~ brave. [I] ~will save~ you, Princess Aria!'],
+    { std: [1], line: ['me', '[I] ~am~ a knight. [I] ~am~ brave.'] },
+    { std: [2, 3], line: ['me', '[I] ~am~ a knight. [I] ~am~ brave. [I] ~will save~ you, Princess Aria!'] },
     ['Wizard Moss', 'Hit monsters with your sword! Stop fire with your shield!']] },
   { col: '#23626e', lines: [
     ['Story', 'The road goes into the Whispering Forest. It is dark and quiet.'],
@@ -354,7 +355,8 @@ const CHAPTERS = [
     'grumble',
     'lesson',
     'fix',
-    ['Princess Aria', 'Do not give up! [You] ~will do~ it!']] }
+    { std: [1], line: ['Princess Aria', 'Do not give up!'] },
+    { std: [2, 3], line: ['Princess Aria', 'Do not give up! [You] ~will do~ it!'] }] }
 ];const ENDING = { lines: [
   ['Grumble', 'Stop, please! [I] ~was~ wrong. [I] ~have~ no friends, so [I] ~took~ the princess.'],
   ['Princess Aria', 'Grumble! [Every word] ~was~ right! [Your grammar] ~is~ wonderful.'],
@@ -372,7 +374,7 @@ function linesFor(def, ch) {
 function lessonLines(ch) {
   const l = lessonOf(ch), teach = l.teach.filter(x => !x.std || x.std.includes(P.std));
   const topic = planOf(ch).topic.split(', ').map(x => `~${x}~`).join(' ');
-  return [{ ...teach[0], h: "Today's lesson", b: teach[0].b || [topic] }, ...teach.slice(1), { m: 'Your turn! Nothing can hurt you here. There is no clock, so take your time and think.', h: 'Safe practice', b: ['1. Look', '2. Think', '3. Choose'] }, ...(Array.isArray(l.tries) ? l.tries : l.tries[P.std]).map((x, i) => ({ ...x, turn: i + 1 })), { m: 'Good. You did not guess. You looked, and you thought. Now use it!', b: ['&' + l.wise], done: learnKey(ch) }].map(x => ({ ...x, lesson: 1 }));
+  return [{ ...teach[0], h: "Today's lesson", b: teach[0].b || [topic] }, ...teach.slice(1), { m: 'Your turn! Nothing can hurt you here. There is no clock, so take your time and think.', h: 'Safe practice', b: ['1. Look', '2. Think', '3. Choose'] }, ...(Array.isArray(l.tries) ? l.tries : l.tries[P.std]).map((x, i) => ({ ...x, turn: i + 1 })), { m: P.std === 1 ? 'Now use it!' : 'Good. You did not guess. You looked, and you thought. Now use it!', b: ['&' + l.wise], done: learnKey(ch) }].map(x => ({ ...x, lesson: 1 }));
 }
 function startLesson(ch) { R = fresh(true, ch); startScene({ lines: ['lesson'] }, ch, "Wizard Moss's lesson", () => beginRun(ch)); }
 const row = b => Array.isArray(b) ? `<li class="pair"><span>${paint(b[0])}</span><i>&#10140;</i><span>${paint(b[1])}</span><small>${b[2] ? paint(b[2]) : ''}</small></li>` : b[0] === '&' ? `<li class="wise">${esc(b.slice(1))}</li>` : `<li>${paint(b)}</li>`;
@@ -387,7 +389,7 @@ function lessonLine(L) {
   if (L.m) { $('line').innerHTML = paint(L.m); board((L.b || []).map(row).join(''), L.h); if (L.b && L.b.length === 1 && L.h) lesson.querySelector('li').className = 'big'; return tell(L.m, 1, 'Wizard Moss'); }
   // Try it: no clock, no hearts. A wrong choice gives a hint, and the pupil tries again.
   const spot = !!L.spot, head = `Safe practice ${L.turn} of 3`, words = spot ? L.spot.split(' ') : shuffle(L.o.split('|')), right = spot ? L.bad : L.o.split('|')[0], bare = w => w.replace(/[.?!,]/g, '');
-  const start = spot ? 'Grumble wrote this. Which word is wrong? Tap it.' : L.turn === 1 ? L.hint : 'Now with less help. Think first, then choose.';
+  const start = spot ? (P.std === 1 ? '' : 'Grumble wrote this. ') + 'Which word is wrong? Tap it.' : L.turn === 1 ? L.hint : 'Now with less help. Think first, then choose.';
   $('nextBtn').hidden = true; $('line').innerHTML = paint(start); tell([!spot && L.turn === 1 ? recordedOr(L.hint, lessonOf(R.ch).ask) : start, spot ? L.spot : L.t], 1, 'Wizard Moss');
   board(spot ? '<li class="big">' + words.map(w => `<button class="word">${esc(w)}</button>`).join(' ') + '</li>' : `<li class="big">${paint(L.t, '<span class="gapp">_____</span>')}</li>`, head);
   if (!spot) $('picks').innerHTML = words.map(w => `<button class="btn verb">${esc(w)}</button>`).join('');
@@ -460,7 +462,7 @@ function nextLine() {
     [...$('picks').children].forEach(b => b.onclick = () => {
       if (b.textContent !== right) { b.disabled = true; b.classList.add('crossed'); Sound.fx('wrong'); if (dragon.visible) feel(dragon, 'smug'); feel(hero, 'think'); $('line').innerHTML = 'Nearly! ' + paint(L.tip); tell(['Nearly!', L.tip], 1, 'Wizard Moss'); return; }
       Sound.fx('right'); $('line').innerHTML = 'Yes! ' + paint(L.ask, `<span class="fill">${esc(right)}</span>`); $('picks').innerHTML = ''; $('nextBtn').hidden = false; $('nextBtn').focus({ preventScroll: true }); if (R) R.coins += 5, P.coins += 5, save();
-      if (L.kind || !dragon.visible) { burst(0, 2, .5, ['#ffe14d', '#fff', '#ffb02e'], 26, 6); Sound.say(['Yes!', plain(L.ask).replace('_', right)], 1, 'Wizard Moss'); }
+      if (L.kind || R && R.ch === 2 || !dragon.visible) { burst(0, 2, .5, ['#ffe14d', '#fff', '#ffb02e'], 26, 6); Sound.say(['Yes!', plain(L.ask).replace('_', right)], 1, 'Wizard Moss'); }
       else { HA.slash = SLASH; Sound.fx('slash'); feel(hero, 'brave'); starShot(hero.position.x + .6, 1.6, .6, () => { hurtDragon(true); feel(hero, 'happy'); if (princess.visible) { feel(princess, R.ch === 2 ? 'happy' : 'joy'); if (R.ch !== 2) hop(princess, .5); } cue('fixed'); }); }
     });
   }
@@ -747,7 +749,7 @@ function chapterDone() {
   results(`${THEMES[ch].name}: done!`, 'Wizard Moss says: ' + lessonOf(ch).wise, st, r, PER, R.chCoins, R.chMiss, 'Next chapter', () => { R.hearts = Math.min(MAXH, R.hearts + 2); startScene(CHAPTERS[ch + 1], ch + 1, `Chapter ${ch + 2}: ${THEMES[ch + 1].name}`, () => beginRun(ch + 1)); });
 }
 function gameOver() {
-  Sound.fx('over'); postScore(); const best = DB.scores.filter(s => s.id === DB.cur && s.std === R.std)[0], top = best && Math.round(R.score) >= best.score && R.score > 0;
+  Sound.fx('over'); postScore(); const best = DB.scores.filter(s => s.id === DB.cur && s.std === R.std)[0], top = best && Math.round(R.score) >= best.score && R.right > 0;
   results(top ? 'New best score!' : 'Good try, knight!', R.story ? 'Wizard Moss can teach you this chapter again. Or run now!' : 'Rest a little, then run again.', -1, R.right, R.asked, R.coins, R.miss, 'Try again', R.story ? (ch => () => { newRunQuick(ch); })(R.ch) : () => newRun(false, Math.floor(Math.random() * 5)));
 }
 $('rLearn').onclick = () => startLesson(R.ch);

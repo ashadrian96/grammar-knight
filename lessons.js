@@ -47,7 +47,7 @@ const LESSONS = {
   },
   dont: { // don't, doesn't
     teach: [
-      { m: "You have come far, my friend. Now learn to say no. We have two helpers: ~don't~ and ~doesn't~.", b: ["[I] ~don't like~ smoke.", "[Aria] ~doesn't like~ smoke."] },
+      { m: "Now learn to say no. We have two helpers: ~don't~ and ~doesn't~.", b: ["[I] ~don't like~ smoke.", "[Aria] ~doesn't like~ smoke."] },
       { m: "~Don't~ is short for ~do not~. ~Doesn't~ is short for ~does not~.", b: [['[I] [you] [we] [they]', "~don't~", 'do not'], ['[he] [she] [it]', "~doesn't~", 'does not']] },
       { m: '~Do~ and ~does~ are helpers. When ~does~ comes, it takes the letter s away. So ~have~ stays plain.', b: ['[She] ~has~ a map.', '[She] ~does not have~ a map.', "[She] ~doesn't have~ a map."] },
       { m: "Watch me think. Who? The bat. One bat is [it]. So I choose ~doesn't~. Then a plain verb: ~like~.", b: [['1. Who?', '[The bat]', 'one'], ['2. Helper', "~doesn't~"], ['3. Plain verb', '~like~'], "[The bat] ~doesn't like~ the sun."] }
@@ -185,7 +185,8 @@ const LESSONS = {
   },
   have: { // has, have (and had in Standard 3)
     teach: [
-      { m: 'You learned to say what you ~are~. Now learn to say what is yours. That is the work of ~have~ and ~has~.', b: ['[I] ~have~ a staff.', '[Aria] ~has~ a crown.'] },
+      { std: [2, 3], m: 'You learned to say what you ~are~. Now learn to say what is yours. That is the work of ~have~ and ~has~.', b: ['[I] ~have~ a staff.', '[Aria] ~has~ a crown.'] },
+      { std: [1], m: 'Now learn to say what is yours. That is the work of ~have~ and ~has~.', b: ['[I] ~have~ a staff.', '[Aria] ~has~ a crown.'] },
       { m: '~Have~ is for almost everyone. ~Has~ is special. It is only for one [he], [she] or [it].', b: [['[I] [you] [we] [they]', '~have~'], ['[he] [she] [it]', '~has~', 'one']] },
       { std: [1], m: '[He], [she] and [it] love the letter s.', b: [['[he]', '~is~  ~has~'], ['[she]', '~is~  ~has~'], ['[it]', '~is~  ~has~']] },
       { std: [3], m: 'Here is an old secret. [He], [she] and [it] love the letter s. Listen: is, was, has. Do you hear it?', b: [['[he]', '~is~  ~was~  ~has~'], ['[she]', '~is~  ~was~  ~has~'], ['[it]', '~is~  ~was~  ~has~']] },
