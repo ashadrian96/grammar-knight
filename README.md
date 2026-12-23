@@ -16,7 +16,7 @@ Based on the grammar lists in the DSKP for Year 1 (2027), and the DSKP KSSR for 
 
 ## Play
 
-- **Online:** [ashadrian96.github.io/grammar-knight](https://ashadrian96.github.io/grammar-knight/). The first load is about 20 MB, with all the voices and music.
+- **Online:** [ashadrian96.github.io/grammar-knight](https://ashadrian96.github.io/grammar-knight/). It opens after about 4 MB. The voices and music (18 MB) follow while you are in the menu.
 - **Shortcut:** press **Add to desktop** in the menu (**Add to home screen** on a phone or tablet). It still needs internet.
 - **Without internet:** download `grammar-knight-offline.html` and double-click it. It is the whole game in one file and works without internet.
 - **Editable copy:** open `index.html`.
@@ -30,17 +30,31 @@ Based on the grammar lists in the DSKP for Year 1 (2027), and the DSKP KSSR for 
 
 Names, coins and scores are saved only in the browser that the game is played in.
 
+## What happens in a chapter
+
+1. **Story:** a short scene. Tap **Next** at any time.
+2. **Lesson:** Wizard Moss teaches, then three practice sentences with no clock. It cannot be skipped the first time.
+3. **Fix the sentence:** the pupil repairs what Grumble said.
+4. **The run:** one safe gate with no clock, then five gates with a clock. Long sentences get more time.
+
+A wrong answer costs a heart, and Wizard Moss explains the rule. The last gate brings back the last question that the pupil got wrong. Chapter 5 ends only with a right answer.
+
+Teachers: open [teacher-guide.html](https://ashadrian96.github.io/grammar-knight/teacher-guide.html). It prints on two pages.
+
 ## Change the game
 
 - `questions.js`: the 90 questions, and `PLAN`, which says what each Standard learns in each chapter.
 - `lessons.js`: what Wizard Moss teaches, for each topic.
 - `game.js`: the story and the run. `QT` is the answer time in seconds for each Standard. `START`, `GROW` and `TOP` set the speed.
 - `models.js`: characters, hats, capes, and how they hold the sword and shield.
+- `act.js`: how the characters act: faces, feelings (`MOODS`), arm movements (`GESTURES`), and mouths that follow the voices.
+- `shows.js`: the short scenes in the story. `CUES` says which line starts which scene.
 - `audio.js`: sounds, music, and where each spoken line starts and ends. `voice.js` holds the recordings as data.
 - `music.js` and `music/`: the music and sound effects, and `CREDITS.md`, which says where they come from.
 - `voice/`: the recordings, and `RECORDING-SCRIPT.md` for adding lines.
 - `blender/build_models.py`: builds the 3D models and writes `meshes.js`. Run it with Blender 4.5:
   `blender --background --factory-startup --python blender/build_models.py`
+- **Slow devices:** the game lowers its own graphics when it runs slowly (`lighten` in `game.js`).
 - `icons/` and `manifest.webmanifest`: the game icon for browser tabs and home screens.
 - `build.ps1`: makes `grammar-knight-offline.html` again after you change something. Paste its contents into PowerShell in this folder, or run it.
 

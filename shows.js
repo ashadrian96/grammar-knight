@@ -749,7 +749,8 @@ Object.assign(CUES[2], { story: 'windWalk', 'Brrr! I have cold feet, but I have 
       if (s.hit(COOL + .15)) feel(hero, 'happy'); if (s.hit(WIND)) feel(hero, 'brave'); if (s.hit(KIND - .15)) feel(hero, 'shy'); if (s.hit(KIND + .5)) feel(hero, 'happy');
 
       // The shield dome
-      const dv = block > .03; s.dome.visible = s.rim.visible = dv; if (dv) { const q = block * (1 + Math.sin(t * 33) * .015 * heat); for (const o of [s.dome, s.rim]) { o.position.set(hero.position.x + fx * .1, 1.12, hero.position.z + fz * .1); o.rotation.y = Math.atan2(fx, fz); o.scale.setScalar(q); } domeMat.opacity = .3 + .14 * heat * (.5 + .5 * Math.sin(t * 9)); }
+      const dv = block > .03; s.dome.visible = s.rim.visible = dv; if (dv) { const q = block * (1 + Math.sin(t * 33) * .015 * heat); for (const o of [s.dome, s.rim]) { o.position.set(hero.position.x + fx * .1, 1.12, hero.position.z + fz * .1); o.rotation.y = Math.atan2(fx, fz) * .5; // half turned to us, or we would see only its edge
+        o.scale.setScalar(q); } domeMat.opacity = .3 + .14 * heat * (.5 + .5 * Math.sin(t * 9)); }
       if (s.hit(COOL + .05)) burst(hero.position.x + fx, 1.3, hero.position.z + fz, ['#6fd6ff', '#fff'], 14, 4);
       if (s.hit(.34)) Sound.fx('shield');
 
