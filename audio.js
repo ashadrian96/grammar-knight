@@ -1,6 +1,6 @@
 // GRAMMAR KNIGHT: SOUND. Music and real effects come from music.js. The tunes and beeps made live here fill in until it has loaded. Story voices are recordings (voice.js); questions use the device's own voice.
 const Sound = (() => {
-  let ac, master, musicBus, noise, on = true, voice = true, tune = null, step = 0, next = 0, calm = false, tempo = 1, voiceBus, playing = null, pending = null, songs, musicOn = true; const bufs = {};
+  let ac, master, musicBus, noise, on = true, voice = true, tune = null, step = 0, next = 0, calm = false, tempo = 1, voiceBus, playing = null, pending = null, songs, musicOn = true, ear, heardNow, mouth = { who: null, end: 0 }; const bufs = {};
   const hz = m => 440 * 2 ** ((m - 69) / 12);
 
   function start() {
@@ -11,7 +11,7 @@ const Sound = (() => {
         musicBus = ac.createGain(); musicBus.gain.value = .5; songs = ac.createGain(); songs.gain.value = musicOn ? 1 : 0; musicBus.connect(songs); songs.connect(master); born = Date.now();
         noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
         const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-        voiceBus = ac.createGain(); voiceBus.gain.value = 2.1; const press = ac.createDynamicsCompressor(); voiceBus.connect(press); press.connect(master);
+        voiceBus = ac.createGain(); voiceBus.gain.value = 2.1; const press = ac.createDynamicsCompressor(); voiceBus.connect(press); press.connect(master); ear = ac.createAnalyser(); ear.fftSize = 512; heardNow = new Uint8Array(512); voiceBus.connect(ear);
         moss();
         next = ac.currentTime + .1;
         setInterval(schedule, 50);
@@ -483,7 +483,7 @@ const Sound = (() => {
     'He does not _ a map.': ['sent0', 61.22, 64.2],
     'They _ a picnic last Sunday.': ['sent0', 64.36, 67.6]
   };
-  function stopClip() { pending = null; if (playing) { try { playing.stop(); } catch (e) {} playing = null; } if (musicBus) musicBus.gain.setTargetAtTime(.5, ac.currentTime, .15); }
+  function stopClip() { pending = null; mouth.end = 0; if (playing) { try { playing.stop(); } catch (e) {} playing = null; } if (musicBus) musicBus.gain.setTargetAtTime(.5, ac.currentTime, .15); }
   // Moss is played a little slower and with more bass. It makes him older, calmer and deeper.
   const WIZARD = /^(moss|teach|hints|why|sent|tips|short)/;
   function play(text, rate = 1) {
@@ -491,7 +491,7 @@ const Sound = (() => {
     const s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime, len = (b - a) / rate; s.buffer = bufs[k]; s.playbackRate.value = rate;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + .015); g.gain.setValueAtTime(1, t + len - .03); g.gain.linearRampToValueAtTime(0, t + len);
     if (old) { const low = ac.createBiquadFilter(); low.type = 'lowshelf'; low.frequency.value = 190; low.gain.value = 4; s.connect(low); low.connect(g); } else s.connect(g);
-    g.connect(voiceBus); s.start(t, a, b - a); return s;
+    g.connect(voiceBus); s.start(t, a, b - a); mouth = { who: /^grum/.test(k) ? 'Grumble' : /^leo/.test(k) ? 'me' : /^aria/.test(k) ? 'Princess Aria' : old ? 'Wizard Moss' : 'Story', end: t + len, s }; return s;
   }
   function hush() { stopClip(); try { speechSynthesis.cancel(); } catch (e) {} }
   const TONE = { Grumble: [.3, .92], 'Princess Aria': [1.6, 1], Story: [1, .9] };
@@ -534,6 +534,11 @@ const Sound = (() => {
     fx(n) { if (ac && on) try { if (!real(n)) FX[n](); } catch (e) {} },
     music(n) { if (n !== tune) { tune = n; step = 0; } },
     calm(v) { calm = v; mood(); }, tempo(v) { if (v !== tempo) { tempo = v; mood(); } }, song: () => song && song.name, clips: CLIPS, spoken: () => lines.map(u => [u.text, u.voice && u.voice.name, u.pitch, u.rate]), ready: () => Object.keys(bufs).length,
+    // Who is speaking now in a recording, and how loud (0 to 1). act.js moves the mouths with it.
+    voice() {
+      if (!ac || ac.currentTime > mouth.end || !mouth.who) return {}; ear.getByteTimeDomainData(heardNow); let n = 0; for (let i = 0; i < 512; i += 4) n += (heardNow[i] - 128) ** 2;
+      return { who: mouth.who, level: Math.min(1, Math.sqrt(n / 128) / 26) };
+    },
     clip(text, rate) { if (voice && on) play(text, rate); }, // a short shout over everything else
     set(o) { if ('on' in o) { on = o.on; if (master) master.gain.value = on ? .5 : 0; if (!on) hush(); } if ('music' in o) { musicOn = o.music; if (songs) songs.gain.value = musicOn ? 1 : 0; } if ('voice' in o) { voice = o.voice; if (!voice) hush(); } }
   };

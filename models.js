@@ -178,7 +178,7 @@ function buildHero(charId, eq = {}) {
   u.body = limb([['h_body', pal], ...(c.robe ? [['h_robe', pal]] : [])], 0, .66, 0);
   u.aL = limb([['h_arm', pal]], -.5, 1.27, 0); u.aR = limb([['h_arm', pal]], .5, 1.27, 0);
   u.head = limb([[`head_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal], ...(hat.id === 'none' ? [] : [['hat_' + hat.id, pal, 0, .04]])], 0, 1.38, 0);
-  u.head.add(limb([[`face_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal]], 0, 0, 0, false)); // eyes, brows and mouth have no ink line
+  u.face = faceRig(`face_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal); u.head.add(u.face.g); // eyes, brows and mouth move (act.js)
   u.sword = limb([[c.staff ? 'staff' : 'sword', pal]], 0, -.47, .05); u.aR.add(u.sword); u.staff = !!c.staff; u.aim = AIM[c.staff ? 'staff' : 'rest'].slice();
   u.shield = limb([['shield', pal]]); u.aL.rotation.z = -.2; u.aR.rotation.z = u.staff ? .5 : .2; grip(u, u.aim);
   g.add(u.lL, u.lR, u.body, u.aL, u.aR, u.head, u.shield);
@@ -206,7 +206,7 @@ function armsTo(u, l, r, aim, t) {
 function buildPrincess() {
   const root = new THREE.Group(), g = new THREE.Group(), u = root.userData; u.g = g; root.add(g, blob(1.6));
   u.aL = limb([['p_arm']], -.4, 1.28, 0); u.aR = limb([['p_arm']], .4, 1.28, 0); u.body = limb([['p_body']]); u.head = limb([['p_head']], 0, 1.38, 0);
-  u.head.add(limb([['p_face']], 0, 0, 0, false));
+  u.face = faceRig('p_face', {}); u.head.add(u.face.g);
   g.add(u.body, u.aL, u.aR, u.head);
   return root;
 }
@@ -215,7 +215,7 @@ function buildDragon() {
   const root = new THREE.Group(), g = new THREE.Group(), u = root.userData, m = u.mat = toon.clone(); m.gradientMap = ramp; m.emissive = new THREE.Color(0);
   u.g = g; root.add(g); root.add(u.shadow = blob(3.6)); const L = (n, x, y, z, o) => limb([[n]], x, y, z, o, m);
   u.body = L('g_body', 0, 0, 0); u.aL = L('g_arm', -.92, 1.65, .35); u.aR = L('g_arm', .92, 1.65, .35); u.head = L('g_head', 0, 2.2, .3);
-  u.eyes = L('g_eyes', 0, 0, 0, false); u.ouch = L('g_ouch', 0, 0, 0, false); u.bump = L('g_bump', 0, 0, 0, false); u.head.add(u.eyes, u.ouch, u.bump); u.ouch.visible = u.bump.visible = false;
+  u.face = faceRig('g_eyes', {}, m); u.ouch = L('g_ouch', 0, 0, 0, false); u.bump = L('g_bump', 0, 0, 0, false); u.head.add(u.face.g, u.ouch, u.bump); u.ouch.visible = u.bump.visible = false;
   u.wL = L('g_wing0', -.6, 1.6, -.6, false); u.wR = L('g_wing1', .6, 1.6, -.6, false);
   // Dizzy stars turn around his head when he is hurt.
   u.dizzy = new THREE.Group(); u.dizzy.userData.noRed = 1; u.dizzy.position.set(0, 3.95, .3); for (let i = 0; i < 5; i++) { const s = new THREE.Mesh(bake([[G.star, i % 2 ? '#ffffff' : '#ffe14d', 0, 0, 0, .55]], false), toon), a = i * Math.PI * .4; s.position.set(Math.cos(a) * 1.15, 0, Math.sin(a) * 1.15); u.dizzy.add(s); } u.dizzy.visible = false;
