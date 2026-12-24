@@ -30,6 +30,13 @@ Based on the grammar lists in the Dokumen Kurikulum Tahun 1 (KP2027) and the DSK
 
 Names, coins and scores are saved only in the browser that the game is played in.
 
+## Play with friends (endless run only)
+
+- **Two to four devices:** choose a server (Tavern, Forest Camp, Snow Lodge, Desert Camp or Castle Tower). Friends scan its QR code or type its five-character code. The run starts when everybody has pressed Ready. Every new server gets its own code, so many groups can play at the same time.
+- **One device:** "Take turns". One player answers a question, it counts 3, 2, 1, and the other player runs on.
+
+The devices send the player's name, Standard, character and moves directly to each other (WebRTC). The free [PeerJS](https://peerjs.com) service helps them to find each other, and passes the game on when a network does not allow a direct line. Nothing is stored. It needs internet, and some school networks block it.
+
 ## What happens in a chapter
 
 1. **Story:** a short scene. Tap **Next** at any time.
@@ -48,6 +55,7 @@ Teachers: open [teacher-guide.html](https://ashadrian96.github.io/grammar-knight
 - `questions.js`: the 450 questions (30 for each chapter and Standard), and `PLAN`, which says what each Standard learns in each chapter.
 - `lessons.js`: what Wizard Moss teaches, for each topic.
 - `game.js`: the story and the run. `QT` is the answer time in seconds for each Standard. `START`, `GROW` and `TOP` set the speed.
+- `multi.js`: play with friends on other devices: servers (`PLACES`), the waiting room, and how friends are shown. `turns.js`: two players on one device.
 - `models.js`: characters, hats, capes, and how they hold the sword and shield.
 - `look.js`: how the worlds look: shadows, grass and stones (`GREENS`), painted ground and sky, and glowing lights (`GLOWS`).
 - `laser.js`: Artiea's hand laser and the explosions.
@@ -66,7 +74,7 @@ Colour marks in sentences: `[who]` blue, `~verb~` orange, `{when}` purple, `^wro
 
 ## Credits
 
-- [three.js](https://threejs.org) r128, MIT licence
+- [three.js](https://threejs.org) r128, [PeerJS](https://peerjs.com) 1.5.5 and [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 2.0.4, MIT licence
 - Fonts: Andika and Lilita One, SIL Open Font License
 - Music and sound effects: free CC0 work by cynicmusic, TinyWorlds, Écrivain, yd, Juhani Junkala, StarNinjas and artisticdude. See [music/CREDITS.md](music/CREDITS.md).
 - Voices: made with [ElevenLabs](https://elevenlabs.io) on a free plan. Check their terms before any commercial use.

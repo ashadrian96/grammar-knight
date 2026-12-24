@@ -207,6 +207,7 @@ function setCam(mode) {
   camTo = null; camHome = 0; camMode = mode; const tall = innerWidth / innerHeight; camera.aspect = tall; camera.fov = mode === 'run' ? (tall < .8 ? 72 : tall < 1.2 ? 64 : 56) : 44;
   if (mode === 'menu') { const n = tall < .85; camP.set(1.2, 1.9, n ? 8.2 : 6.6); camL.set(n ? .9 : 0, 1.4, 0); shift(n ? 0 : Math.min(.2, (tall - .7) * .3), n ? -.21 : .04); }
   if (mode === 'shop') { const n = innerWidth <= 640 && tall < 1; camP.set(0, 1.9, n ? 8.4 : 6.8); camL.set(0, 1.25, 0); shift(n ? 0 : -.27, n ? -.25 : 0); }
+  if (mode === 'room') { const n = innerWidth <= 640 && tall < 1; camP.set(0, 2, n ? 14.5 : 9.5); camL.set(0, 1.3, 0); shift(n ? 0 : -.27, n ? -.3 : 0); }
   if (mode === 'scene') { camP.set(0, 2.7, tall < .8 ? 14 : tall < 1.3 ? 10.5 : 9); camL.set(0, 1.9, 0); shift(0, tall < .8 ? -.08 : -.13); }
   if (mode === 'lesson') { const n = tall < 1.1; camP.set(0, 2.3, n ? 13 : tall < 1.6 ? 9.6 : 7.8); camL.set(0, 1.6, 0); shift(n ? 0 : tall < 1.6 ? .27 : .25, n ? .035 : -.12); }
   if (mode === 'run') { camP.set(0, 4.7, 7.4); camL.set(0, 1.5, -6); shift(0, 0); }
@@ -217,13 +218,13 @@ addEventListener('resize', resize);
 
 // ---------- Screens ----------
 let mode = 'menu', lastFocus = null;
-const SCREENS = ['menu', 'players', 'map', 'shop', 'board', 'share', 'addhow', 'scene', 'hud', 'pause', 'result'];
+const SCREENS = ['menu', 'players', 'map', 'shop', 'board', 'share', 'servers', 'room', 'turns', 'addhow', 'scene', 'hud', 'pause', 'result'];
 let shownAt = 0; function show(...ids) { shownAt = performance.now(); SCREENS.forEach(s => $(s).hidden = !ids.includes(s)); }
 function flash() { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = calmMotion ? .4 : 1; f.offsetWidth; f.style.transition = 'opacity .6s'; f.style.opacity = 0; }
 const setPressed = (box, i) => [...box.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
 
 function toMenu() {
-  mode = 'menu'; HA.red = DG.red = 0; arc.visible = dome.visible = rim.visible = false; $('slowmo').style.opacity = 0; Sound.tempo(1); Sound.music(0); Sound.calm(false); Sound.hush(); setTheme(0); clearAll(); gates.visible = false; scenery(0);
+  MP.leave(); TURNS.finish(); mode = 'menu'; HA.red = DG.red = 0; arc.visible = dome.visible = rim.visible = false; $('slowmo').style.opacity = 0; Sound.tempo(1); Sound.music(0); Sound.calm(false); Sound.hush(); setTheme(0); clearAll(); gates.visible = false; scenery(0);
   stopShow(); hideStars(); princess.visible = dragon.visible = wizard.visible = false; dress(); hero.position.set(1, 0, 0); hero.rotation.y = -.25; feel(hero, 'happy'); setCam('menu'); drawMenu(); show('menu'); if (SHOWS.menu) startShow('menu');
 }
 const purse = () => I.coin + (P.free ? '\u221e' : P.coins); // \u221e: a teacher turned on unlimited coins for this player
@@ -318,10 +319,8 @@ const LINK = 'https://ashadrian96.github.io/grammar-knight/', INVITE = 'Play Gra
 $('waBtn').href = 'https://wa.me/?text=' + encodeURIComponent(INVITE + ' ' + LINK); $('sendBtn').hidden = !navigator.share;
 $('shareBtn').onclick = () => { $('shareNote').textContent = ''; show('share'); };
 $('sendBtn').onclick = () => navigator.share({ title: 'Grammar Knight', text: INVITE, url: LINK }).catch(() => {}); // he closed the menu: nothing to do
-$('copyBtn').onclick = async () => {
-  let ok = true; try { await navigator.clipboard.writeText(LINK); } catch (e) { const t = document.createElement('textarea'); t.value = LINK; $('share').append(t); t.select(); ok = document.execCommand('copy'); t.remove(); }
-  $('shareNote').textContent = ok ? 'Link copied!' : 'Press and hold the link to copy it.';
-};
+async function copyText(text, page) { try { await navigator.clipboard.writeText(text); return true; } catch (e) { const t = document.createElement('textarea'); t.value = text; page.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok; } }
+$('copyBtn').onclick = async () => { $('shareNote').textContent = await copyText(LINK, $('share')) ? 'Link copied!' : 'Press and hold the link to copy it.'; };
 
 // Leaderboard: the best run of each player
 let bTab = 1;
@@ -549,15 +548,16 @@ const hideStars = () => starRing.forEach(m => { m.visible = false; });
 let R = null, TS = 1; const PER = 5, MAXH = 5, GHP = 10, ASKD = 44;
 // QT is the shortest answer time. A long sentence gets more: see ask(). NEED: right answers that finish a chapter. Extra gates come until the pupil has them.
 const NEED = 4, QT = [0, 8, 6.5, 5], START = [0, 15, 17.5, 20], GROW = [0, .17, .2, .24], TOP = [0, 29, 34, 39], ROWT = [0, 1.3, 1.12, .96], ROWN = [0, 5, 6, 7];
-const topSpeed = () => Math.min(TOP[R.std], START[R.std] + (R.story ? R.ch : 0) + R.secs * GROW[R.std]);
+const topSpeed = (n = R.n) => R.road ? Math.min(TOP[R.road], START[R.road] + n * 9 * GROW[R.road]) : Math.min(TOP[R.std], START[R.std] + (R.story ? R.ch : 0) + R.secs * GROW[R.std]); // with friends: the same for everybody at the same gate
 const fresh = (story, ch) => ({ story, ch, std: P.std, score: 0, coins: 0, right: 0, asked: 0, hearts: MAXH, streak: 0, miss: [], slain: 0, blocked: 0, secs: 0, pow: {}, armour: 0, clue: 0, gh: GHP });
-function newRun(story, ch) { R = fresh(story, ch); if (story) startScene(CHAPTERS[ch], ch, `Chapter ${ch + 1}: ${THEMES[ch].name}`, () => beginRun(ch)); else beginRun(ch); }
+// friends: { road, seed } when friends run together (multi.js). road: the Standard of the road. seed: makes the same road on every device.
+function newRun(story, ch, friends) { R = Object.assign(fresh(story, ch), friends); if (story) startScene(CHAPTERS[ch], ch, `Chapter ${ch + 1}: ${THEMES[ch].name}`, () => beginRun(ch)); else beginRun(ch); }
 function newRunQuick(ch) { R = fresh(true, ch); beginRun(ch); }
 function beginRun(ch) {
   stopShow(); wizard.visible = princess.visible = false; flash(); Sound.hush(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: 0, chMiss: [], wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], coach: '', look: 0, secs: 0, dx: 0, dy: 9, spit: 0, stars: 0, spin: 0, flee: 0, moss: null, again: 0 });
-  Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); teach(P.coached ? 0 : 1); coach(''); R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
+  Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); teach(P.coached || R.road ? 0 : 1); coach(''); R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
   setTheme(ch); clearAll(); scenery(0); dress(); setCam('run'); Sound.music(ch); Sound.calm(false); $('quiz').hidden = true; R.gate = segment(); placeGate(); show('hud'); hudKey = ''; hud();
-  dragon.visible = true; dragon.scale.setScalar(1.15); if (document.activeElement) document.activeElement.blur(); if (!R.teach) hint(R.safe ? 'Warm up! The first gate is safe.' : THEMES[ch].name, 2.4);
+  dragon.visible = true; dragon.scale.setScalar(1.15); if (document.activeElement) document.activeElement.blur(); if (R.road) { R.hold = 3; R.count = 0; TS = 0; } else if (!R.teach) hint(R.safe ? 'Warm up! The first gate is safe.' : THEMES[ch].name, 2.4);
 }
 let hintT = 0; function hint(t, s) { $('hint').textContent = hero.userData.laser ? t.replace('sword', 'laser') : t; $('hint').hidden = false; hintT = s; }
 
@@ -567,8 +567,15 @@ const ROWS = {
   sword: [0, ['F..', '.F.', '..F', 'C.C', 'FFF', 'CWC', '.CF'], ['FFF', 'WFW', 'LFL', 'CWC', 'FWF', 'CFC', 'WCF'], ['FFF', 'WFW', 'FHF', 'WWF', 'FWW', 'CFC', 'WCW']],
   shield: [0, ['.B.', 'B.B', 'BBB', '.BB'], ['BBB', 'WBW', 'B.B', 'LBL'], ['BBB', 'WBW', 'BWW', 'LBH', 'WWB', 'BFB']]
 };
+// With friends, the same dice are thrown on every device, so everybody meets the same things. The questions are not part of it.
 function segment() {
-  const std = R.std, v = topSpeed() + 1.5, gap = Math.max(17, v * (ROWT[std] - Math.min(.2, R.asked * .025))), first = !R.segEnd, s = R.segEnd + (first ? 34 : 4), n = R.teach && first ? 6 : R.safe && first ? 2 : ROWN[std], bag = k => shuffle(ROWS[k][std]);
+  const k = R.segEnd ? R.n + 1 : 0, dice = Math.random; let w;
+  if (R.road) { let s = (R.seed + k * 7919) % 2147483646 + 1; Math.random = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 5; i++) Math.random(); }
+  try { w = layRoad(k); } finally { Math.random = dice; }
+  return { w, q: R.turns && k ? null : nextQuestion() }; // taking turns: the player who comes next gets his own question (placeGate)
+}
+function layRoad(at) {
+  const std = R.road || R.std, v = topSpeed(R.road ? at : undefined) + 1.5, gap = Math.max(17, v * (ROWT[std] - Math.min(.2, R.asked * .025))), first = !R.segEnd, s = R.segEnd + (first ? 34 : 4), n = R.teach && first ? 6 : R.safe && first ? 2 : ROWN[std], bag = k => shuffle(ROWS[k][std]);
   const m = bag('move'), a = bag('sword'), b = bag('shield'), rows = R.teach && first ? ['.W.', 'LLL', 'HHH', 'FFF', 'BBB', 'C.C'] : R.safe && first ? ['...', '...'] : [...shuffle([a[0], b[0], m[0], m[1]]), ...shuffle([m[2], pick([a[1], b[1]]), m[3]])].slice(0, n), pr = 1 + Math.floor(Math.random() * (n - 1));
   rows.forEach((row, r) => {
     const w = s + r * gap + (r && R.teach && first ? 8 : 0), free = [];
@@ -586,13 +593,13 @@ function segment() {
     const l = pick(free), c = row[l];
     for (let i = -3; i <= 3; i++) { const y = c === 'L' ? .7 + Math.max(0, 1.9 - i * i * .28) : .8; if ('HFC'.includes(c) && i === 0) continue; spawn('coin', w + i * 1.7, (l - 1) * LANE, y, { type: 'coin' }); }
     // One power-up is on the road before each question.
-    if (r === pr) { const k = R.hearts < MAXH - 1 && Math.random() < .5 ? 'heart' : pick(['magnet', 'double', 'armour', 'clue', 'clue', 'magnet']); spawn('pow_' + k, w + gap * .5, (pick(free) - 1) * LANE, 1.15, { type: 'pow', k, s: 1.25 }); }
+    if (r === pr) { const luck = Math.random() < .5, other = pick(['magnet', 'double', 'armour', 'clue', 'clue', 'magnet']), k = R.hearts < MAXH - 1 && luck ? 'heart' : other; spawn('pow_' + k, w + gap * .5, (pick(free) - 1) * LANE, 1.15, { type: 'pow', k, s: 1.25 }); }
   });
-  const gw = s + n * gap + v * .5 + ASKD; R.segEnd = gw + v * 1.9 + 6; return { w: gw, q: nextQuestion() };
+  const gw = s + n * gap + v * .5 + ASKD; R.segEnd = gw + v * 1.9 + 6; return gw;
 }
 // The last gate of a chapter brings back the rule that the pupil got wrong, in a new sentence.
 function placeGate() {
-  const g = R.gate, m = R.story && R.n === PER - 1 && !R.safe && R.chMiss[R.chMiss.length - 1];
+  const g = R.gate; if (!g.q) g.q = nextQuestion(); const m = R.story && R.n === PER - 1 && !R.safe && R.chMiss[R.chMiss.length - 1];
   if (m) { const b = P.bags[g.q.key] = P.bags[g.q.key] || [], t = twin(m.q); if (!b.includes(g.q.i)) b.push(g.q.i); g.q = t; (R.past = R.past || []).push(t); P.bags[t.key] = (P.bags[t.key] || []).filter(i => i !== t.i); R.again = 1; save(); }
   g.words = shuffle([g.q.a, g.q.w1, g.q.w2]); g.words.forEach((w, i) => sign(i, w)); gates.visible = true;
 }
@@ -724,13 +731,15 @@ $('hideTut').onclick = hideTutorial;
 
 function runStep(dt) {
   // Speed of time. A question slows the world so that the gate arrives exactly when the time is up.
-  const goal = topSpeed(); let want = 1, left = R.gate.w - R.d; stop -= dt;
+  const goal = topSpeed() * (R.road ? MP.pace() : 1); let want = 1, left = R.gate.w - R.d; stop -= dt;
+  // With friends: 3, 2, 1, go! Everybody starts together.
+  if (R.hold > 0) { if (R.turns) R.hold -= dt; else { R.from = R.from || performance.now(); R.hold = 3 - (performance.now() - R.from) / 1000; } const n = Math.ceil(R.hold); if (n <= 0) { $('turn').hidden = true; hint('Go!', .9); Sound.fx('faster'); } else if (n !== R.count) { R.count = n; $('turnNum').textContent = n; Sound.fx('tick'); } }
   if (R.back > 0) { const b = Math.min(R.back, dt * 34); R.back -= b; R.d -= b; left += b; }
   if (R.phase === 'ask' && R.safe) { want = R.dash ? 1.7 : Math.max(0, Math.min(.7, (left - 14) / 12)); R.step += dt * 7; } else if (R.phase === 'ask') { R.q -= dt * (R.dash ? 0 : 1); want = R.dash ? 1.7 : Math.max(0, left) / Math.max(.02, R.q) / R.sp; } else if (R.phase === 'told' && R.miss.length && $('quiz').className === 'bad') want = R.wait > 1 ? .08 : 1;
   // First run: stop where the right move, made now, always works.
   if (R.phase === 'run' && R.tut.length) { const t = R.tut[0], z = t.w - R.d; if (z < -1) R.tut.shift(); else if (R.coach || z < (t.k === 'sword' ? 4 : .6 + R.sp * .36) + R.sp / 10 && !(t.k === 'move' && R.lane !== 1)) { want = 0; if (!R.coach) coach(R.coach = t.k); R.step += dt * 7; } }
   if (R.teach && R.phase === 'ask') { R.look += dt; coach(R.dash ? '' : R.chose || R.look > 7 ? 'go' : 'pick'); }
-  if (R.over > 0) want = 0; TS = R.phase === 'ask' && !R.dash && R.q < R.qt - .4 ? want : lerp(TS, want, dt * (want < TS ? 11 : 4)); const s = stop > 0 ? 0 : dt * TS;
+  if (R.over > 0 || R.hold > 0) want = 0; TS = R.phase === 'ask' && !R.dash && R.q < R.qt - .4 ? want : lerp(TS, want, dt * (want < TS ? 11 : 4)); const s = stop > 0 ? 0 : dt * TS;
   if (R.phase === 'run') R.secs += s; R.sp = lerp(R.sp, goal, dt * 1.5); const v = R.sp * s; R.v = dt > 0 ? v / dt : 0; R.d += v; if (!R.safe || R.phase !== 'ask') R.score += v * .5; R.step += v; left -= v;
   for (const k in R.pow) if (R.phase !== 'ask') R.pow[k] -= s; R.inv -= dt; R.trip -= dt;
   // The knight
@@ -793,13 +802,13 @@ function runStep(dt) {
   if (R.phase === 'told') {
     R.wait -= dt; if (R.moss && (R.moss.t -= dt) <= 0) { Sound.say(R.moss.say, 1, 'Wizard Moss'); R.moss = null; } if (left < -4.5) gates.visible = false;
     if (R.wait <= 0 && R.over <= 0) {
-      $('quiz').hidden = true; if (R.story && R.n >= PER) return chapterDone();
-      R.gate = R.next; R.next = null; placeGate(); R.phase = 'run'; teach(0); if (!P.coached) { P.coached = 1; save(); } hint(R.again ? 'Same rule, new sentence!' : R.n ? 'Faster!' : 'Now run!', R.again ? 2 : 1); R.again = 0; Sound.fx('faster');
+      $('quiz').hidden = true; if (R.story && R.n >= PER) return chapterDone(); const swapped = TURNS.swap();
+      R.gate = R.next; R.next = null; placeGate(); R.phase = 'run'; teach(0); if (!P.coached && !R.road) { P.coached = 1; save(); } hint(R.again ? 'Same rule, new sentence!' : R.n ? 'Faster!' : 'Now run!', R.again ? 2 : 1); R.again = 0; if (swapped || R.hold > 0) $('hint').hidden = true; else Sound.fx('faster');
       if (!R.story && R.n && R.n % PER === 0) { flash(); setTheme((TH + 1) % 5); Sound.music(TH); R.ch = TH; for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (/^(low|high|wall)\d/.test(e.kind)) spawn(e.type + TH, e.w, e.x, 0, { type: e.type, shadow: { low: 2, wall: 2.6 }[e.type] }); else if (e.type !== 'deco') continue; drop(i); } decoW = R.d - 14; hint(THEMES[TH].name, 2); }
     }
   }
   if (R.phase !== 'ask') Sound.tempo(1 + Math.min(.4, (R.sp - 15) * .018));
-  if (R.over > 0) { R.over -= dt; hero.visible = true; u.g.rotation.x = -.5; u.g.position.y = 0; if (R.over <= 0) return gameOver(); }
+  if (R.over > 0) { R.over -= dt; hero.visible = true; u.g.rotation.x = -.5; u.g.position.y = 0; if (R.over <= 0) return lastHeart(); }
   // Grumble flies ahead
   const du = dragon.userData, quiz = R.phase !== 'run', wide = innerWidth > innerHeight, tired = 1 - R.gh / GHP, f = Math.sin(T * (10 - tired * 4)); R.spit -= s;
   R.dx = lerp(R.dx, quiz ? (wide ? 5.4 : 2.7) : Math.sin(T * .7) * 3.4, dt * 3); R.dy = lerp(R.dy, R.flee > .9 ? 16 : quiz ? 0 : 4.3 - tired * 1.2, dt * (R.flee > .9 ? .9 : 3)); if (R.flee) R.flee += dt; if (DG.ko > 0) { DG.ko += dt * 9; R.dy -= dt * Math.max(0, DG.ko - 16) * .8; }
@@ -821,14 +830,21 @@ function chapterDone() {
   if (ch === 4) { P.coins += 50; R.coins += 50; save(); return playShow('final', () => startScene(ENDING, 4, 'The end of the road', () => { mode = 'result'; postScore(); R.party = 1; hero.position.set(0, 0, 0); hero.rotation.y = 0; results('You saved the princess!', 'Thank you, brave knight! A bonus of 50 coins is yours.', st, R.right, R.asked, R.coins, R.miss, 'Leaderboard', () => { toMenu(); bTab = P.std; drawBoard(); show('board'); }); })); }
   results(`${THEMES[ch].name}: done!`, 'Wizard Moss says: ' + lessonOf(ch).wise, st, r, r + R.chMiss.length, R.chCoins, R.chMiss, 'Next chapter', () => { R.hearts = Math.min(MAXH, R.hearts + 2); startScene(CHAPTERS[ch + 1], ch + 1, `Chapter ${ch + 2}: ${THEMES[ch + 1].name}`, () => beginRun(ch + 1)); });
 }
+// Taking turns: the other player runs on. If it was on the road, the gate in front gets a new question for him.
+function lastHeart() {
+  const told = R.phase === 'told'; if (!TURNS.swap()) return gameOver();
+  if (told) R.wait = 0; else { R.gate.q = null; placeGate(); }
+}
 function gameOver() {
+  if (TURNS.over()) return Sound.fx('over');
+  if (MP.out()) { Sound.fx('over'); postScore(); results('Good run, knight!', '', -1, R.right, R.asked, R.coins, R.miss, 'Back to the server', () => MP.back()); return MP.draw(); }
   P.coached = 0; save(); // no hearts left: the next run shows the tutorial again
   Sound.fx('over'); postScore(); const best = DB.scores.filter(s => s.id === DB.cur && s.std === R.std)[0], top = best && Math.round(R.score) >= best.score && R.right > 0;
   results(top ? 'New best score!' : 'Good try, knight!', R.story ? 'Wizard Moss can teach you this chapter again. Or run now!' : 'Rest a little, then run again.', -1, R.right, R.asked, R.coins, R.miss, 'Try again', R.story ? (ch => () => { newRunQuick(ch); })(R.ch) : () => newRun(false, Math.floor(Math.random() * 5)));
 }
 $('rLearn').onclick = () => startLesson(R.ch);
 $('rMenu').onclick = () => { postScore(); toMenu(); };
-function pause() { if (mode !== 'run') return; mode = 'pause'; Sound.calm(true); Sound.hush(); show('hud', 'pause'); $('goOn').focus({ preventScroll: true }); }
+function pause() { if (mode !== 'run') return; mode = 'pause'; $('stillOn').hidden = !(R.road && MP.on); Sound.calm(true); Sound.hush(); show('hud', 'pause'); $('goOn').focus({ preventScroll: true }); }
 $('pauseBtn').onclick = pause; $('goOn').onclick = () => { mode = 'run'; Sound.calm(R.phase === 'ask'); show('hud'); $('goOn').blur(); }; $('quit').onclick = () => { postScore(); toMenu(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
@@ -874,6 +890,7 @@ function update(dt) {
   if (road.material.map) { road.material.map.offset.y = (d / road.userData.m) % 1; ground.material.map.offset.y = (d / ground.userData.m) % 1; } followLight(TH); if (greens[2]) greens[2].kerb.visible = !(SH && SH.field); DRIFT.go.value = d % STRIP; DRIFT.t.value = calmMotion ? 0 : T; moveGlows(live, T, camera, renderer.domElement.height, [.5, .9, .45, .5, .9][TH]);
   moveBits(dt, back);
   const a = airGeo.attributes.position, down = TH === 1 || TH === 4 ? .5 : -1.1; for (let i = 0; i < AIR; i++) { let y = a.getY(i) + down * dt * (1 + i % 3 * .4), z = a.getZ(i) + back * dt; if (y < 0) y = 12; if (y > 12) y = 0; if (z > -3) z -= 42; a.setXYZ(i, a.getX(i) + Math.sin(T + i) * dt * .5, y, z); } a.needsUpdate = true;
+  MP.step(dt); TURNS.step(dt);
   if (hintT > 0 && mode === 'run') { hintT -= dt; if (hintT <= 0) $('hint').hidden = true; }
   shake = Math.max(0, shake - dt * 1.6); const sh = shake * .3;
   if (camMode === 'run' && R) { camP.x = R.x * .62; camL.x = R.x * .5; camP.y = 4.7 + R.y * .16; const tall = innerWidth / innerHeight, f = (tall < .8 ? 72 : tall < 1.2 ? 64 : 56) + (calmMotion ? 0 : Math.min(12, (R.sp - 15) * .7) * Math.min(1, TS)); if (Math.abs(f - camera.fov) > .05) { camera.fov = lerp(camera.fov, f, dt * 3); camera.updateProjectionMatrix(); } }
@@ -899,7 +916,7 @@ function frame(t) {
 Sound.set({ on: DB.sound, music: DB.music, voice: DB.voice });
 function begin() {
   if (REAL.on) return; REAL.on = 1; for (const k in REAL.ok) realReady(k === 'all' ? k : +k);
-  if (wasSlow) lighten(1); setTheme(0); renderer.setSize(innerWidth, innerHeight, false); toMenu(); $('load').hidden = true; requestAnimationFrame(frame); Sound.start(); // plays at once where the browser allows it
+  if (wasSlow) lighten(1); setTheme(0); renderer.setSize(innerWidth, innerHeight, false); MP.init(); TURNS.init(); toMenu(); $('load').hidden = true; MP.arrive(); requestAnimationFrame(frame); Sound.start(); // plays at once where the browser allows it
 }
 // The first world's pictures come first. A slow line does not have to wait for them: the painted world is shown until they are here.
 Promise.race([Promise.all(['all', 0].map(k => REAL.wait && REAL.wait[k] || new Promise(ok => { const t = setInterval(() => { if (REAL.ok[k]) { clearInterval(t); ok(); } }, 100); }))), new Promise(ok => setTimeout(ok, 9000))]).then(begin);
