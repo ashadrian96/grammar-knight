@@ -23,7 +23,7 @@ const KEY = 'grammar-knight-v1';
 let DB = { players: {}, cur: null, scores: [], sound: true, music: true, voice: true };
 try { DB = { ...DB, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} };
-const newPlayer = (name, std = 1) => ({ name, std, coins: 0, owned: ['c:leo', 'h:none', 'k:none', 't:none'], eq: { char: 'leo', hat: 'none', cape: 'none', trail: 'none' }, open: 0, bags: {}, taught: false, learned: {} });
+const newPlayer = (name, std = 1) => ({ name, std, coins: 0, owned: ['c:leo', 'h:none', 'k:none', 't:none'], eq: { char: 'leo', hat: 'none', cape: 'none', trail: 'none' }, open: 0, bags: {}, learned: {} });
 // An old or broken save must not stop the game: missing parts are filled in.
 if (!DB.players || typeof DB.players !== 'object') DB.players = {}; if (!Array.isArray(DB.scores)) DB.scores = [];
 for (const k in DB.players) { const p = DB.players[k] = { ...newPlayer('Knight'), ...DB.players[k] }; p.eq = { ...newPlayer('').eq, ...p.eq }; p.std = [1, 2, 3].includes(p.std) ? p.std : 1; }
@@ -523,8 +523,8 @@ const arcGeo = new THREE.RingGeometry(1.25, 2.35, 26, 1, -.2, Math.PI * .95); ar
 const dome = glow(new THREE.CircleGeometry(1.45, 30), '#3b9bff', .4), rim = glow(new THREE.RingGeometry(1.33, 1.52, 34), '#e2f5ff', .95);
 // After a wrong answer, a tap runs on once there was time to look.
 function runOn() { if (mode !== 'run' || R.phase !== 'told' || R.over > 0 || $('quiz').className !== 'bad' || R.moss) return false; if (R.wait > .9) { R.wait = .9; Sound.hush(); } return true; }
-function sword() { if (runOn()) return; if (R && R.safe && R.phase === 'ask') return dash(); if (mode !== 'run' || R.over > 0 || HA.slash > .08) return; if (hero.userData.laser) { if (Z.t >= 0) return; shootAhead(); } else Sound.fx('slash'); HA.slash = SLASH; HA.block = 0; }
-function shield() { if (runOn()) return; if (mode !== 'run' || R.over > 0 || HA.block > .45) return; HA.block = BLOCK; HA.slash = 0; Sound.fx(hero.userData.laser ? 'screen' : 'shield'); }
+function sword() { if (runOn()) return; if (R && R.safe && R.phase === 'ask') return dash(); if (mode !== 'run' || R.over > 0 || HA.slash > .08 || notNow('sword')) return; if (hero.userData.laser) { if (Z.t >= 0) return; didIt('sword'); shootAhead(); } else { didIt('sword'); Sound.fx('slash'); } HA.slash = SLASH; HA.block = 0; }
+function shield() { if (runOn()) return; if (mode !== 'run' || R.over > 0 || HA.block > .45 || notNow('shield')) return; didIt('shield'); HA.block = BLOCK; HA.slash = 0; Sound.fx(hero.userData.laser ? 'screen' : 'shield'); }
 const qBlock = new THREE.Quaternion().setFromUnitVectors(DOWN, new THREE.Vector3(.42, -.12, .9).normalize()), qSlash = new THREE.Quaternion(), vSlash = new THREE.Vector3();
 function poseArms(dt) {
   const u = hero.userData, away = Math.cos(hero.rotation.y), x = hero.position.x, z = hero.position.z; HA.slash = Math.max(0, HA.slash - dt); HA.block = Math.max(0, HA.block - dt); let far = .17;
@@ -553,8 +553,8 @@ const fresh = (story, ch) => ({ story, ch, std: P.std, score: 0, coins: 0, right
 function newRun(story, ch) { R = fresh(story, ch); if (story) startScene(CHAPTERS[ch], ch, `Chapter ${ch + 1}: ${THEMES[ch].name}`, () => beginRun(ch)); else beginRun(ch); }
 function newRunQuick(ch) { R = fresh(true, ch); beginRun(ch); }
 function beginRun(ch) {
-  stopShow(); wizard.visible = princess.visible = false; flash(); Sound.hush(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: 0, chMiss: [], wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], secs: 0, dx: 0, dy: 9, spit: 0, stars: 0, spin: 0, flee: 0, moss: null, again: 0 });
-  Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); R.teach = P.taught ? 0 : 1; R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
+  stopShow(); wizard.visible = princess.visible = false; flash(); Sound.hush(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: 0, chMiss: [], wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], coach: '', look: 0, secs: 0, dx: 0, dy: 9, spit: 0, stars: 0, spin: 0, flee: 0, moss: null, again: 0 });
+  Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); R.teach = P.coached ? 0 : 1; coach(''); R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
   setTheme(ch); clearAll(); scenery(0); dress(); setCam('run'); Sound.music(ch); Sound.calm(false); $('quiz').hidden = true; R.gate = segment(); placeGate(); show('hud'); hudKey = ''; hud();
   dragon.visible = true; dragon.scale.setScalar(1.15); if (document.activeElement) document.activeElement.blur(); if (!R.teach) hint(R.safe ? 'Warm up! The first gate is safe.' : THEMES[ch].name, 2.4);
 }
@@ -623,7 +623,7 @@ function ask() {
   $('quiz').className = ''; $('quiz').hidden = false; $('tip').hidden = true; $('answers').hidden = false; $('q').innerHTML = paint(g.q.s); $('keyWhen').hidden = !g.q.s.includes('{');
   $('answers').innerHTML = g.words.map(w => `<button>${esc(w)}</button>`).join(''); [...$('answers').children].forEach((b, i) => b.onclick = () => { b.blur(); if (mode !== 'run' || R.phase !== 'ask') return; if (R.lane !== i) goLane(i); else if (R.safe || R.chose) dash(); else choose(); });
   if (R.clue && !R.safe) { R.clue--; R.shut = pick([0, 1, 2].filter(i => g.words[i] !== g.q.a)); $('answers').children[R.shut].className = 'crossed'; sign(R.shut, g.words[R.shut], 'bad'); hint('Magic clue: one gate is closed!', 1.6); }
-  R.chose = false; $('goBtn').hidden = !R.safe; $('goBtn').classList.remove('gone'); if (R.safe) { R.asked--; $('quiz').className = 'safe'; $('slowmo').style.opacity = 0; hint('Safe gate: no clock! Choose, then go.', 9); }
+  R.chose = false; $('goBtn').hidden = !R.safe; $('goBtn').classList.remove('gone'); if (R.safe) { R.asked--; $('quiz').className = 'safe'; $('slowmo').style.opacity = 0; if (!R.teach) hint('Safe gate: no clock! Choose, then go.', 9); }
   mark(); Sound.say(plain(g.q.s).replace('_', ', blank, ')); if (!P.asked && !R.safe) { P.asked = 1; hint('Run to the gate with the right word!', 3); } else if (!R.safe && R.shut < 0 && (P.up || 0) < 3) { P.up = (P.up || 0) + 1; hint(TOUCH ? 'Swipe up to go fast!' : 'Press ↑ to go fast!', 4); }
 }
 function mark() { [...$('answers').children].forEach((b, i) => b.classList.toggle('on', i === R.lane)); gateBits.forEach((b, i) => { b.door.material.opacity = i === R.lane ? .75 : .3; }); }
@@ -676,10 +676,10 @@ function hud() {
 }
 
 // You can always change lanes, also in a dash. A new lane stops the dash.
-function goLane(l) { l = Math.max(0, Math.min(2, l)); if (l === R.lane || R.over > 0) return; R.lane = l; R.dash = false; Sound.fx('lane'); if (R.phase === 'ask') { mark(); choose(); } }
+function goLane(l) { l = Math.max(0, Math.min(2, l)); if (l === R.lane || R.over > 0 || notNow('move')) return; didIt('move'); R.lane = l; R.dash = false; Sound.fx('lane'); if (R.phase === 'ask') { mark(); choose(); } }
 // Nothing is on the road between a question and its gate, so there up means go.
-function jump() { if (R.phase === 'ask') { if (!R.safe && R.over <= 0) P.up = 3; return dash(); } if (R.y <= .01 && R.over <= 0) { R.vy = 11.6; R.y = .02; R.slide = 0; Sound.fx('jump'); } }
-function duck() { if (R.over > 0) return; if (R.y > .05) R.vy = -16; if (R.slide <= 0) Sound.fx('slide'); R.slide = .75; }
+function jump() { if (R.phase === 'ask') { if (!R.safe && R.over <= 0) P.up = 3; return dash(); } if (notNow('jump')) return; if (R.y <= .01 && R.over <= 0) { didIt('jump'); R.vy = 11.6; R.y = .02; R.slide = 0; Sound.fx('jump'); } }
+function duck() { if (R.over > 0 || notNow('duck')) return; didIt('duck'); if (R.y > .05) R.vy = -16; if (R.slide <= 0) Sound.fx('slide'); R.slide = .75; }
 const act = { left: () => goLane(R.lane - 1), right: () => goLane(R.lane + 1), up: jump, down: duck, sword, shield };
 
 function hit(e) {
@@ -691,19 +691,44 @@ function smash(e) {
   if (!R.said && foe) { R.said = 1; Sound.clip('Take that!', by(CHARS, P.eq.char).rate); }
 }
 const TOUCH = matchMedia('(pointer: coarse)').matches, useSword = 'Use your sword!' + (TOUCH ? ' Tap the right side.' : ''), useShield = 'Use your shield!' + (TOUCH ? ' Tap the left side.' : '');
-const TUT = { move: ['Press the left or right arrow to move', 'Swipe left or right to move'], jump: ['Press the up arrow to jump', 'Swipe up to jump'], duck: ['Press the down arrow to slide', 'Swipe down to slide'], sword: ['Press Space to use your sword', 'Tap the right side to use your sword'], shield: ['Press F to hold up your shield', 'Fire! Tap the left side to use your shield'] };
+// ---------- First run: a see-through pop-up shows each control ----------
+// The game stops just before the first wall, bar, monster and fireball. It goes on only when the pupil makes the right move.
+// Each one: what to do on a touch screen, the keys, the key pictures, and what it is for.
+const COACH = {
+  move: ['Swipe left or right', 'Press an arrow key', ['←', '→'], 'to move'],
+  jump: ['Swipe up', 'Press the up arrow', ['↑'], 'to jump'],
+  duck: ['Swipe down', 'Press the down arrow', ['↓'], 'to slide'],
+  sword: ['Tap here', 'Press Space', ['Space'], 'to use your sword'],
+  shield: ['Tap here', 'Press F', ['F'], 'to use your shield'],
+  pick: ['Swipe left or right', 'Press an arrow key', ['←', '→'], 'to choose a word'],
+  go: ['Swipe up', 'Press the up arrow', ['↑'], 'to go!']
+};
+let byTouch = TOUCH, coachOn = ''; addEventListener('pointerdown', e => { byTouch = e.pointerType !== 'mouse'; }, true); addEventListener('keydown', () => { byTouch = false; }, true);
+function coach(k) {
+  if (k === coachOn) return; coachOn = k; const c = $('coach'); c.hidden = !k; if (!k) return;
+  const [touch, key, caps, why] = COACH[k], use = hero.userData.laser ? why.replace('sword', 'laser') : why; $('hint').hidden = true; hintT = 0;
+  c.className = k + (byTouch ? ' touch' : ' keys') + (k === 'pick' || k === 'go' ? ' soft' : ''); $('coachDo').textContent = byTouch ? touch : key; $('coachWhy').textContent = use;
+  $('coachKeys').innerHTML = caps.map(t => `<kbd>${t}</kbd>`).join('');
+  if (!$('quiz').hidden) return; // the question is being read aloud
+  Sound.say((byTouch ? touch.replace('here', k === 'sword' ? 'the right side' : 'the left side') : key) + ' ' + use + '.');
+}
+// While the game waits for one move, the other moves do nothing: the pop-up jumps to say "look here".
+function notNow(k) { if (!R || !R.coach || R.coach === k) return false; const b = $('coachCard'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); return true; }
+function didIt(k) { if (!R || R.coach !== k) return; R.coach = ''; R.tut.shift(); TS = 1; coach(''); Sound.hush(); Sound.fx('coin'); hint('Great!', .8); }
 
 function runStep(dt) {
   // Speed of time. A question slows the world so that the gate arrives exactly when the time is up.
   const goal = topSpeed(); let want = 1, left = R.gate.w - R.d; stop -= dt;
   if (R.back > 0) { const b = Math.min(R.back, dt * 34); R.back -= b; R.d -= b; left += b; }
   if (R.phase === 'ask' && R.safe) { want = R.dash ? 1.7 : Math.max(0, Math.min(.7, (left - 14) / 12)); R.step += dt * 7; } else if (R.phase === 'ask') { R.q -= dt * (R.dash ? 0 : 1); want = R.dash ? 1.7 : Math.max(0, left) / Math.max(.02, R.q) / R.sp; } else if (R.phase === 'told' && R.miss.length && $('quiz').className === 'bad') want = R.wait > 1 ? .08 : 1;
-  let near = null; if (R.phase === 'run' && R.tut.length) { const t = R.tut[0], z = t.w - R.d; if (z < -1) R.tut.shift(); else if (z < 30) { near = t; hint(TUT[t.k][TOUCH ? 1 : 0], .2); const done = { move: R.lane !== 1, jump: R.y > .1, duck: R.slide > 0, sword: HA.slash > 0, shield: HA.block > 0 }[t.k]; if (z < 14 && !done) want = .3; } }
+  // First run: stop where the right move, made now, always works.
+  if (R.phase === 'run' && R.tut.length) { const t = R.tut[0], z = t.w - R.d; if (z < -1) R.tut.shift(); else if (R.coach || z < (t.k === 'sword' ? 4 : .6 + R.sp * .36) + R.sp / 10 && !(t.k === 'move' && R.lane !== 1)) { want = 0; if (!R.coach) coach(R.coach = t.k); R.step += dt * 7; } }
+  if (R.teach && R.phase === 'ask') { R.look += dt; coach(R.dash ? '' : R.chose || R.look > 7 ? 'go' : 'pick'); }
   if (R.over > 0) want = 0; TS = R.phase === 'ask' && !R.dash && R.q < R.qt - .4 ? want : lerp(TS, want, dt * (want < TS ? 11 : 4)); const s = stop > 0 ? 0 : dt * TS;
   if (R.phase === 'run') R.secs += s; R.sp = lerp(R.sp, goal, dt * 1.5); const v = R.sp * s; R.v = dt > 0 ? v / dt : 0; R.d += v; if (!R.safe || R.phase !== 'ask') R.score += v * .5; R.step += v; left -= v;
   for (const k in R.pow) if (R.phase !== 'ask') R.pow[k] -= s; R.inv -= dt; R.trip -= dt;
   // The knight
-  R.x = lerp(R.x, (R.lane - 1) * LANE, dt * 14); if (R.y > 0) { const j = R.phase === 'ask' ? dt * .6 : s; R.vy -= 31 * j; R.y += R.vy * j; if (R.y <= 0) { R.y = 0; R.land = .2; burst(R.x, .1, .2, by(TRAILS, P.eq.trail).cols, 5, 2); } } R.slide -= R.phase === 'ask' ? dt * .6 : s;
+  R.x = lerp(R.x, (R.lane - 1) * LANE, dt * 14); if (R.y > 0) { const j = R.phase === 'ask' || R.coach ? dt * .6 : s; R.vy -= 31 * j; R.y += R.vy * j; if (R.y <= 0) { R.y = 0; R.land = .2; burst(R.x, .1, .2, by(TRAILS, P.eq.trail).cols, 5, 2); } } R.slide -= R.phase === 'ask' || R.coach ? dt * .6 : s;
   const u = hero.userData, ph = R.step * .72, run = R.over > 0 ? 0 : 1, sl = R.slide > 0 && R.y < .3;
   hero.position.set(R.x, 0, 0); hero.rotation.y = Math.PI; hero.visible = !(R.guard && R.inv > 0 && R.over <= 0 && Math.floor(R.inv * 14) % 2);
   u.g.position.y = R.y + (sl ? .1 : R.y > 0 ? 0 : Math.abs(Math.sin(ph)) * .15 * run); u.g.rotation.set(sl ? -1.15 : R.over > 0 ? 0 : .16 * run, 0, (R.x - (R.lane - 1) * LANE) * -.15 + (R.trip > 0 ? Math.sin(R.trip * 26) * .16 : 0));
@@ -750,7 +775,7 @@ function runStep(dt) {
     }
   }
   // The button that you need lights up.
-  $('shieldBtn').classList.toggle('now', fire && HA.block <= 0); $('swordBtn').classList.toggle('now', foeNear && !fire);
+  $('shieldBtn').classList.toggle('now', R.coach ? R.coach === 'shield' : fire && HA.block <= 0); $('swordBtn').classList.toggle('now', R.coach ? R.coach === 'sword' : foeNear && !fire);
   // Questions
   gates.position.z = -left; gates.position.y = Math.max(0, -left) * 6;
   if (R.phase === 'run' && left <= ASKD) { if (R.n + 1 < PER || !R.story) R.next = segment(); ask(); }
@@ -763,7 +788,7 @@ function runStep(dt) {
     R.wait -= dt; if (R.moss && (R.moss.t -= dt) <= 0) { Sound.say(R.moss.say, 1, 'Wizard Moss'); R.moss = null; } if (left < -4.5) gates.visible = false;
     if (R.wait <= 0 && R.over <= 0) {
       $('quiz').hidden = true; if (R.story && R.n >= PER) return chapterDone();
-      R.gate = R.next; R.next = null; placeGate(); R.phase = 'run'; R.teach = 0; if (!P.taught) { P.taught = true; save(); } hint(R.again ? 'Same rule, new sentence!' : R.n ? 'Faster!' : 'Now run!', R.again ? 2 : 1); R.again = 0; Sound.fx('faster');
+      R.gate = R.next; R.next = null; placeGate(); R.phase = 'run'; R.teach = 0; if (!P.coached) { P.coached = 1; save(); } hint(R.again ? 'Same rule, new sentence!' : R.n ? 'Faster!' : 'Now run!', R.again ? 2 : 1); R.again = 0; Sound.fx('faster');
       if (!R.story && R.n && R.n % PER === 0) { flash(); setTheme((TH + 1) % 5); Sound.music(TH); R.ch = TH; for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (/^(low|high|wall)\d/.test(e.kind)) spawn(e.type + TH, e.w, e.x, 0, { type: e.type, shadow: { low: 2, wall: 2.6 }[e.type] }); else if (e.type !== 'deco') continue; drop(i); } decoW = R.d - 14; hint(THEMES[TH].name, 2); }
     }
   }
