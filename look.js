@@ -1,5 +1,5 @@
 // GRAMMAR KNIGHT: LOOK. Everything that makes the world pretty and nothing that changes the game:
-// real shadows, grass and stones beside the road, painted ground and sky, and glowing lights.
+// real shadows, grass and stones beside the road, and glowing lights. The painted ground and sky are shown until the real pictures (real.js) have arrived.
 // game.js calls these. RICH is switched off first on a slow device (lessRich() below), before anything else is taken away.
 
 const POCKET = matchMedia('(pointer: coarse)').matches; // phones and tablets get smaller pictures
@@ -27,71 +27,29 @@ function sunShadows(sun, scene) {
 }
 // A thing that is lit by the sun throws a shadow. Ink lines, glows and faces do not.
 const solid = m => { m.castShadow = true; m.receiveShadow = m.material === world; return m; };
-const solidAll = o => { o.traverse(m => { if (m.isMesh && (m.material === world || m.material.isMeshToonMaterial)) solid(m); }); return o; };
-
-// A soft bright edge, so that the characters stand out from the world
-const RIM = { value: new THREE.Color('#ffffff') };
-function rimLight(m) {
-  m.onBeforeCompile = s => { s.uniforms.rimCol = RIM; s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform vec3 rimCol;\nvoid main() {').replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'float rimK = 1. - abs(dot(normalize(normal), normalize(vViewPosition))); outgoingLight += rimCol * (.42 * smoothstep(.45, 1., rimK)) * (.55 + .45 * normal.y);\n gl_FragColor = vec4( outgoingLight, diffuseColor.a );'); };
-  return m;
-}
-rimLight(toon); toon.color.setScalar(.88); // the stronger sun must not wash out the faces
+const solidAll = o => { o.traverse(m => { if (m.isMesh && (m.material === world || m.material.isReal)) solid(m); }); return o; };
 
 // ---------- Grass, stones and kerbs ----------
 // Hundreds of small things in one draw each. The graphics card moves them past; the game only says how far the knight has run.
 const DRIFT = { go: { value: 0 }, t: { value: 0 } }, STRIP = 96;
-const driftMat = (sway, metre) => {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
-  m.onBeforeCompile = s => {
-    s.uniforms.uGo = DRIFT.go; s.uniforms.uT = DRIFT.t;
-    s.vertexShader = s.vertexShader.replace('void main() {', 'attribute vec4 spot; attribute float tint; uniform float uGo, uT;\nvoid main() {')
-      .replace('#include <color_vertex>', '#include <color_vertex>\n vColor *= tint;')
-      .replace('#include <beginnormal_vertex>', 'float spC = cos(spot.w), spS = sin(spot.w); mat3 spM = mat3(spC, 0., -spS, 0., 1., 0., spS, 0., spC); vec3 objectNormal = spM * normal;')
-      .replace('#include <begin_vertex>', `float spZ = mod(spot.y + uGo, ${metre.toFixed(1)}) - ${(metre - 13).toFixed(1)};
-        vec3 transformed = spM * position * spot.z * smoothstep(${(13 - metre).toFixed(1)}, ${(28 - metre).toFixed(1)}, spZ);
-        ${sway ? `transformed.x += sin(uT * 2.1 + spot.x * .7 + spZ * .35) * ${sway} * transformed.y * transformed.y; transformed.z += cos(uT * 1.7 + spot.x) * ${sway} * .5 * transformed.y * transformed.y;` : ''}
-        transformed += vec3(spot.x, 0., spZ);`);
-  };
-  m.customProgramCacheKey = () => 'drift' + sway + metre; return m;
-};
-const grassMat = driftMat('.22', STRIP), stoneMat = driftMat('', STRIP);
 function drift(geo, mat, spots) {
   const g = new THREE.InstancedBufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); if (geo.index) g.setIndex(geo.index);
   g.setAttribute('spot', new THREE.InstancedBufferAttribute(new Float32Array(spots.flatMap(s => s.slice(0, 4))), 4)); g.setAttribute('tint', new THREE.InstancedBufferAttribute(new Float32Array(spots.map(s => s[4])), 1));
   g.instanceCount = spots.length; const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.receiveShadow = true; return m;
 }
-// One clump of leaves: thin bent blades, dark at the root and light at the tip. The light comes from above, as on the ground.
-function clump(root, tip, n, tall, wide, lean) {
-  const pos = [], col = [], a = new THREE.Color(root), b = new THREE.Color(tip), r = dice(n * 31 + tall * 100), push = (p, c) => { pos.push(...p); col.push(c.r, c.g, c.b); };
-  for (let i = 0; i < n; i++) {
-    const an = i / n * 6.283 + r(-.4, .4), h = tall * r(.6, 1.05), w = wide * r(.8, 1.2), cx = Math.cos(an), cz = Math.sin(an), o = r(.02, .14), L = lean * r(.6, 1.3), mid = a.clone().lerp(b, .55);
-    const A = [cx * o - cz * w, 0, cz * o + cx * w], B = [cx * o + cz * w, 0, cz * o - cx * w], C = [cx * (o + L * .35) - cz * w * .7, h * .6, cz * (o + L * .35) + cx * w * .7], D = [cx * (o + L * .35) + cz * w * .7, h * .6, cz * (o + L * .35) - cx * w * .7], E = [cx * (o + L), h, cz * (o + L)];
-    for (const [p, q] of [[[A, B, C], [a, a, mid]], [[B, D, C], [a, mid, mid]], [[C, D, E], [mid, mid, b]]]) { p.forEach((v, k) => push(v, q[k])); [2, 1, 0].forEach(k => push(p[k], q[k])); }
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); return g;
-}
-const daisy = (c, y = '#ffd23f') => [[G.cyl, '#3f9e45', 0, .16, 0, .035, .32, .035], ...[0, 1, 2, 3, 4].map(i => [G.sphLow, c, Math.cos(i * 1.257) * .1, .33, Math.sin(i * 1.257) * .1, .13, .06, .13]), [G.sphLow, y, 0, .36, 0, .1, .07, .1]];
-const cap = (c, x, z, s) => [[G.cyl, '#fff1d8', x, .14 * s, z, .09 * s, .28 * s, .09 * s], [G.dome, c, x, .24 * s, z, .36 * s, .34 * s, .36 * s]];
-// For each world: the grass [root, tip, blades, height, width, lean], how many, the small things between, and the colour of the kerb stones
-const GREENS = [
-  { grass: ['#3f9a35', '#a6e85c', 7, .5, .045, .2], n: 900, bits: [[daisy('#ffffff'), 90], [daisy('#ff9ccb'), 60], [[[G.ico, '#b9b4a4', 0, .08, 0, .4, .26, .34]], 40]], kerb: '#ead6ae' },
-  { grass: ['#1a5a48', '#58c79a', 6, .6, .06, .34], n: 760, bits: [[[...cap('#7ef0d2', 0, 0, 1), ...cap('#b79bff', .2, .1, .65)], 80], [[[G.ico, '#6c828c', 0, .1, 0, .5, .34, .42]], 50]], kerb: '#7d6f74' },
-  { grass: ['#a9c4dc', '#eaf6ff', 5, .34, .03, .16], n: 260, bits: [[[[G.sphLow, '#ffffff', 0, .02, 0, 1, .44, .8], [G.sphLow, '#eef7ff', .42, 0, .15, .6, .3, .5]], 130], [[[G.cone, '#a5e8ff', 0, .2, 0, .16, .5, .16, 0, 0, .15], [G.cone, '#cdf3ff', .12, .13, .04, .12, .32, .12, 0, 0, -.4]], 50]], kerb: '#ffffff' },
-  { grass: ['#b98a3c', '#f0d684', 6, .46, .03, .3], n: 300, bits: [[[[G.ico, '#cf8f55', 0, .08, 0, .46, .3, .38], [G.ico, '#e3aa6c', .26, .04, .1, .22, .16, .2]], 110], [[[G.sphLow, '#f9d98f', 0, -.05, 0, 2.6, .36, 1.3]], 60]], kerb: '#d99a58' },
-  { grass: ['#2c173c', '#a04a86', 5, .5, .04, .2], n: 360, bits: [[[[G.ico, '#38244c', 0, .1, 0, .5, .36, .42]], 80], [[[G.cone, '#ff7a3c', 0, .18, 0, .13, .46, .13, 0, 0, .2], [G.cone, '#ffc04d', .1, .1, .05, .1, .28, .1, 0, 0, -.4]], 60]], kerb: '#6d5d86' }
-];
 const greens = [], greenBox = new THREE.Group();
 function plant(n) {
   if (!greens[n]) {
-    const t = GREENS[n], r = dice(n + 5), g = greens[n] = new THREE.Group(), side = () => r() < .5 ? -1 : 1;
+    const r = dice(n + 5), g = greens[n] = new THREE.Group(), side = () => r() < .5 ? -1 : 1;
     // More beside the road than far away, because that is where you look
-    const spots = (k, near, far, lo, hi) => Array.from({ length: Math.round(k * (POCKET ? .6 : 1)) }, () => [side() * (near + (far - near) * r() ** 1.7), r(0, STRIP), r(lo, hi), r(0, 6.283), r(.82, 1.12)]);
-    g.add(g.grass = drift(clump(...t.grass), grassMat, spots(t.n, 4.95, 24, .75, 1.5)));
-    t.bits.forEach(([parts, k]) => g.add(drift(bake(parts), stoneMat, spots(k, 5.1, 20, .7, 1.5))));
+    const spots = (k, near, far, lo, hi) => Array.from({ length: Math.round(k * (POCKET ? .6 : 1)) }, () => [side() * (near + (far - near) * r() ** 1.9), r(0, STRIP), r(lo, hi), r(0, 6.283), r(.82, 1.12)]);
+    g.add(g.grass = new THREE.Group());
+    LEAVES[n].forEach(([pic, k, a, h, near, far]) => { const q = new THREE.PlaneGeometry(a * h, h); q.translate(0, h * .48, 0); g.grass.add(drift(q, leafMat(pic), spots(k, near + a * h * .3, far, .7, 1.35))); });
+    const [pc, pk, pm] = PEBBLES[n]; g.add(drift(bake([[G.ico, [pc, M[pm]], 0, .06, 0, .4, .26, .34], [G.ico, [tone(pc, -.12), M[pm]], .24, .03, .1, .2, .14, .18]]), stoneMat, spots(pk, 5, 18, .5, 1.5)));
     // Kerb stones: two raised rows, each stone a little different
     const kerb = [], step = 1.2; for (let i = 0; i < STRIP / step; i++) for (const s of [-1, 1]) kerb.push([s * (4.36 + r(-.03, .03)), i * step, r(.94, 1.06), r(-.05, .05) + (r() < .5 ? Math.PI : 0), r(.86, 1.08)]);
     const st = new THREE.Shape(), w = .17, h = .19, q = .07; st.moveTo(-w, 0); st.lineTo(-w, h - q); st.quadraticCurveTo(-w, h, -w + q, h); st.lineTo(w - q, h); st.quadraticCurveTo(w, h, w, h - q); st.lineTo(w, 0);
-    const kg = new THREE.ExtrudeGeometry(st, { depth: 1.0, bevelEnabled: true, bevelThickness: .05, bevelSize: .03, bevelSegments: 1, curveSegments: 3 }); kg.translate(0, 0, -.5); g.add(g.kerb = drift(bake([[kg, t.kerb]]), stoneMat, kerb));
+    const kg = new THREE.ExtrudeGeometry(st, { depth: 1.0, bevelEnabled: true, bevelThickness: .05, bevelSize: .03, bevelSegments: 1, curveSegments: 3 }); kg.translate(0, 0, -.5); g.add(g.kerb = drift(bake([[kg, [KERBS[n][0], M[KERBS[n][1]]]]]), stoneMat, kerb));
     greenBox.add(g);
   }
   greens.forEach((g, i) => { if (g) g.visible = i === n; });

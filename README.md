@@ -69,3 +69,7 @@ Colour marks in sentences: `[who]` blue, `~verb~` orange, `{when}` purple, `^wro
 - Fonts: Andika and Lilita One, SIL Open Font License
 - Music and sound effects: free CC0 work by cynicmusic, TinyWorlds, Écrivain, yd, Juhani Junkala, StarNinjas and artisticdude. See [music/CREDITS.md](music/CREDITS.md).
 - Voices: made with [ElevenLabs](https://elevenlabs.io) on a free plan. Check their terms before any commercial use.
+## Realistic look
+- `real.js`: materials (`MADE`, `SIZE`, `ROUGH`), light of each world (`LIGHTS`), plants and rocks (`CARDS`, `LEAVES`) and the photo skies.
+- `real/`: the pictures. `all.js` is shared; `w0.js` to `w4.js` are the five worlds. The game loads world 1 first and the others while you play. Until a world has arrived, its painted version from `look.js` is shown.
+- The textures, skies, trees, plants and rocks come from Poly Haven (polyhaven.com). They are CC0: free to use, also in school, with no credit needed. The far castle was made for this game.

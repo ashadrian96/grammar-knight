@@ -20,9 +20,9 @@ function loose(name) {
   return out;
 }
 function partGeo(list, pal, ox, oy) {
-  const pos = [], nor = [], col = [], c = new THREE.Color();
-  for (const { k, idx } of list) { c.set(pal[k.c] || k.c); for (const i of idx) { const a = k.ao[i] / 255, d = 1 - a; pos.push(k.pos[i * 3] - ox, k.pos[i * 3 + 1] - oy, k.pos[i * 3 + 2]); nor.push(k.nor[i * 3], k.nor[i * 3 + 1], k.nor[i * 3 + 2]); col.push(c.r * (a + d * .22), c.g * (a + d * .16), c.b * (a + d * .4)); } }
-  const g = new THREE.BufferGeometry(); [['position', pos], ['normal', nor], ['color', col]].forEach(([n, v]) => g.setAttribute(n, new THREE.Float32BufferAttribute(v, 3))); return g;
+  const pos = [], nor = [], col = [], lay = [], c = new THREE.Color();
+  for (const { k, idx } of list) { const made = madeOf('face', pal[k.c] || k.c); c.set(made[0]); for (const i of idx) { lay.push(made[1]); const a = k.ao[i] / 255, d = 1 - a; pos.push(k.pos[i * 3] - ox, k.pos[i * 3 + 1] - oy, k.pos[i * 3 + 2]); nor.push(k.nor[i * 3], k.nor[i * 3 + 1], k.nor[i * 3 + 2]); col.push(c.r * (a + d * .22), c.g * (a + d * .16), c.b * (a + d * .4)); } }
+  const g = new THREE.BufferGeometry(); [['position', pos], ['normal', nor], ['color', col]].forEach(([n, v]) => g.setAttribute(n, new THREE.Float32BufferAttribute(v, 3))); g.setAttribute('lay', new THREE.Float32BufferAttribute(lay, 1)); return g;
 }
 // Which part of the face is it?
 function partOf(p, robot, dragon) {

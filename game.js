@@ -37,13 +37,13 @@ renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, .1, 320);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x88aa66, LAMP.hemi), sun = new THREE.DirectionalLight(0xffffff, LAMP.sun);
 scene.add(hemi, sun); sunShadows(sun, scene); sun.castShadow = true; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; blobMat.opacity = .17; scene.add(greenBox, glows);
-scene.fog = new THREE.Fog(0xffffff, 55, 150);
+scene.fog = new THREE.Fog(0xffffff, 60, 160);
 
 const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; };
 const ROAD = 8.6;
 const flat = (w, l, sx, sz) => { const g = new THREE.PlaneGeometry(w, l, sx, sz); g.rotateX(-Math.PI / 2); g.translate(0, 0, -l / 2 + 24); return g; };
-const ground = new THREE.Mesh(flat(190, 240, 1, 60), new THREE.MeshLambertMaterial());
-const road = new THREE.Mesh(flat(ROAD, 240, 1, 60), new THREE.MeshLambertMaterial());
+const ground = new THREE.Mesh(flat(190, 240, 1, 60), real(new THREE.MeshStandardMaterial(), { flat: 1 }));
+const road = new THREE.Mesh(flat(ROAD, 240, 1, 60), real(new THREE.MeshStandardMaterial(), { flat: 2 }));
 road.position.y = .02; ground.frustumCulled = road.frustumCulled = false; ground.receiveShadow = road.receiveShadow = true; scene.add(ground, road);
 
 const airGeo = new THREE.BufferGeometry(), AIR = 130;
@@ -54,16 +54,23 @@ let TH = -1, skyKey = '';
 const texCache = {};
 function setTheme(n) {
   if (TH === n) return; TH = n; const t = THEMES[n]; soon(n);
-  scene.fog.color.set(t.fog); sun.color.set(t.light[0]); hemi.color.set(t.light[1]); hemi.groundColor.set(t.light[2]).lerp(COL.set('#fff0dc'), [.6, .2, .4, .35, .15][n]); air.material.color.set(t.air); RIM.value.set(t.sky[1]).lerp(COL.set(t.light[0]), .5); plant(n);
-  const c = paper(n); for (const [m, k] of [[ground, 'ground'], [road, 'road']]) { m.material.map = c[k]; m.material.needsUpdate = true; }
+  scene.fog.color.set(t.fog); light(n); air.material.color.set(t.air); plant(n); askReal(n); if (n < 4) askReal(n + 1);
+  const c = paper(n); for (const [m, k] of [[ground, 'ground'], [road, 'road']]) { m.material.map = c[k]; m.material.normalMap = !LOW && c[k + 'N'] || null; m.userData.m = c[k + 'M']; m.material.needsUpdate = true; }
   skyKey = '';
 }
 // The pictures of the ground and the road
 function paper(n) {
-  if (texCache[n]) return texCache[n]; const t = THEMES[n], c = texCache[n] = {
+  if (REAL.ok[n]) return texCache['r' + n] = texCache['r' + n] || realPaper(n);
+  if (texCache[n]) return texCache[n]; const c = texCache[n] = { groundM: GROUND, roadM: ROAD,
     ground: canvasTex(PX, PX, (x, w) => paintGround(x, w, n)), road: canvasTex(PX, PX, (x, w) => paintRoad(x, w, n))
   };
-  for (const [k, rx, ry] of [['ground', 190 / GROUND, 240 / GROUND], ['road', 1, 240 / ROAD]]) { const q = c[k]; q.wrapS = q.wrapT = THREE.RepeatWrapping; q.repeat.set(rx, ry); }
+  for (const [k, rx, ry] of [['ground', 190 / GROUND, 240 / GROUND], ['road', 1, 240 / ROAD]]) { const q = c[k]; q.wrapS = q.wrapT = THREE.RepeatWrapping; q.repeat.set(rx, ry); q.encoding = THREE.sRGBEncoding; }
+  return c;
+}
+// The scanned ground and road, with their bumps
+function realPaper(n) {
+  const c = { groundM: EARTH[n], roadM: ROAD / 2 };
+  for (const [k, p, w] of [['ground', 'gr', 190], ['road', 'rd', ROAD]]) { c[k] = picTex(p + n); c[k + 'N'] = picTex(p + n + 'n', false); c[k].repeat.set(w / c[k + 'M'], 240 / c[k + 'M']); }
   return c;
 }
 let skyTex, skyHz = 0; const skyDir = new THREE.Vector3();
@@ -72,11 +79,11 @@ function paintSky() {
   const v = camera.view && camera.view.enabled ? camera.view.offsetY / camera.view.fullHeight : 0;
   const hz = Math.min(.9, Math.max(.1, .5 - .5 * Math.tan(pitch - dip) / Math.tan(camera.fov * Math.PI / 360) - v + .015));
   // A jump or more speed only moves the picture up or down. It is painted again for a new place, view or screen size.
-  const key = [TH, innerWidth, innerHeight, camMode].join(); if (key === skyKey && Math.abs(hz - skyHz) < .12) { skyTex.offset.y = hz - skyHz; return; } skyKey = key; skyHz = hz;
-  const t = THEMES[TH], H = 640, W = Math.max(200, Math.round(H * innerWidth / innerHeight));
+  const key = [TH, innerWidth, innerHeight, camMode, REAL.ok[TH] ? 1 : 0, Math.round(camera.fov / 9)].join(); if (key === skyKey && Math.abs(hz - skyHz) < .12) { skyTex.offset.y = hz - skyHz; return; } skyKey = key; skyHz = hz;
+  const t = THEMES[TH], H = REAL.ok[TH] && !POCKET ? 960 : 640, W = Math.max(200, Math.round(H * innerWidth / innerHeight));
   if (skyTex) skyTex.dispose();
   skyTex = canvasTex(W, H, x => {
-    const Y = H * hz; paintHeaven(x, W, H, hz, TH);
+    if (REAL.ok[TH]) return realSky(x, W, H, hz, TH); const Y = H * hz; paintHeaven(x, W, H, hz, TH);
     // The dragon's castle gets closer with every chapter.
     const s = H * (.05 + TH * .024), X = W * .5, B = Y + 4; x.fillStyle = TH === 4 ? '#24103a' : t.hills[1]; if (TH < 4) x.globalAlpha = .95;
     x.beginPath(); for (const [a, w, h] of [[-1, .42, 1.3], [-.5, .5, 1], [0, .56, 2], [.55, .5, 1.1], [1, .42, 1.5]]) { const l = X + (a - w / 2) * s, rr = X + (a + w / 2) * s, top = B - h * s; x.rect(l, top, rr - l, h * s); x.moveTo(l - s * .06, top); x.lineTo((l + rr) / 2, top - s * .62); x.lineTo(rr + s * .06, top); } x.rect(X - 1.2 * s, B - .6 * s, 2.4 * s, .6 * s); x.fill(); x.globalAlpha = 1;
@@ -91,9 +98,9 @@ const thumbs = {};
 function thumb(key, make, y = 1.15, dist = 4.3) {
   if (thumbs[key]) return thumbs[key];
   const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(34, 1, .1, 50), o = make(), N = 128, pr = renderer.getPixelRatio();
-  s.background = new THREE.Color('#d6e8ff'); s.add(new THREE.HemisphereLight(0xffffff, 0x99aadd, .68)); const l = new THREE.DirectionalLight(0xffffff, .68); l.position.set(-3, 5, 6); s.add(l, o);
+  s.background = new THREE.Color('#d6e8ff'); s.add(new THREE.HemisphereLight(0xffffff, 0x99aadd, .8)); const l = new THREE.DirectionalLight(0xffffff, 1.9), film = FILM.value; FILM.value = .8; l.position.set(-3, 5, 6); s.add(l, o);
   c.position.set(0, y + .35, dist); c.lookAt(0, y, 0);
-  renderer.setViewport(0, 0, N, N); renderer.setScissor(0, 0, N, N); renderer.setScissorTest(true); renderer.render(s, c);
+  renderer.setViewport(0, 0, N, N); renderer.setScissor(0, 0, N, N); renderer.setScissorTest(true); renderer.render(s, c); FILM.value = film;
   const k = document.createElement('canvas'), px = Math.floor(N * pr); k.width = k.height = N;
   k.getContext('2d').drawImage(renderer.domElement, 0, renderer.domElement.height - px, px, px, 0, 0, N, N);
   renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
@@ -110,11 +117,11 @@ function itemThumb(kind, it) {
 
 // ---------- Object pool: things on the road have a world position w ----------
 const geoCache = {}, pools = {}, live = [], fireMat = new THREE.MeshBasicMaterial({ vertexColors: true });
-function geoOf(kind) { return geoCache[kind] = geoCache[kind] || forge([[kind]]); }
-const matOf = kind => kind === 'ball' ? fireMat : /^(foe|pow_)/.test(kind) ? toon : world;
+function geoOf(kind) { return geoCache[kind] = geoCache[kind] || (CARDS[kind] ? cardGeo(kind) : forge([[kind]])); }
+const matOf = kind => CARDS[kind] ? cardMat(kind) : kind === 'ball' ? fireMat : /^(foe|pow_)/.test(kind) ? toon : world;
 function spawn(kind, w, x, y = 0, o = {}) {
   let m = (pools[kind] = pools[kind] || []).pop();
-  if (!m) { m = new THREE.Mesh(geoOf(kind), matOf(kind)); if (kind !== 'ball') { solid(m); if (/^d0_[45]/.test(kind)) m.castShadow = false; } if (o.shadow) m.add(blob(o.shadow)); scene.add(m); }
+  if (!m) { m = new THREE.Mesh(geoOf(kind), matOf(kind)); if (kind !== 'ball') { solid(m); if (CARDS[kind]) m.customDepthMaterial = m.material.depth; if (/^d0_[45]/.test(kind)) m.castShadow = false; } if (o.shadow) m.add(blob(o.shadow)); scene.add(m); }
   m.visible = true; m.position.set(x, y, -999); m.rotation.set(0, o.ry || 0, 0); m.scale.setScalar(o.s || 1);
   const e = { kind, m, w, x, y, type: o.type || 'deco', k: o.k, gone: 0 }; live.push(e); return e;
 }function drop(i) { const e = live[i]; redden(e.m, false); e.m.visible = false; pools[e.kind].push(e.m); live[i] = live[live.length - 1]; live.pop(); }
@@ -125,13 +132,13 @@ const warmer = new THREE.Mesh(blobGeo, world), warmed = {}; warmer.scale.setScal
 function soon(n) { todo.unshift(...[n, (n + 1) % 5].flatMap(t => ['paper' + t, 'low' + t, 'high' + t, 'wall' + t, ...THEMES[t].side.map((_, i) => `d${t}_${i}`)]), 'shaders', 'coin', 'foe', 'crate', 'ball', ...Object.keys(POWERS).map(k => 'pow_' + k)); }
 function warm() {
   let k; do k = todo.shift(); while (k && warmed[k]); warmer.visible = false; if (!k) return; warmed[k] = 1;
-  if (k === 'shaders') return renderer.compile(scene, camera); if (k.startsWith('paper')) return renderer.initTexture(paper(+k[5]).road), renderer.initTexture(paper(+k[5]).ground);
+  if (k === 'shaders') return renderer.compile(scene, camera); if (k.startsWith('paper')) { const t = +k[5]; if (REAL.ok[t]) { const p = paper(t); ['road', 'ground', 'roadN', 'groundN'].forEach(q => renderer.initTexture(p[q])); envOf(t); } else if (t !== TH && !(warm.again > 40)) { warm.again = (warm.again || 0) + 1; warmed[k] = 0; todo.push(k); } return; }
   if (k.startsWith('pow_')) powThumb(k.slice(4)); warmer.geometry = geoOf(k); warmer.material = matOf(k); warmer.position.copy(camL); warmer.visible = true;
 }
 // Light mode for a slow device. 1: a shorter view, fewer plants and sparkles. 2: also no ink lines.
 let LIGHT = 0, SEE = 150;
 function lighten(n) {
-  LIGHT = Math.min(2, n); SEE = LIGHT ? 105 : 150; scene.fog.near = LIGHT ? 38 : 55; scene.fog.far = LIGHT ? 100 : 150; ink.visible = LIGHT < 2; if (LIGHT) lessRich(); document.body.classList.toggle('light', LIGHT > 0);
+  LIGHT = Math.min(2, n); SEE = LIGHT ? 105 : 150; scene.fog.near = LIGHT ? 38 : 60; scene.fog.far = LIGHT ? 100 : 160; if (LIGHT) { lessRich(); lowReal(); } document.body.classList.toggle('light', LIGHT > 0);
   if (LIGHT > 1) try { localStorage.setItem(SLOW, Date.now()); } catch (e) {}
 }
 function scenery(d) {
@@ -178,10 +185,10 @@ scene.add(princess, dragon, wizard); princess.visible = dragon.visible = wizard.
 function dress(eq = P.eq) { if (hero) { scene.remove(hero); hero.traverse(o => o.geometry && o.geometry !== blobGeo && o.geometry.dispose()); } hero = buildHero(eq.char, eq); scene.add(hero); return hero; }
 // Anyone who is hurt flashes red: the knight, Grumble and the monsters. Never more than three flashes a second, which is safe for children's eyes.
 const RED = 1.3, redMats = new Map(), pulse = t => t > 0 && (calmMotion || (RED - t) * 2.8 % 1 < .6);
-function redMat(m) { if (!redMats.has(m)) { const c = m.clone(); c.gradientMap = m.gradientMap; c.color.set('#ff6a60'); c.emissive = new THREE.Color('#d01212'); redMats.set(m, c); } return redMats.get(m); }
+function redMat(m) { if (!redMats.has(m)) { const c = cloneReal(m); c.color.set('#ff4a40'); c.emissive = new THREE.Color('#d01212'); redMats.set(m, c); } return redMats.get(m); }
 function redden(o, on) {
   if (!!o.userData.red === on) return; o.userData.red = on;
-  (function walk(x) { if (x.userData.noRed) return; if (x.isMesh && x.material.isMeshToonMaterial) { if (on) { x.userData.base = x.material; x.material = redMat(x.material); } else if (x.userData.base) x.material = x.userData.base; } x.children.forEach(walk); })(o);
+  (function walk(x) { if (x.userData.noRed) return; if (x.isMesh && x.material.isReal) { if (on) { x.userData.base = x.material; x.material = redMat(x.material); } else if (x.userData.base) x.material = x.userData.base; } x.children.forEach(walk); })(o);
 }
 let T = 0;
 // Acting is in act.js. voiceNow says who is speaking and how loud. With no sound, the mouth moves for as long as the line takes to read.
@@ -803,7 +810,7 @@ function update(dt) {
   if (mode !== 'pause') { HA.red -= dt; DG.red -= dt; redden(hero, pulse(HA.red)); redden(dragon, pulse(DG.red)); if (dragon.visible) poseDragon(stop > 0 ? 0 : dt); moveShots(dt); if (mode !== 'run') stop -= dt; }
   const d = mode === 'run' || mode === 'pause' || mode === 'result' ? (R ? R.d : 0) : 0; if (mode === 'run') scenery(d);
   for (let i = live.length - 1; i >= 0; i--) { const e = live[i], z = d - e.w; if (z > 14) { drop(i); continue; } if (e.fly && !e.gone) e.m.position.set(...e.fly); else e.m.position.set(e.x, e.y, z); e.m.visible = z > -SEE - 10; }
-  if (road.material.map) { road.material.map.offset.y = (d / ROAD) % 1; ground.material.map.offset.y = (d / GROUND) % 1; } if (greens[2]) greens[2].kerb.visible = !(SH && SH.field); DRIFT.go.value = d % STRIP; DRIFT.t.value = calmMotion ? 0 : T; moveGlows(live, T, camera, renderer.domElement.height, [.5, .9, .45, .5, .9][TH]);
+  if (road.material.map) { road.material.map.offset.y = (d / road.userData.m) % 1; ground.material.map.offset.y = (d / ground.userData.m) % 1; } followLight(TH); if (greens[2]) greens[2].kerb.visible = !(SH && SH.field); DRIFT.go.value = d % STRIP; DRIFT.t.value = calmMotion ? 0 : T; moveGlows(live, T, camera, renderer.domElement.height, [.5, .9, .45, .5, .9][TH]);
   moveBits(dt, back);
   const a = airGeo.attributes.position, down = TH === 1 || TH === 4 ? .5 : -1.1; for (let i = 0; i < AIR; i++) { let y = a.getY(i) + down * dt * (1 + i % 3 * .4), z = a.getZ(i) + back * dt; if (y < 0) y = 12; if (y > 12) y = 0; if (z > -3) z -= 42; a.setXYZ(i, a.getX(i) + Math.sin(T + i) * dt * .5, y, z); } a.needsUpdate = true;
   if (hintT > 0 && mode === 'run') { hintT -= dt; if (hintT <= 0) $('hint').hidden = true; }
@@ -821,7 +828,7 @@ function frame(t) {
       const a = slow / frames, p = renderer.getPixelRatio(); slow = frames = 0;
       // First the shadows and the grass go: at once when it is slow, or when it was not smooth two times.
       if (RICH && a > .026 && a < .07) { if (a > .036 || ++dull > 1) lessRich(); }
-      else { if (a > .036 && (++worn > 1 || a > .05)) lighten(a > .07 ? 2 : LIGHT + 1);
+      else { if (a > .036 && (!LIGHT || ++worn > 1 || a > .05)) lighten(a > .07 ? 2 : LIGHT + 1);
       if (a > .03 && p > (LIGHT > 1 ? .6 : .8)) { renderer.setPixelRatio(p * .75); renderer.setSize(innerWidth, innerHeight, false); } }
     }
   }
@@ -829,4 +836,9 @@ function frame(t) {
 }
 
 Sound.set({ on: DB.sound, music: DB.music, voice: DB.voice });
-if (wasSlow) lighten(1); setTheme(0); renderer.setSize(innerWidth, innerHeight, false); toMenu(); $('load').hidden = true; requestAnimationFrame(frame); Sound.start(); // plays at once where the browser allows it
+function begin() {
+  if (REAL.on) return; REAL.on = 1; for (const k in REAL.ok) realReady(k === 'all' ? k : +k);
+  if (wasSlow) lighten(1); setTheme(0); renderer.setSize(innerWidth, innerHeight, false); toMenu(); $('load').hidden = true; requestAnimationFrame(frame); Sound.start(); // plays at once where the browser allows it
+}
+// The first world's pictures come first. A slow line does not have to wait for them: the painted world is shown until they are here.
+Promise.race([Promise.all(['all', 0].map(k => REAL.wait && REAL.wait[k] || new Promise(ok => { const t = setInterval(() => { if (REAL.ok[k]) { clearInterval(t); ok(); } }, 100); }))), new Promise(ok => setTimeout(ok, 9000))]).then(begin);

@@ -29,15 +29,15 @@ const G = {
 
 // Merge parts into one mesh with vertex colours. part = [geometry, colour, x,y,z, sx,sy,sz, rx,ry,rz]
 function bake(parts, shade = true) {
-  const pos = [], nor = [], col = [], c = new THREE.Color(), m = new THREE.Matrix4();
+  const pos = [], nor = [], col = [], lay = [], c = new THREE.Color(), m = new THREE.Matrix4();
   let lo = 1e9, hi = -1e9;
   for (const [g, colour, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0] of parts) {
     const h = g.index ? g.toNonIndexed() : g.clone();
     m.compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
-    h.applyMatrix4(m); c.set(colour);
+    h.applyMatrix4(m); const made = Array.isArray(colour) ? colour : madeOf('', colour); c.set(made[0]);
     const p = h.attributes.position.array, n = h.attributes.normal.array;
     for (let i = 0; i < p.length; i++) { pos.push(p[i]); nor.push(n[i]); }
-    for (let i = 0; i < p.length; i += 3) { col.push(c.r, c.g, c.b); lo = Math.min(lo, p[i + 1]); hi = Math.max(hi, p[i + 1]); }
+    for (let i = 0; i < p.length; i += 3) { col.push(c.r, c.g, c.b); lay.push(made[1]); lo = Math.min(lo, p[i + 1]); hi = Math.max(hi, p[i + 1]); }
   }
   if (shade) for (let i = 0; i < col.length; i += 3) {
     const k = .74 + .3 * (pos[i + 1] - lo) / (hi - lo || 1);
@@ -46,7 +46,7 @@ function bake(parts, shade = true) {
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); out.setAttribute('lay', new THREE.Float32BufferAttribute(lay, 1));
   return out;
 }
 
@@ -65,9 +65,9 @@ function piece(name) {
   });
 }
 function forge(list, shade = .12) {
-  const pos = [], nor = [], col = [], idx = [], c = new THREE.Color(); let lo = 1e9, hi = -1e9;
+  const pos = [], nor = [], col = [], lay = [], idx = [], c = new THREE.Color(); let lo = 1e9, hi = -1e9;
   for (const [name, pal = {}, x = 0, y = 0, z = 0, s = 1] of list) for (const k of piece(name)) {
-    const b = pos.length / 3; c.set(pal[k.c] || k.c);
+    const b = pos.length / 3, made = madeOf(name, pal[k.c] || k.c); c.set(made[0]); for (let i = 0; i < k.n; i++) lay.push(made[1]);
     for (let i = 0; i < k.n; i++) {
       const Y = k.pos[i * 3 + 1] * s + y, a = k.ao[i] / 255, d = 1 - a; lo = Math.min(lo, Y); hi = Math.max(hi, Y);
       pos.push(k.pos[i * 3] * s + x, Y, k.pos[i * 3 + 2] * s + z); nor.push(k.nor[i * 3], k.nor[i * 3 + 1], k.nor[i * 3 + 2]);
@@ -76,15 +76,13 @@ function forge(list, shade = .12) {
     for (let i = 0; i < k.idx.length; i++) idx.push(k.idx[i] + b);
   }
   if (shade) for (let i = 0; i < col.length; i += 3) { const k = 1.02 - shade + shade * (pos[i + 1] - lo) / (hi - lo || 1); col[i] *= k; col[i + 1] *= k; col[i + 2] *= k; }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('lay', new THREE.Float32BufferAttribute(lay, 1)); g.setIndex(idx);
   return g;
 }
 
-const ramp = new THREE.DataTexture(new Uint8Array([150, 205, 255, 255]), 4, 1, THREE.LuminanceFormat);
-ramp.magFilter = ramp.minFilter = THREE.NearestFilter; ramp.needsUpdate = true;
-const toon = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, side: THREE.DoubleSide });
-const world = new THREE.MeshLambertMaterial({ vertexColors: true });
-const ink = new THREE.MeshBasicMaterial({ color: 0x1c2350, side: THREE.BackSide });
+const toon = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }); // characters (real.js gives it cloth, metal and skin)
+const world = new THREE.MeshStandardMaterial({ vertexColors: true }); // scenery
+const ink = new THREE.MeshBasicMaterial({ color: 0x1c2350, side: THREE.BackSide, visible: false }); // the old cartoon outline: off
 ink.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * 0.028;'); };
 const blobMat = new THREE.MeshBasicMaterial({ color: 0x10142e, transparent: true, opacity: .3, depthWrite: false });
 const blobGeo = new THREE.CircleGeometry(.5, 20); blobGeo.rotateX(-Math.PI / 2);
@@ -212,7 +210,7 @@ function buildPrincess() {
 }
 
 function buildDragon() {
-  const root = new THREE.Group(), g = new THREE.Group(), u = root.userData, m = u.mat = rimLight(toon.clone()); m.color.setScalar(.92); m.gradientMap = ramp; m.emissive = new THREE.Color(0);
+  const root = new THREE.Group(), g = new THREE.Group(), u = root.userData, m = u.mat = cloneReal(toon); m.emissive = new THREE.Color(0);
   u.g = g; root.add(g); root.add(u.shadow = blob(3.6)); const L = (n, x, y, z, o) => limb([[n]], x, y, z, o, m);
   u.body = L('g_body', 0, 0, 0); u.aL = L('g_arm', -.92, 1.65, .35); u.aR = L('g_arm', .92, 1.65, .35); u.head = L('g_head', 0, 2.2, .3);
   u.face = faceRig('g_eyes', {}, m); u.ouch = L('g_ouch', 0, 0, 0, false); u.bump = L('g_bump', 0, 0, 0, false); u.head.add(u.face.g, u.ouch, u.bump); u.ouch.visible = u.bump.visible = false;
