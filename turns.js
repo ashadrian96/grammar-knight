@@ -25,7 +25,7 @@ const TURNS = (() => {
   // After a question, or when a player has no hearts left. Returns false if the same player runs on.
   function swap() {
     if (!game || !R.turns) return false; keep(); const o = next(); if (o < 0 || o === game.at) return false;
-    if (R.hearts <= 0) postScore(), keep(); save(); use(o); dress(); Sound.hush(); Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); Object.assign(R, { over: 0, inv: 0, trip: 0, slide: 0, y: 0, vy: 0, lane: 1, x: 0, spin: 0, moss: null }); hudKey = ''; hud(); $('hint').hidden = true; card3(); chips(); return true;
+    if (R.hearts <= 0) postScore(), keep(); save(); use(o); dress(); Sound.hush(); Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); Object.assign(R, { over: 0, inv: 0, trip: 0, slide: 0, y: 0, vy: 0, lane: 1, x: 0, spin: 0, moss: null }); hudKey = ''; hud(); $('hint').hidden = true; liveStart(); card3(); chips(); return true;
   }
   function chips() { const l = game.sets.map((s, i) => { const me = i === game.at, h = me ? R.hearts : s.hearts, sc = Math.round(me ? R.score : s.score); return `<span class="${me ? 'on' : ''}"><b>${esc(who(i).name)}</b> ${I.heart}${h}<i>${sc} points</i></span>`; }).join(''); $('mates').hidden = false; if (l !== chips.was) $('mates').innerHTML = chips.was = l; }
   // Both are out of hearts

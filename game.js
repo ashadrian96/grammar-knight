@@ -578,7 +578,7 @@ function newRunQuick(ch) { R = fresh(true, ch); beginRun(ch); }
 function beginRun(ch) {
   if (![...roadSets(ch), ...wearSets(P.eq)].every(hasSet)) return loadThen([...roadSets(ch), ...wearSets(P.eq)], () => beginRun(ch));
   stopShow(); wizard.visible = princess.visible = false; flash(); Sound.hush(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: 0, chMiss: [], wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], coach: '', look: 0, secs: 0, dx: 0, dy: 9, spit: 0, stars: 0, spin: 0, flee: 0, moss: null, again: 0 });
-  Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); teach(P.coached || R.road ? 0 : 1); coach(''); R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
+  Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); teach(P.coached || R.road ? 0 : 1); coach(''); liveStart(); R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
   setTheme(ch); clearAll(); scenery(0); dress(); setCam('run'); Sound.music(ch); Sound.calm(false); $('quiz').hidden = true; R.gate = segment(); placeGate(); show('hud'); hudKey = ''; hud();
   dragon.visible = true; dragon.scale.setScalar(1.15); if (document.activeElement) document.activeElement.blur(); if (R.road) { R.hold = 3; R.count = 0; TS = 0; } else if (!R.teach) hint(R.safe ? 'Warm up! The first gate is safe.' : THEMES[ch].name, 2.4);
 }
@@ -659,9 +659,9 @@ function ask() {
 }
 function mark() { [...$('answers').children].forEach((b, i) => b.classList.toggle('on', i === R.lane)); gateBits.forEach((b, i) => { b.door.material.opacity = i === R.lane ? .75 : .3; }); }
 // The Go button comes when the pupil has chosen a word, so nobody runs before looking at the answers. It goes away in a dash.
-function choose() { R.chose = true; $('goBtn').hidden = false; $('goBtn').classList.remove('gone'); }
+function choose() { R.chose = true; if (R.live) liveDid('pick'); $('goBtn').hidden = false; $('goBtn').classList.remove('gone'); }
 $('goBtn').onclick = () => { $('goBtn').blur(); dash(); };
-function dash() { runOn(); if (mode !== 'run' || R.phase !== 'ask' || R.dash) return; R.dash = true; $('goBtn').classList.add('gone'); R.bonus = Math.round(Math.min(R.q, QT[R.std]) * 10); Sound.fx('dash'); }
+function dash() { runOn(); if (mode !== 'run' || R.phase !== 'ask' || R.dash) return; R.dash = true; if (R.live) liveDid('go'); $('goBtn').classList.add('gone'); R.bonus = Math.round(Math.min(R.q, QT[R.std]) * 10); Sound.fx('dash'); }
 // The chapter is not finished yet, so the road goes on to one more gate.
 function moreGate() { R.n--; R.next = segment(); const k = NEED - R.chRight; $('tip').innerHTML += `<small>${k > 0 ? `Grumble is still strong! ${k} more right ${k > 1 ? 'answers' : 'answer'} to go.` : 'Grumble is still flying. Hit him one more time!'}</small>`; }
 function judge() {
@@ -714,6 +714,7 @@ function duck() { if (R.over > 0 || notNow('duck')) return; didIt('duck'); if (R
 const act = { left: () => goLane(R.lane - 1), right: () => goLane(R.lane + 1), up: jump, down: duck, sword, shield };
 
 function hit(e) {
+  if (R.live && P.known[LIVEFOR[e.type]]) { delete P.known[LIVEFOR[e.type]]; save(); }
   R.guard = !R.safe && R.armour > 0; if (!R.guard) HA.red = RED; R.trip = .7; R.inv = 1.5; e.gone = .01; Sound.fx('hit'); if (!calmMotion) shake = .6; burst(e.x, 1, 0, ['#fff', '#ffe14d', '#c9d3e6'], 16, 6); R.sp *= .6; R.secs = Math.max(0, R.secs - 6);
   if (R.safe) hint(e.type === 'foe' || e.type === 'crate' ? 'No heart lost. ' + useSword : e.type === 'ball' ? 'No heart lost. ' + useShield : 'No heart lost. Try the next one!', 1.4); else if (R.armour > 0) { R.armour--; hint('Magic armour saved you!', 1.2); } else { R.hearts--; if (e.type === 'foe' || e.type === 'crate') hint(useSword, 1.4); if (e.type === 'ball') hint(useShield, 1.4); if (R.hearts <= 0) R.over = 1.6; } hud();
 }
@@ -735,22 +736,52 @@ const COACH = {
   go: ['Swipe up', 'Press the up arrow', ['↑'], 'to go!']
 };
 let byTouch = TOUCH, coachOn = ''; addEventListener('pointerdown', e => { byTouch = e.pointerType !== 'mouse'; }, true); addEventListener('keydown', () => { byTouch = false; }, true);
-function coach(k) {
-  if (k === coachOn) return; coachOn = k; const c = $('coach'); c.hidden = !k; if (!k) return;
+function coach(k, quiet) {
+  if (k === coachOn) return; coachOn = k; $('coachStage').textContent = ''; const c = $('coach'); c.hidden = !k; if (!k) return;
   const [touch, key, caps, why] = COACH[k], use = hero.userData.laser ? why.replace('sword', 'laser') : why; $('hint').hidden = true; hintT = 0;
   c.className = k + (byTouch ? ' touch' : ' keys') + (k === 'pick' || k === 'go' ? ' soft' : ''); $('coachDo').textContent = byTouch ? touch : key; $('coachWhy').textContent = use;
   $('coachKeys').innerHTML = caps.map(t => `<kbd>${t}</kbd>`).join('');
-  if (!$('quiz').hidden) return; // the question is being read aloud
+  if (!$('quiz').hidden || quiet) return; // the question is being read aloud
   Sound.say((byTouch ? touch.replace('here', k === 'sword' ? 'the right side' : 'the left side') : key) + ' ' + use + '.');
 }
 // While the game waits for one move, the other moves do nothing: the pop-up jumps to say "look here".
 function notNow(k) { if (!R || !R.coach || R.coach === k) return false; const b = $('coachCard'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); return true; }
-function didIt(k) { if (!R || R.coach !== k) return; R.coach = ''; R.tut.shift(); TS = 1; coach(''); Sound.hush(); Sound.fx('coin'); hint('Great!', .8); }
+function didIt(k) { if (R && R.live) return liveDid(k); if (!R || R.coach !== k) return; R.coach = ''; R.tut.shift(); TS = 1; coach(''); Sound.hush(); Sound.fx('coin'); hint('Great!', .8); }
 
 // The button "Hide tutorial" is there for as long as the tutorial is. It hides it for this run. The obstacle in front cannot hit the pupil.
-function teach(on) { R.teach = on; $('hideTut').hidden = !on; }
-function hideTutorial() { if (mode !== 'run' || !R.teach) return; teach(0); P.coached = 1; save(); R.tut = []; R.coach = ''; coach(''); TS = Math.max(TS, .6); if (R.phase === 'run') { Sound.hush(); R.inv = Math.max(R.inv, 1.4); hint('Now run!', 1); } $('hideTut').blur(); }
+function teach(on) { R.teach = on; $('hideTut').hidden = !on && !R.live; }
+function hideTutorial() { if (mode === 'run' && R.live) { P.met = 1; save(); liveStart(); $('hideTut').blur(); return; } if (mode !== 'run' || !R.teach) return; teach(0); P.coached = 1; save(); R.tut = []; R.coach = ''; coach(''); TS = Math.max(TS, .6); if (R.phase === 'run') { Sound.hush(); R.inv = Math.max(R.inv, 1.4); hint('Now run!', 1); } $('hideTut').blur(); }
 $('hideTut').onclick = hideTutorial;
+
+// ---------- First run with friends: the same pop-ups, but the game never stops ----------
+// Each one comes early ("Get ready...") for the next thing in the pupil's lane, and says NOW! when the move works.
+// P.known: how many times this player has done each move at the right time. After two times it has no pop-up. A hit brings it back.
+const LIVEFOR = { wall: 'move', low: 'jump', high: 'duck', foe: 'sword', crate: 'sword', ball: 'shield' }, LIVEALL = ['move', 'jump', 'duck', 'sword', 'shield', 'pick', 'go'], SOON = 3.2, NOW = { jump: .61, duck: .64, sword: 0, shield: .78 }, /* seconds before it arrives: a move made at once works, and so does one made a little later */ knows = k => (P.known[k] || 0) > (k === 'pick' || k === 'go' ? 0 : 1);
+let liveAt = { k: '', now: false };
+function liveStart() {
+  R.live = R.road && P.coached === undefined && !P.met ? 1 : 0; liveAt = { k: '', now: false }; coach(''); if (R.road) $('hideTut').hidden = !R.live; if (R.live) P.known = P.known || {};
+  const t = byTouch, how = [['&#8592; &#8594;', 'move'], ['&#8593;', 'jump'], ['&#8595;', 'slide'], [t ? 'Left side' : 'F', 'shield'], [t ? 'Right side' : 'Space', hero.userData.laser ? 'laser' : 'sword']];
+  $('turnHow').hidden = !R.live; $('turnHow').innerHTML = `<b>${t ? 'Swipe' : 'Press'}</b>` + how.slice(0, 3).map(liveRow).join('') + (t ? '<b>Tap</b>' : '') + how.slice(3).map(liveRow).join('');
+}
+const liveRow = ([key, what]) => `<span><kbd>${key}</kbd>${what}</span>`;
+function liveShow(k, now, side = 0) {
+  const id = k + (now ? '!' : '') + side; if (!k) { liveAt = { k: '', now: false }; return coach(''); } if (liveAt.id === id) return; const first = liveAt.k !== k; coach(''); coach(k, !first);
+  const c = $('coach'); c.classList.add('live'); c.classList.toggle('now', now); c.classList.toggle('toL', side < 0); c.classList.toggle('toR', side > 0); if (side) $('coachDo').textContent = byTouch ? 'Swipe ' + (side < 0 ? 'left' : 'right') : `Press the ${side < 0 ? 'left' : 'right'} arrow`;
+  if (side && !byTouch) $('coachKeys').innerHTML = `<kbd>${side < 0 ? '\u2190' : '\u2192'}</kbd>`; $('coachStage').textContent = k === 'pick' || k === 'go' ? '' : now ? 'NOW!' : 'Get ready...'; liveAt = { k, now, id };
+}
+function liveStep() {
+  if (R.hold > 0 || R.over > 0) return liveShow('');
+  if (R.phase === 'ask') { const k = R.dash ? '' : !R.chose && !knows('pick') ? 'pick' : R.chose && !knows('go') ? 'go' : ''; return liveShow(k, false); }
+  if (R.phase !== 'run') return liveShow('');
+  // The nearest thing in this lane
+  let e = null; for (const x of live) { const z = x.w - R.d; if (!LIVEFOR[x.type] || x.gone || z < .8 || z > R.sp * SOON || Math.abs(x.x - (R.lane - 1) * LANE) > 1.4) continue; if (!e || x.w < e.w) e = x; }
+  const k = e && LIVEFOR[e.type]; if (!k || knows(k) || e.did) return liveShow(''); if (k !== 'move') { liveShow(k, (e.w - R.d) / R.sp < (NOW[k] || .26 + (3.2 + R.sp * .15) / R.sp)); /* a sword reaches further at a higher speed */ liveAt.e = e; return; }
+  // Which way? A lane with a wall there is no good. A free lane is best. Not yet, if something is right beside him now.
+  const at = (l, w) => live.find(x => LIVEFOR[x.type] && !x.gone && Math.abs(x.w - w) < 1 && Math.abs(x.x - (l - 1) * LANE) < 1), a = R.lane, cost = l => { if (l < 0 || l > 2) return 9; const o = at(l, e.w); return !o ? 0 : o.type !== 'wall' ? 1 : 5; }, left = cost(a - 1), right = cost(a + 1), side = left === right ? 0 : left < right ? -1 : 1;
+  const beside = l => live.some(x => LIVEFOR[x.type] && !x.gone && x.w - R.d > -1.4 && x.w - R.d < R.sp * .3 && Math.abs(x.x - (l - 1) * LANE) < 1), way = side ? [a + side] : [a - 1, a + 1]; if (e.w - R.d > R.sp * .5 && way.some(beside)) return liveShow(''); liveShow('move', true, side); liveAt.e = e;
+}
+function liveDid(k) { if (liveAt.k !== k || !liveAt.now && k !== 'pick' && k !== 'go') return; liveKnow(k); if (R.phase === 'run') { Sound.fx('coin'); hint('Great!', .8); } }
+function liveKnow(k) { P.known[k] = (P.known[k] || 0) + 1; if (liveAt.e) liveAt.e.did = 1; liveShow(''); if (LIVEALL.every(knows)) { P.met = 1; R.live = 0; $('hideTut').hidden = true; } save(); }
 
 function runStep(dt) {
   // Speed of time. A question slows the world so that the gate arrives exactly when the time is up.
@@ -762,6 +793,7 @@ function runStep(dt) {
   // First run: stop where the right move, made now, always works.
   if (R.phase === 'run' && R.tut.length) { const t = R.tut[0], z = t.w - R.d; if (z < -1) R.tut.shift(); else if (R.coach || z < (t.k === 'sword' ? 4 : .6 + R.sp * .36) + R.sp / 10 && !(t.k === 'move' && R.lane !== 1)) { want = 0; if (!R.coach) coach(R.coach = t.k); R.step += dt * 7; } }
   if (R.teach && R.phase === 'ask') { R.look += dt; coach(R.dash ? '' : R.chose || R.look > 7 ? 'go' : 'pick'); }
+  if (R.live) liveStep();
   if (R.over > 0 || R.hold > 0) want = 0; TS = R.phase === 'ask' && !R.dash && R.q < R.qt - .4 ? want : lerp(TS, want, dt * (want < TS ? 11 : 4)); const s = stop > 0 ? 0 : dt * TS;
   if (R.phase === 'run') R.secs += s; R.sp = lerp(R.sp, goal, dt * 1.5); const v = R.sp * s; R.v = dt > 0 ? v / dt : 0; R.d += v; if (!R.safe || R.phase !== 'ask') R.score += v * .5; R.step += v; left -= v;
   for (const k in R.pow) if (R.phase !== 'ask') R.pow[k] -= s; R.inv -= dt; R.trip -= dt;
