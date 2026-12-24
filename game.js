@@ -120,6 +120,7 @@ function itemThumb(kind, it) {
 const geoCache = {}, pools = {}, live = [], fireMat = new THREE.MeshBasicMaterial({ vertexColors: true });
 function geoOf(kind) { return geoCache[kind] = geoCache[kind] || (CARDS[kind] ? cardGeo(kind) : forge([[kind]])); }
 const matOf = kind => CARDS[kind] ? cardMat(kind) : kind === 'ball' ? fireMat : /^(foe|pow_)/.test(kind) ? toon : world;
+const FAR = 30, farOf = (kind, z) => MESHES[kind + '~'] && (LIGHT || z < -FAR) ? kind + '~' : kind; // houses, towers and pyramids have a simple copy for far away and for slow devices
 function spawn(kind, w, x, y = 0, o = {}) {
   let m = (pools[kind] = pools[kind] || []).pop();
   if (!m) { m = new THREE.Mesh(geoOf(kind), matOf(kind)); if (kind !== 'ball') { solid(m); if (CARDS[kind]) m.customDepthMaterial = m.material.depth; if (/^d0_[45]/.test(kind)) m.castShadow = false; } if (o.shadow) m.add(blob(o.shadow)); scene.add(m); }
@@ -130,7 +131,7 @@ function clearAll() { bits.forEach(b => { if (b.t > 0) b.t = .001; }); while (li
 let decoW = 0;
 // Ready before it is needed: in each frame one new shape, picture or shader is made and drawn too small to see, so that nothing stops the run.
 const warmer = new THREE.Mesh(blobGeo, world), warmed = {}; warmer.scale.setScalar(1e-4); warmer.visible = false; scene.add(warmer); let todo = [];
-function soon(n) { todo.unshift(...[n, (n + 1) % 5].flatMap(t => ['paper' + t, 'low' + t, 'high' + t, 'wall' + t, ...THEMES[t].side.map((_, i) => `d${t}_${i}`)]), 'shaders', 'coin', 'foe', 'crate', 'ball', ...Object.keys(POWERS).map(k => 'pow_' + k)); }
+function soon(n) { todo.unshift(...[n, (n + 1) % 5].flatMap(t => ['paper' + t, 'low' + t, 'high' + t, 'wall' + t, ...THEMES[t].side.flatMap((_, i) => [`d${t}_${i}`, `d${t}_${i}~`].filter(k => k.length < 5 || MESHES[k]))]), 'shaders', 'coin', 'foe', 'crate', 'ball', ...Object.keys(POWERS).map(k => 'pow_' + k)); }
 function warm() {
   let k; do k = todo.shift(); while (k && warmed[k]); warmer.visible = false; if (!k) return; warmed[k] = 1;
   if (k === 'shaders') { if (hero.userData.laser && !ray) makeRay(); return renderer.compile(scene, camera); } if (k.startsWith('paper')) { const t = +k[5]; if (REAL.ok[t]) { const p = paper(t); ['road', 'ground', 'roadN', 'groundN'].forEach(q => renderer.initTexture(p[q])); envOf(t); } else if (t !== TH && !(warm.again > 40)) { warm.again = (warm.again || 0) + 1; warmed[k] = 0; todo.push(k); } return; }
@@ -863,7 +864,7 @@ function update(dt) {
   }
   if (mode !== 'pause') { HA.red -= dt; DG.red -= dt; redden(hero, pulse(HA.red)); redden(dragon, pulse(DG.red)); if (dragon.visible) poseDragon(stop > 0 ? 0 : dt); moveShots(dt); moveLaser(dt); if (mode !== 'run') stop -= dt; }
   const d = mode === 'run' || mode === 'pause' || mode === 'result' ? (R ? R.d : 0) : 0; if (mode === 'run') scenery(d);
-  for (let i = live.length - 1; i >= 0; i--) { const e = live[i], z = d - e.w; if (z > 14) { drop(i); continue; } if (e.fly && !e.gone) e.m.position.set(...e.fly); else e.m.position.set(e.x, e.y, z); e.m.visible = z > -SEE - 10; }
+  for (let i = live.length - 1; i >= 0; i--) { const e = live[i], z = d - e.w; if (z > 14) { drop(i); continue; } if (e.fly && !e.gone) e.m.position.set(...e.fly); else e.m.position.set(e.x, e.y, z); e.m.visible = z > -SEE - 10; if (MESHES[e.kind + '~']) { const g = geoOf(farOf(e.kind, z)); if (e.m.geometry !== g) e.m.geometry = g; } }
   if (road.material.map) { road.material.map.offset.y = (d / road.userData.m) % 1; ground.material.map.offset.y = (d / ground.userData.m) % 1; } followLight(TH); if (greens[2]) greens[2].kerb.visible = !(SH && SH.field); DRIFT.go.value = d % STRIP; DRIFT.t.value = calmMotion ? 0 : T; moveGlows(live, T, camera, renderer.domElement.height, [.5, .9, .45, .5, .9][TH]);
   moveBits(dt, back);
   const a = airGeo.attributes.position, down = TH === 1 || TH === 4 ? .5 : -1.1; for (let i = 0; i < AIR; i++) { let y = a.getY(i) + down * dt * (1 + i % 3 * .4), z = a.getZ(i) + back * dt; if (y < 0) y = 12; if (y > 12) y = 0; if (z > -3) z -= 42; a.setXYZ(i, a.getX(i) + Math.sin(T + i) * dt * .5, y, z); } a.needsUpdate = true;

@@ -283,7 +283,7 @@ const torch = () => [[G.tap, '#3c3452', 0, 1, 0, .5, 2, .5], [G.cyl, '#5b4f7a', 
 
 const THEMES = [
   { name: 'Sunny Village', sky: ['#1f8fe8', '#a9e6ff'], sun: ['#fff6c9', .78, .16, .07], fog: '#bfeaf5', hills: ['#8fd3a8', '#5fbf6e'], ground: ['#6ccb4f', '#5ab944'], road: ['#e9cf9b', '#d6b67c', '#b98f57'], light: ['#ffffff', '#cfe8ff', '#7fb35c'], air: '#ffd1e6',
-    side: [tree('#4db84a', '#7ad65c', '#8a5a34'), tree('#ff9ec7', '#ffc4de', '#8a5a34'), house('#fff0d2', '#e4573d'), house('#ffe3ec', '#3b7dd8'), flowers(['#ff6fa8', '#fff', '#a57bff']), flowers(['#ffd23f', '#ff7a4d']), tree('#4db84a', '#7ad65c', '#8a5a34')],
+    side: [tree('#4db84a', '#7ad65c', '#8a5a34'), tree('#ff9ec7', '#ffc4de', '#8a5a34'), house('#fff0d2', '#e4573d'), house('#ffe3ec', '#3b7dd8'), flowers(['#ff6fa8', '#fff', '#a57bff']), flowers(['#ffd23f', '#ff7a4d']), tree('#4db84a', '#7ad65c', '#8a5a34'), house('#fff0d2', '#d2a746'), house('#ffe3ec', '#56733a')],
     low: ['#b87742', '#fff'], high: ['#e4573d', '#ffd23f'],
     wall: () => [[G.box, '#a8733f', 0, .8, 0, 2, .7, 1.5], [G.sph, '#ffd45c', 0, 1.35, 0, 2, 1.6, 1.5], [G.sph, '#f3bd3d', .4, 1.75, .1, 1, .8, .9], ...[-1, 1].flatMap(s => [[G.cyl, '#7a4a26', s * 1.02, .5, .1, 1, .14, 1, 0, 0, Math.PI / 2], [G.cyl, '#ffc928', s * 1.08, .5, .1, .3, .14, .3, 0, 0, Math.PI / 2]])] },
   { name: 'Whispering Forest', sky: ['#26215f', '#4fa7a0'], sun: ['#f4f1d0', .2, .14, .055], fog: '#4d8f93', hills: ['#2f6a78', '#23525f'], ground: ['#2f7a5b', '#27694f'], road: ['#a58c78', '#8d7463', '#5c4a4a'], light: ['#dff5ff', '#a6c8ff', '#4a7a66'], air: '#f7ff9c',
