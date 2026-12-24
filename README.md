@@ -16,7 +16,7 @@ Based on the grammar lists in the Dokumen Kurikulum Tahun 1 (KP2027) and the DSK
 
 ## Play
 
-- **Online:** [ashadrian96.github.io/grammar-knight](https://ashadrian96.github.io/grammar-knight/). It opens after about 4 MB. The voices and music (18 MB) follow while you are in the menu.
+- **Online:** [ashadrian96.github.io/grammar-knight](https://ashadrian96.github.io/grammar-knight/). The menu opens after about 1 MB. The other models, pictures, music and voices (23 MB) follow while you are in the menu.
 - **Shortcut:** press **Add to desktop** in the menu (**Add to home screen** on a phone or tablet). It still needs internet.
 - **Without internet:** download `grammar-knight-offline.html` and double-click it. It is the whole game in one file and works without internet.
 - **Editable copy:** open `index.html`.
@@ -55,6 +55,7 @@ Teachers: open [teacher-guide.html](https://ashadrian96.github.io/grammar-knight
 - `questions.js`: the 450 questions (30 for each chapter and Standard), and `PLAN`, which says what each Standard learns in each chapter.
 - `lessons.js`: what Wizard Moss teaches, for each topic.
 - `game.js`: the story and the run. `QT` is the answer time in seconds for each Standard. `START`, `GROW` and `TOP` set the speed.
+- `load.js`: which files come first. `shapes/` holds the 3D models in small sets, cut from `meshes.js` by `blender/split_meshes.py`. Do not edit them by hand.
 - `multi.js`: play with friends on other devices: servers (`PLACES`), the waiting room, and how friends are shown. `turns.js`: two players on one device.
 - `models.js`: characters, hats, capes, and how they hold the sword and shield.
 - `look.js`: how the worlds look: shadows, grass and stones (`GREENS`), painted ground and sky, and glowing lights (`GLOWS`).

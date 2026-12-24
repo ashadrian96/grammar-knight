@@ -288,8 +288,6 @@ function realReady(set) {
     leafMats.forEach(m => REAL.pic[m.pic] && dressLeaf(m));
   }
   for (const k in cardMats) if (REAL.pic[cardMats[k].pic]) dressCard(cardMats[k]);
-  // Then the other worlds, one by one, so that they are ready before they are needed.
-  const next = [0, 1, 2, 3, 4].find(n => !REAL.asked[n]); if (next !== undefined) setTimeout(askReal, 1500, next);
   if (set === TH) { const n = TH; TH = -1; setTheme(n); }
 }
 

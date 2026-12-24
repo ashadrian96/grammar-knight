@@ -40,5 +40,6 @@ const TURNS = (() => {
   }
   let tick = 0; function step(dt) { if (game && game.sets && R && R.turns && mode === 'run' && (tick += dt) > .25) { tick = 0; chips(); } }
   function init() { $('turnsBtn').onclick = () => { chosen = []; page(); }; $('tNew').onsubmit = e => { e.preventDefault(); if (!add()) $('tName').focus(); }; $('tStart').onclick = () => { if ($('tName').value.trim()) return add(); if (chosen.length === 2) start(chosen.slice()); }; $('tBack').onclick = () => MP.servers(); }
-  return { init, swap, over, finish, step, page, get on() { return !!game; }, get game() { return game; } };
+  function shapesHere() { if (!$('turns').hidden) page($('tSays').textContent); }
+  return { init, swap, shapesHere, over, finish, step, page, get on() { return !!game; }, get game() { return game; } };
 })();

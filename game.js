@@ -55,7 +55,7 @@ let TH = -1, skyKey = '';
 const texCache = {};
 function setTheme(n) {
   if (TH === n) return; TH = n; const t = THEMES[n]; soon(n);
-  scene.fog.color.set(t.fog); light(n); air.material.color.set(t.air); plant(n); askReal(n); if (n < 4) askReal(n + 1);
+  scene.fog.color.set(t.fog); light(n); air.material.color.set(t.air); plant(n); if (mode !== 'menu') askReal(n);
   const c = paper(n); for (const [m, k] of [[ground, 'ground'], [road, 'road']]) { m.material.map = c[k]; m.material.normalMap = !LOW && c[k + 'N'] || null; m.userData.m = c[k + 'M']; m.material.needsUpdate = true; }
   skyKey = '';
 }
@@ -108,7 +108,8 @@ function thumb(key, make, y = 1.15, dist = 4.3) {
   return thumbs[key] = k.toDataURL();
 }
 const turned = (o, a) => { o.rotation.y = a; return o; };
-const charThumb = id => thumb('c' + id, () => turned(buildHero(id), .35), 1.62, 2.9);
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', canWear = id => id === 'leo' || hasSet(whoSet(id));
+const charThumb = id => !canWear(id) ? BLANK : thumb('c' + id, () => turned(buildHero(id), .35), 1.62, 2.9);
 function itemThumb(kind, it) {
   if (kind === 'c') return thumb('C' + it.id, () => turned(buildHero(it.id), .4), 1.35, 5.2);
   if (kind === 'h') return thumb('h' + it.id, () => turned(buildHero('leo', { hat: it.id }), .4), 2.05, 3.9);
@@ -118,12 +119,17 @@ function itemThumb(kind, it) {
 
 // ---------- Object pool: things on the road have a world position w ----------
 const geoCache = {}, pools = {}, live = [], fireMat = new THREE.MeshBasicMaterial({ vertexColors: true });
-function geoOf(kind) { return geoCache[kind] = geoCache[kind] || (CARDS[kind] ? cardGeo(kind) : forge([[kind]])); }
+// A model that is not here yet: its simple copy, or nothing. shapesHere() puts the real one in.
+const EMPTY = forge([]);
+function geoOf(kind) {
+  if (geoCache[kind]) return geoCache[kind]; if (CARDS[kind]) return geoCache[kind] = cardGeo(kind);
+  if (!here(kind)) { const other = kind.endsWith('~') ? kind.slice(0, -1) : kind + '~'; return here(other) ? geoOf(other) : EMPTY; } return geoCache[kind] = forge([[kind]]);
+}
 const matOf = kind => CARDS[kind] ? cardMat(kind) : kind === 'ball' ? fireMat : /^(foe|pow_)/.test(kind) ? toon : world;
 const FAR = 30, farOf = (kind, z) => MESHES[kind + '~'] && (LIGHT || z < -FAR) ? kind + '~' : kind; // houses, towers and pyramids have a simple copy for far away and for slow devices
 function spawn(kind, w, x, y = 0, o = {}) {
   let m = (pools[kind] = pools[kind] || []).pop();
-  if (!m) { m = new THREE.Mesh(geoOf(kind), matOf(kind)); if (kind !== 'ball') { solid(m); if (CARDS[kind]) m.customDepthMaterial = m.material.depth; if (/^d0_[45]/.test(kind)) m.castShadow = false; } if (o.shadow) m.add(blob(o.shadow)); scene.add(m); }
+  if (!m) { m = new THREE.Mesh(geoOf(kind), matOf(kind)); if (kind !== 'ball') { solid(m); if (CARDS[kind]) m.customDepthMaterial = m.material.depth; if (/^d0_[45]/.test(kind)) m.castShadow = false; } if (o.shadow) m.add(blob(o.shadow)); scene.add(m); } else m.geometry = geoOf(kind);
   m.visible = true; m.position.set(x, y, -999); m.rotation.set(0, o.ry || 0, 0); m.scale.setScalar(o.s || 1);
   const e = { kind, m, w, x, y, type: o.type || 'deco', k: o.k, gone: 0 }; live.push(e); return e;
 }function drop(i) { const e = live[i]; redden(e.m, false); e.m.visible = false; pools[e.kind].push(e.m); live[i] = live[live.length - 1]; live.pop(); }
@@ -133,7 +139,7 @@ let decoW = 0;
 const warmer = new THREE.Mesh(blobGeo, world), warmed = {}; warmer.scale.setScalar(1e-4); warmer.visible = false; scene.add(warmer); let todo = [];
 function soon(n) { todo.unshift(...[n, (n + 1) % 5].flatMap(t => ['paper' + t, 'low' + t, 'high' + t, 'wall' + t, ...THEMES[t].side.flatMap((_, i) => [`d${t}_${i}`, `d${t}_${i}~`].filter(k => k.length < 5 || MESHES[k]))]), 'shaders', 'coin', 'foe', 'crate', 'ball', ...Object.keys(POWERS).map(k => 'pow_' + k)); }
 function warm() {
-  let k; do k = todo.shift(); while (k && warmed[k]); warmer.visible = false; if (!k) return; warmed[k] = 1;
+  let k; do k = todo.shift(); while (k && warmed[k]); warmer.visible = false; if (!k) return; const need = k.startsWith('pow_') ? k : MESHES[k] ? k : ''; if (need && !here(need) && !CARDS[k]) { todo.push(k); return; } warmed[k] = 1;
   if (k === 'shaders') { if (hero.userData.laser && !ray) makeRay(); return renderer.compile(scene, camera); } if (k.startsWith('paper')) { const t = +k[5]; if (REAL.ok[t]) { const p = paper(t); ['road', 'ground', 'roadN', 'groundN'].forEach(q => renderer.initTexture(p[q])); envOf(t); } else if (t !== TH && !(warm.again > 40)) { warm.again = (warm.again || 0) + 1; warmed[k] = 0; todo.push(k); } return; }
   if (k.startsWith('pow_')) powThumb(k.slice(4)); warmer.geometry = geoOf(k); warmer.material = matOf(k); warmer.position.copy(camL); warmer.visible = true;
 }
@@ -182,9 +188,24 @@ function sign(i, w, how = '', keep = false) {
   b.tex.needsUpdate = true; if (!keep) { b.door.visible = true; b.door.material.color.set(how === 'bad' ? '#d0211c' : '#ffb648'); }
 }
 // ---------- Actors ----------
-let hero = null; const princess = buildPrincess(), dragon = buildDragon(), wizard = buildHero('wizard'); wizard.userData.shield.visible = false;
-scene.add(princess, dragon, wizard); princess.visible = dragon.visible = wizard.visible = false;
-function dress(eq = P.eq) { if (hero) { scene.remove(hero); hero.traverse(o => o.geometry && o.geometry !== blobGeo && o.geometry.dispose()); } hero = buildHero(eq.char, eq); scene.add(hero); gunName(); return hero; }
+let hero = null, princess = new THREE.Group(), dragon = new THREE.Group(), wizard = new THREE.Group(); // empty until their models are here
+[princess, dragon, wizard].forEach(a => { a.visible = false; });
+let actorsIn = false;
+function actorsReady() {
+  const add = a => { a.visible = false; a.userData.built = 1; scene.add(a); return a; };
+  if (!dragon.userData.built && hasSet('dragon')) dragon = add(buildDragon()); if (!princess.userData.built && hasSet('princess')) princess = add(buildPrincess());
+  if (!wizard.userData.built && hasSet('c_wizard')) { wizard = add(buildHero('wizard')); wizard.userData.shield.visible = false; }
+  if (!actorsIn && dragon.userData.built && princess.userData.built) { actorsIn = true; if (mode === 'menu' && hero && SHOWS.menu) startShow('menu'); }
+}
+// What this device can show now. Leo and no hat stand in for something that is still on its way.
+const dressed = eq => { const char = canWear(eq.char) ? eq.char : 'leo', w = hasSet('wear'); return { ...eq, char, hat: w ? eq.hat : 'none', cape: w ? eq.cape : 'none' }; };
+const wearSets = eq => [...(eq.char === 'leo' ? [] : [whoSet(eq.char)]), ...(eq.hat !== 'none' || eq.cape !== 'none' ? ['wear'] : [])];
+// load.js calls this for each new set.
+function shapesHere(set) {
+  actorsReady(); live.forEach(e => { e.m.geometry = geoOf(e.kind); }); if (mode === 'menu' || mode === 'room') { if (wearSets(P.eq).includes(set)) { const p = hero.position.clone(), r = hero.rotation.y; dress(); hero.position.copy(p); hero.rotation.y = r; } drawMenu(); }
+  if (!$('players').hidden) drawPlayers(); if (!$('board').hidden) drawBoard(); MP.shapesHere(set); TURNS.shapesHere();
+}
+function dress(eq = P.eq) { withShapes(wearSets(eq), () => {}); eq = dressed(eq); if (hero) { scene.remove(hero); hero.traverse(o => o.geometry && o.geometry !== blobGeo && o.geometry.dispose()); } hero = buildHero(eq.char, eq); scene.add(hero); gunName(); return hero; }
 function gunName() { if (!hero) return; const b = $('swordBtn').querySelector('b'), n = hero.userData.laser ? 'Laser' : 'Sword'; if (b) b.textContent = n; $('swordBtn').setAttribute('aria-label', n); }
 // Anyone who is hurt flashes red: the knight, Grumble and the monsters. Never more than three flashes a second, which is safe for children's eyes.
 const RED = 1.3, redMats = new Map(), pulse = t => t > 0 && (calmMotion || (RED - t) * 2.8 % 1 < .6);
@@ -225,7 +246,7 @@ const setPressed = (box, i) => [...box.children].forEach((b, k) => b.setAttribut
 
 function toMenu() {
   MP.leave(); TURNS.finish(); mode = 'menu'; HA.red = DG.red = 0; arc.visible = dome.visible = rim.visible = false; $('slowmo').style.opacity = 0; Sound.tempo(1); Sound.music(0); Sound.calm(false); Sound.hush(); setTheme(0); clearAll(); gates.visible = false; scenery(0);
-  stopShow(); hideStars(); princess.visible = dragon.visible = wizard.visible = false; dress(); hero.position.set(1, 0, 0); hero.rotation.y = -.25; feel(hero, 'happy'); setCam('menu'); drawMenu(); show('menu'); if (SHOWS.menu) startShow('menu');
+  stopShow(); hideStars(); princess.visible = dragon.visible = wizard.visible = false; dress(); hero.position.set(1, 0, 0); hero.rotation.y = -.25; feel(hero, 'happy'); setCam('menu'); drawMenu(); show('menu'); if (SHOWS.menu && actorsIn) startShow('menu');
 }
 const purse = () => I.coin + (P.free ? '\u221e' : P.coins); // \u221e: a teacher turned on unlimited coins for this player
 function drawMenu() {
@@ -289,7 +310,7 @@ function drawMap() {
 
 // Shop
 const SHOP = [['c', 'Characters', CHARS, 'char'], ['h', 'Hats', HATS, 'hat'], ['k', 'Capes', CAPES, 'cape'], ['t', 'Trails', TRAILS, 'trail']]; let sTab = 0, sPick = null;
-function openShop(tab) { stopShow(); princess.visible = dragon.visible = false; feel(hero, 'happy'); mode = 'shop'; setCam('shop'); $('tForm').hidden = true; show('shop'); sTab = tab; sPick = P.eq[SHOP[tab][3]]; drawShop(); }
+function openShop(tab) { const all = ['wear', ...CHARS.filter(c => c.id !== 'leo').map(c => whoSet(c.id))]; if (!all.every(hasSet)) return loadThen(all, () => openShop(tab), 'Opening the shop...'); stopShow(); princess.visible = dragon.visible = false; feel(hero, 'happy'); mode = 'shop'; setCam('shop'); $('tForm').hidden = true; show('shop'); sTab = tab; sPick = P.eq[SHOP[tab][3]]; drawShop(); }
 function drawShop() {
   const [k, , list, slot] = SHOP[sTab], own = id => P.owned.includes(k + ':' + id), it = by(list, sPick);
   $('purse2').innerHTML = purse(); $('shopTabs').innerHTML = SHOP.map(s => `<button>${s[1]}</button>`).join(''); setPressed($('shopTabs'), sTab);
@@ -433,6 +454,7 @@ function skip() {
 let S = null;
 function startStory(ch) { newRun(true, ch); }
 function startScene(def, ch, title, done) {
+  if (![...storySets(ch), ...wearSets(P.eq)].every(hasSet)) return loadThen([...storySets(ch), ...wearSets(P.eq)], () => startScene(def, ch, title, done), 'Opening the story...');
   stopShow(); hideStars(); mode = 'scene'; flash(); setTheme(ch); clearAll(); gates.visible = false; scenery(0); if (R) { R.d = 0; R.ch = ch; } // the story, its shows and the lesson all belong to this chapter
   for (let i = live.length - 1; i >= 0; i--) if (Math.abs(live[i].x) < 9 && live[i].w < 14) drop(i);
   dress(); setCam('scene'); $('quiz').hidden = true; $('slowmo').style.opacity = 0; S = { lines: linesFor(def, ch), i: -1, done, who: '', end: def === ENDING }; $('place').textContent = title; Sound.moss(S.lines.flatMap(x => [x.m, x.t, x.spot, x.hint, x.why, x.ask, x.lesson && lessonOf(ch).ask]).filter(Boolean).map(plain)); Sound.music(S.end ? 5 : ch); Sound.calm(true); Sound.tempo(1);
@@ -554,6 +576,7 @@ const fresh = (story, ch) => ({ story, ch, std: P.std, score: 0, coins: 0, right
 function newRun(story, ch, friends) { R = Object.assign(fresh(story, ch), friends); if (story) startScene(CHAPTERS[ch], ch, `Chapter ${ch + 1}: ${THEMES[ch].name}`, () => beginRun(ch)); else beginRun(ch); }
 function newRunQuick(ch) { R = fresh(true, ch); beginRun(ch); }
 function beginRun(ch) {
+  if (![...roadSets(ch), ...wearSets(P.eq)].every(hasSet)) return loadThen([...roadSets(ch), ...wearSets(P.eq)], () => beginRun(ch));
   stopShow(); wizard.visible = princess.visible = false; flash(); Sound.hush(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: 0, chMiss: [], wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], coach: '', look: 0, secs: 0, dx: 0, dy: 9, spit: 0, stars: 0, spin: 0, flee: 0, moss: null, again: 0 });
   Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); teach(P.coached || R.road ? 0 : 1); coach(''); R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
   setTheme(ch); clearAll(); scenery(0); dress(); setCam('run'); Sound.music(ch); Sound.calm(false); $('quiz').hidden = true; R.gate = segment(); placeGate(); show('hud'); hudKey = ''; hud();
@@ -804,7 +827,8 @@ function runStep(dt) {
     if (R.wait <= 0 && R.over <= 0) {
       $('quiz').hidden = true; if (R.story && R.n >= PER) return chapterDone(); const swapped = TURNS.swap();
       R.gate = R.next; R.next = null; placeGate(); R.phase = 'run'; teach(0); if (!P.coached && !R.road) { P.coached = 1; save(); } hint(R.again ? 'Same rule, new sentence!' : R.n ? 'Faster!' : 'Now run!', R.again ? 2 : 1); R.again = 0; if (swapped || R.hold > 0) $('hint').hidden = true; else Sound.fx('faster');
-      if (!R.story && R.n && R.n % PER === 0) { flash(); setTheme((TH + 1) % 5); Sound.music(TH); R.ch = TH; for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (/^(low|high|wall)\d/.test(e.kind)) spawn(e.type + TH, e.w, e.x, 0, { type: e.type, shadow: { low: 2, wall: 2.6 }[e.type] }); else if (e.type !== 'deco') continue; drop(i); } decoW = R.d - 14; hint(THEMES[TH].name, 2); }
+      if (!R.story && R.n && R.n % PER === 0 && !hasSet('w' + (TH + 1) % 5)) getSet('w' + (TH + 1) % 5); // the next world is still on its way: stay here
+      else if (!R.story && R.n && R.n % PER === 0) { flash(); setTheme((TH + 1) % 5); Sound.music(TH); R.ch = TH; for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (/^(low|high|wall)\d/.test(e.kind)) spawn(e.type + TH, e.w, e.x, 0, { type: e.type, shadow: { low: 2, wall: 2.6 }[e.type] }); else if (e.type !== 'deco') continue; drop(i); } decoW = R.d - 14; hint(THEMES[TH].name, 2); }
     }
   }
   if (R.phase !== 'ask') Sound.tempo(1 + Math.min(.4, (R.sp - 15) * .018));
@@ -915,8 +939,9 @@ function frame(t) {
 
 Sound.set({ on: DB.sound, music: DB.music, voice: DB.voice });
 function begin() {
-  if (REAL.on) return; REAL.on = 1; for (const k in REAL.ok) realReady(k === 'all' ? k : +k);
+  if (REAL.on) return; REAL.on = 1; actorsReady(); for (const k in REAL.ok) realReady(k === 'all' ? k : +k);
   if (wasSlow) lighten(1); setTheme(0); renderer.setSize(innerWidth, innerHeight, false); MP.init(); TURNS.init(); toMenu(); $('load').hidden = true; MP.arrive(); requestAnimationFrame(frame); Sound.start(); // plays at once where the browser allows it
 }
-// The first world's pictures come first. A slow line does not have to wait for them: the painted world is shown until they are here.
-Promise.race([Promise.all(['all', 0].map(k => REAL.wait && REAL.wait[k] || new Promise(ok => { const t = setInterval(() => { if (REAL.ok[k]) { clearInterval(t); ok(); } }, 100); }))), new Promise(ok => setTimeout(ok, 9000))]).then(begin);
+// On a fast line the menu waits a little for the first world's pictures. On a slow line it opens at once with the painted world, and the pictures come when they are ready.
+const FAST = performance.now() < 5000 && !(navigator.connection && /2g|3g/.test(navigator.connection.effectiveType)); loadRest(FAST);
+Promise.all([new Promise(ok => { const s = wearSets(P.eq); withShapes(s, ok); if (s.length) setTimeout(ok, FAST ? 6000 : 15000); }), Promise.race([Promise.all(['all', 0].map(k => REAL.wait && REAL.wait[k] || new Promise(ok => { const t = setInterval(() => { if (REAL.ok[k]) { clearInterval(t); ok(); } }, 100); }))), new Promise(ok => setTimeout(ok, FAST || typeof SHAPE_SETS === 'undefined' ? 6000 : 300))])]).then(begin);

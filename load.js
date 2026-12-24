@@ -1,0 +1,24 @@
+// LOADING. The menu needs only a few of the 3D models, so it opens after shapes/core.js. The other sets come one after the other while
+// you are in the menu. If somebody wants to play before a set is here, that set comes first and a loading bar is shown.
+// The no-internet file has all the models inside, so nothing is late there.
+const LATE = typeof SHAPE_SETS === 'undefined' ? {} : SHAPE_SETS, SHAPES = { ok: {}, asked: {}, wait: [] };
+for (const s in LATE) for (const k of LATE[s]) MESHES[k] = 1; // 1: this model exists, but it is not here yet
+const here = k => Array.isArray(MESHES[k]), hasSet = s => !LATE[s] || !!SHAPES.ok[s];
+const whoSet = id => 'c_' + id, ACTORS = ['dragon', 'princess', 'c_wizard'], roadSets = ch => ['road', 'dragon', 'w' + ch], storySets = ch => [...ACTORS, ...roadSets(ch)];
+// Every file in shapes/ calls this.
+function shapes(set, list) { Object.assign(MESHES, list); SHAPES.ok[set] = 1; if (typeof shapesHere === 'function' && REAL.on) shapesHere(set); checkWait(); }
+function getSet(s, done) { if (hasSet(s) || SHAPES.asked[s]) { if (done) done(); return; } SHAPES.asked[s] = 1; more('shapes/' + s + '.js', -20, done); }
+// Runs f as soon as these sets are here.
+function withShapes(sets, f) { sets = sets.filter(s => !hasSet(s)); if (!sets.length) return f(); SHAPES.wait.push({ sets, f }); sets.forEach(s => getSet(s)); }
+function checkWait() { SHAPES.wait = SHAPES.wait.filter(w => { if (!w.sets.every(hasSet)) return true; setTimeout(w.f); return false; }); }
+// The same with a loading bar on the whole screen.
+function loadThen(sets, f, text = 'Getting the road ready...') {
+  sets = sets.filter(s => !hasSet(s)); if (!sets.length) return f(); show(); $('load').hidden = false; const n = sets.length;
+  const t = setInterval(() => up(8 + 88 * sets.filter(hasSet).length / n, text), 150); up(8, text); withShapes(sets, () => { clearInterval(t); $('load').hidden = true; f(); });
+}
+// Everything else, in the order in which it is needed. The big recordings come late, so they do not slow down the models.
+function loadRest(fast) {
+  if (typeof SHAPE_SETS === 'undefined') return; const pics = n => d => { if (REAL.asked[n]) return d(); REAL.asked[n] = 1; more('real/' + (n === 'all' ? n : 'w' + n) + '.js', 0, d); }, set = s => d => getSet(s, d), file = f => d => more(f, 0, d);
+  const road = ['road', 'dragon', 'princess'].map(set), first = ['all', 0].map(pics), list = [...(fast ? [...first, ...road] : [...road, ...first]), set('c_wizard'), set('wear'), file('music.js'), set('w1'), pics(1), file('voice.js'), ...['c_rosa', 'c_ninja', 'c_panda', 'c_gold', 'c_robot', 'c_artiea', 'w2'].map(set), pics(2), set('w3'), pics(3), set('w4'), pics(4)];
+  const next = () => { const j = list.shift(); if (j) j(next); }; next(); if (fast) { next(); next(); } // a fast line takes three files at a time
+}

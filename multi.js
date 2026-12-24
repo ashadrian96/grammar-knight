@@ -32,8 +32,8 @@ const MP = (() => {
     const t = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false })); t.renderOrder = 12; return t;
   }
   function body(m) {
-    const look = JSON.stringify([m.name, m.eq, m.slot]); if (m.o && m.look === look) return; dropBody(m); m.look = look;
-    m.o = buildHero(m.eq.char, m.eq); m.o.traverse(x => { if (x.isMesh && LIGHT) x.castShadow = false; }); m.tag = nameTag(m); m.o.visible = m.tag.visible = false; scene.add(m.o, m.tag);
+    withShapes(wearSets(m.eq), () => {}); const now = dressed(m.eq), look = JSON.stringify([m.name, now, m.slot]); if (m.o && m.look === look) return; dropBody(m); m.look = look;
+    m.o = buildHero(now.char, now); m.o.traverse(x => { if (x.isMesh && LIGHT) x.castShadow = false; }); m.tag = nameTag(m); m.o.visible = m.tag.visible = false; scene.add(m.o, m.tag);
   }
   const putTag = (m, x, y, z, k) => { m.tag.visible = true; m.tag.material.depthTest = !!R && R.phase === 'ask'; /* a name is never hidden, but it must not cover the words on the gates */ m.tag.position.set(x, y, z); m.tag.scale.set(2.5 * k, .547 * k, 1); };
   // Everybody stands next to each other in the waiting room.
@@ -153,23 +153,24 @@ const MP = (() => {
   const newCode = i => { const a = new Uint32Array(4); crypto.getRandomValues(a); return PLACES[i][0] + [...a].map(n => ABC[n % ABC.length]).join(''); };
   function servers(text = '') {
     show('servers'); $('codeNote').textContent = text;
-    $('places').innerHTML = PLACES.map(([, name, kind, col]) => `<button style="background:${col}"><img alt="" src="${thumb('sv' + kind, () => { const m = new THREE.Mesh(geoOf(kind), matOf(kind)), b = new THREE.Box3().setFromObject(m), g = new THREE.Group(), s = 2.5 / Math.max(b.max.y - b.min.y, b.max.x - b.min.x); m.position.y = -b.min.y; g.add(m); g.scale.setScalar(s); g.rotation.y = .5; return g; }, 1.15, 5)}"><b>${name}</b></button>`).join('');
+    $('places').innerHTML = PLACES.map(([, name, kind, col]) => `<button style="background:${col}"><img alt="" src="${!here(kind) ? BLANK : thumb('sv' + kind, () => { const m = new THREE.Mesh(geoOf(kind), matOf(kind)), b = new THREE.Box3().setFromObject(m), g = new THREE.Group(), s = 2.5 / Math.max(b.max.y - b.min.y, b.max.x - b.min.x); m.position.y = -b.min.y; g.add(m); g.scale.setScalar(s); g.rotation.y = .5; return g; }, 1.15, 5)}"><b>${name}</b></button>`).join('');
     [...$('places').children].forEach((b, i) => b.onclick = () => enter(newCode(i), true));
   }
   function showRoom() {
     address(); room.at = 'room'; room.ready = false; mode = 'room'; stopShow(); clearAll(); gates.visible = false; setTheme(room.place); scenery(0); hideStars(); princess.visible = dragon.visible = wizard.visible = false; R = null; Sound.music(room.place); Sound.calm(false); Sound.tempo(1);
-    dress(); hero.userData.onStage = 0; setCam('room'); show('room'); $('friendNote').textContent = ''; draw();
+    withShapes(need(), () => {}); dress(); hero.userData.onStage = 0; setCam('room'); show('room'); $('friendNote').textContent = ''; draw();
   }
   const link = () => (/^http/.test(location.protocol) ? location.href.split(/[?#]/)[0] : LINK) + '?room=' + room.code;
   function qrPicture(text) { const q = qrcode(0, 'M'); q.addData(text); q.make(); const n = q.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + 4} ${y + 4}h1v1h-1z`; $('roomQr').setAttribute('viewBox', `0 0 ${n + 8} ${n + 8}`); $('roomQr').innerHTML = `<path fill="#fff" d="M0 0h${n + 8}v${n + 8}H0z"/><path fill="#101a3c" d="${d}"/>`; }
+  const need = () => [...roadSets(room.place), ...wearSets(P.eq)], loaded = () => need().every(hasSet);
   let drawn = '';
   function draw() {
     if (!room) return; table(); chips(); if (mode !== 'room') return;
     if (drawn !== link()) qrPicture(drawn = link()); const name = PLACES[room.place][1], shutUp = room.link === 'shut', all = [{ name: P.name, std: P.std, eq: P.eq, ready: room.ready, at: 'room', me: 1 }, ...mates()], wait = all.filter(m => !m.ready), busy = mates().filter(m => m.at !== 'room');
     $('roomName').textContent = name; $('roomCode').textContent = room.code; $('roomTop').hidden = shutUp; $('roomQr').style.opacity = room.host && room.link !== 'ok' ? .25 : 1;
     $('knights').innerHTML = shutUp ? '' : all.map(m => `<li class="${m.me ? 'me' : ''}"><img alt="" src="${charThumb(m.eq.char)}"><span><b>${esc(m.name)}</b><small>${m.me ? 'You, ' : ''}Standard ${m.std}</small></span><span class="${m.ready ? 'yes' : 'no'}">${m.ready ? 'Ready!' : m.at === 'run' ? 'Running' : m.at === 'end' ? 'Resting' : 'Not ready'}</span></li>`).join('');
-    $('roomSays').textContent = shutUp ? room.text : room.link === 'wait' ? (room.host ? 'Opening the server...' : room.tries ? 'Trying again...' : 'Finding your friend...') : room.link === 'lost' ? 'Lost your friend. Trying again...' : busy.length ? `${busy.map(m => m.name).join(' and ')} will come back here after the run.` : all.length < 2 ? 'Your friend scans the picture, or types the code.' : !room.ready ? 'Press Ready to start!' : 'Waiting for ' + wait.map(m => m.name).join(' and ') + '.';
-    const b = $('readyBtn'); b.disabled = !shutUp && (room.link !== 'ok' || all.length < 2); b.textContent = shutUp ? 'Choose a server' : room.ready ? 'Not ready' : 'Ready!'; b.className = 'btn' + (room.ready ? ' white' : ''); lineUp();
+    $('roomSays').textContent = shutUp ? room.text : room.link === 'wait' ? (room.host ? 'Opening the server...' : room.tries ? 'Trying again...' : 'Finding your friend...') : room.link === 'lost' ? 'Lost your friend. Trying again...' : busy.length ? `${busy.map(m => m.name).join(' and ')} will come back here after the run.` : all.length < 2 ? 'Your friend scans the picture, or types the code.' : !loaded() ? 'Getting the road ready...' : !room.ready ? 'Press Ready to start!' : 'Waiting for ' + wait.map(m => m.name).join(' and ') + '.';
+    const b = $('readyBtn'); b.disabled = !shutUp && (room.link !== 'ok' || all.length < 2 || !loaded()); b.textContent = shutUp ? 'Choose a server' : room.ready ? 'Not ready' : 'Ready!'; b.className = 'btn' + (room.ready ? ' white' : ''); lineUp();
   }
   // The small list in the run: who is in front of you, who is behind you
   function chips() {
@@ -216,5 +217,7 @@ const MP = (() => {
   }
   // The page was opened from a friend's code picture
   function arrive() { const q = new URLSearchParams(location.search).get('room'); if (!q) return; const c = cleanCode(q); needPlayer(() => { if (goodCode(c)) enter(c, false); else servers('That code does not work. Ask your friend for a new one.'); })(); }
-  return { init, arrive, servers, step, pace, out, leave, back: () => room ? (showRoom(), changed()) : (toMenu(), servers()), draw, lineUp, get on() { return !!room; }, get room() { return room; } };
+  // New models are here: show them on the page that is open.
+  function shapesHere() { if (!$('servers').hidden) servers($('codeNote').textContent); if (!room) return; if (mode !== 'room') mates().forEach(m => m.o && body(m)); draw(); }
+  return { init, arrive, servers, shapesHere, step, pace, out, leave, back: () => room ? (showRoom(), changed()) : (toMenu(), servers()), draw, lineUp, get on() { return !!room; }, get room() { return room; } };
 })();

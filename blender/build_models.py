@@ -434,5 +434,6 @@ for f in sorted(glob.glob(os.path.join(HERE, 'cast_*.py'))):
 
 with open(os.path.join(HERE, '..', 'meshes.js'), 'w', encoding='utf-8') as f:
     f.write('// Made in Blender by blender/build_models.py. Do not edit by hand.\nconst MESHES = ' + json.dumps(OUT, separators=(',', ':')) + ';\n')
+exec(compile(open(os.path.join(HERE, 'split_meshes.py'), encoding='utf-8').read(), 'split_meshes.py', 'exec'), {'__file__': os.path.join(HERE, 'split_meshes.py')})
 print('PIECES', len(OUT), 'TRIS', sum(STATS.values()))
 print(json.dumps(STATS))

@@ -54,7 +54,7 @@ function bake(parts, shade = true) {
 const unpack = {};
 function piece(name) {
   if (unpack[name]) return unpack[name];
-  const [scale, meta, b64] = MESHES[name], s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+  if (!here(name)) return []; const [scale, meta, b64] = MESHES[name], s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
   const v = new DataView(u.buffer); let o = 0;
   return unpack[name] = meta.map(([c, n, m]) => {
     const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), idx = new Uint16Array(m);
