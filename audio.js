@@ -121,6 +121,8 @@ const Sound = (() => {
     heart() { run([76, 81, 88], .09, 'triangle', .35, .25); },
     win() { run([72, 72, 72, 76, 79, 76, 79, 84], .13, 'square', .17, .3); },
     slash() { const t = ac.currentTime; hiss(t, .2, .4, 2600, master, 'bandpass'); note(900, t, .16, 'triangle', .16, 240); },
+    laser() { const t = ac.currentTime; note(1900, t, .22, 'sawtooth', .1, 260); note(2600, t, .16, 'square', .05, 420); hiss(t, .16, .22, 5200, master, 'bandpass'); }, // Artiea's laser
+    screen() { const t = ac.currentTime; note(320, t, .3, 'sine', .22, 960); run([76, 83, 88], .035, 'sine', .22, .1); }, // his digital shield opens
     shield() { run([64, 71], .04, 'triangle', .3, .16); },
     clang() { const t = ac.currentTime; [1180, 1770, 2490, 3310].forEach((f, i) => note(f, t, .5 - i * .08, 'triangle', .2)); hiss(t, .1, .3, 3000); },
     bonk() { const t = ac.currentTime; note(420, t, .16, 'square', .16, 110); note(700, t + .05, .16, 'triangle', .3, 260); hiss(t, .08, .3, 1200); },

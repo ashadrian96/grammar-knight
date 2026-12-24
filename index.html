@@ -178,7 +178,8 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webk
 
 <section class="screen" id="shop" hidden><div class="sheet"><header><h2>Royal shop</h2><span class="row"><span class="chip" id="purse2"></span><button class="round" data-close aria-label="Close"></button></span></header>
   <div class="in"><div class="tabs" id="shopTabs"></div><div id="items"></div></div>
-  <footer><b id="pickName"></b><button class="btn" id="buyBtn"></button></footer></div></section>
+  <footer><b id="pickName"></b><button class="btn" id="buyBtn"></button></footer>
+  <form id="tForm" class="row" hidden style="padding:0 16px 14px"><input type="text" id="tCode" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Teacher code" aria-label="Teacher code" style="-webkit-text-security:disc;min-width:170px"><button class="btn">OK</button><b id="tNote" role="status" style="flex-basis:100%"></b></form></div></section>
 
 <section class="screen" id="board" hidden><div class="sheet"><header><h2>Leaderboard</h2><button class="round" data-close aria-label="Close"></button></header><div class="in"><div class="tabs" id="boardTabs"></div><ol class="board" id="ranks"></ol><p id="noRanks">No scores yet. Finish a run to be first!</p></div></div></section>
 

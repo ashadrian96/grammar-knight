@@ -75,5 +75,5 @@ Colour marks in sentences: `[who]` blue, `~verb~` orange, `{when}` purple, `^wro
 - The textures, skies, trees, plants and rocks come from Poly Haven (polyhaven.com). They are CC0: free to use, also in school, with no credit needed. The far castle was made for this game.
 
 ## Characters
-- `blender/cast_heroes.py` (Leo, Rosa, Aurum), `cast_friends.py` (Bao, Ninja, Wizard/Moss, Robo, hats, capes) and `cast_creatures.py` (Grumble, Aria, monsters) are run by `build_models.py`. Quick build of one file: `CAST=heroes python3 build_models.py`.
+- `blender/cast_heroes.py` (Leo, Rosa, Aurum), `cast_friends.py` (Bao, Ninja, Wizard/Moss, Robo, hats, capes) `cast_school.py` (Artiea) and `cast_creatures.py` (Grumble, Aria, monsters) are run by `build_models.py`. Quick build of one file: `CAST=heroes python3 build_models.py` (Artiea needs two: `CAST=friends,school`). Artiea's laser, shield of light and wings are in `models.js`.
 - Their materials (steel, hair, fur, velvet, skin, eyes...) are in the `CAST` table in `real.js`. A colour can name one: `'#8a5a34|leather'`.

@@ -136,7 +136,9 @@ const CHARS = [
       [G.box, '#6bffe0', 0, .29, .43, .3, .05, .04], [G.cyl, '#ff9f2e', -.53, .42, 0, .26, .14, .26, 0, 0, Math.PI / 2], [G.cyl, '#ff9f2e', .53, .42, 0, .26, .14, .26, 0, 0, Math.PI / 2],
       ...(h ? [] : [[G.cyl, '#93a2b8', 0, .93, 0, .06, .3, .06], [G.sph, '#ff4d4d', 0, 1.12, 0, .18]])] },
   { id: 'gold', name: 'King Aurum', price: 900, rate: .86, body: '#ffb800', trim: '#fff3b8', limb: '#ffd34d', boot: '#d08a00', skin: '#c98a5b', sword: 1, shield: '#f0413b',
-    head: h => [...face('#c98a5b'), ...helmet('#ffcf33', '#fff3b8', 0), ...(h ? [] : HATS.find(x => x.id === 'crown').parts(.12))] }
+    head: h => [...face('#c98a5b'), ...helmet('#ffcf33', '#fff3b8', 0), ...(h ? [] : HATS.find(x => x.id === 'crown').parts(.12))] },
+  // Artiea, the hero of the school: a laser in his right hand, a digital shield in his left hand, and wings (so he wears no cape)
+  { id: 'artiea', name: 'Artiea', price: 2000, rate: .9, body: '#1c1a66', trim: '#ff7410', limb: '#f3f4f9', boot: '#121040', skin: '#1c1e2b', laser: 1, wings: 1 }
 ];
 
 const HATS = [
@@ -193,12 +195,37 @@ function buildHero(charId, eq = {}) {
   u.aL = limb([[own('h_arm', c.id), pal]], -.5, 1.27, 0); u.aR = limb([[own('h_arm', c.id), pal]], .5, 1.27, 0);
   u.head = limb([[`head_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal], ...(hat.id === 'none' ? [] : [['hat_' + hat.id, pal, 0, ...hatFit(c.id, hat.id)]])], 0, 1.38, 0);
   u.face = faceRig(`face_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal); u.head.add(u.face.g); // eyes, brows and mouth move (act.js)
-  u.sword = limb([[own(c.staff ? 'staff' : 'sword', c.id), pal]], 0, -.47, .05); u.aR.add(u.sword); u.staff = !!c.staff; u.aim = AIM[c.staff ? 'staff' : 'rest'].slice();
-  u.shield = limb([[own('shield', c.id), pal]]); u.aL.rotation.z = -.2; u.aR.rotation.z = u.staff ? .5 : .2; grip(u, u.aim);
-  g.add(u.lL, u.lR, u.body, u.aL, u.aR, u.head, u.shield);
-  if (cape.cols) { u.cape = limb([['cape_' + cape.id]], 0, 1.32, -.3 + (CAPEFIT[c.id] || 0)); g.add(u.cape); }
+  u.laser = c.laser ? 1 : 0; u.sword = c.laser ? laserBeam() : limb([[own(c.staff ? 'staff' : 'sword', c.id), pal]], 0, -.47, .05); u.aR.add(u.sword); u.staff = !!c.staff; u.aim = AIM[c.staff ? 'staff' : 'rest'].slice();
+  u.shield = c.laser ? digitalShield() : limb([[own('shield', c.id), pal]]); u.aL.rotation.z = -.2; u.aR.rotation.z = u.staff ? .5 : .2; grip(u, u.aim);
+  // The arms hang in their own group. The other heroes hold the sword in the left hand; for Artiea the group is turned over, so his laser is in his right hand.
+  const arms = new THREE.Group(); arms.add(u.aL, u.aR, u.shield); if (c.laser) { arms.scale.x = -1; u.lL.position.x *= -1; u.lR.position.x *= -1; }
+  g.add(u.lL, u.lR, u.body, u.head, arms);
+  if (c.wings) { u.fans = [-1, 1].map(s => { const w = new THREE.Group(), p = [0, 1, 2].map(i => limb([[`wing_${c.id}_${i}`]])); w.add(...p); w.scale.x = s; w.position.set(s * .2, .56, -.33); u.body.add(w); return { w, p, s }; }); spread(u, .62); }
+  else if (cape.cols) { u.cape = limb([['cape_' + cape.id]], 0, 1.32, -.3 + (CAPEFIT[c.id] || 0)); g.add(u.cape); }
   return root;
 }
+// ---------- Artiea: light and wings ----------
+const lightMat = (color, opacity) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false, side: THREE.DoubleSide }), BEAMS = {};
+// The laser: a white line in a blue glow. It starts at the hand and is 1 long; beam() sets the length. u.beam: 0 = off, 1 = on.
+function laserBeam() {
+  const o = new THREE.Group(), tube = r => { const g = new THREE.CylinderGeometry(r, r, 1, 10, 6, true); g.translate(0, .5, 0); return g; };
+  BEAMS.beam = BEAMS.beam || [lightMat('#ffffff', 1), lightMat('#4cc8ff', .62), lightMat('#1f8dff', .3)];
+  o.add(...BEAMS.beam.map((m, i) => { const b = new THREE.Mesh(tube([.035, .075, .15][i]), m); b.renderOrder = 6 - i; b.frustumCulled = false; return b; })); const f = new THREE.Mesh(new THREE.SphereGeometry(.17, 12, 8), BEAMS.beam[1]); o.add(f); o.visible = false; return o;
+}
+function beam(u, k, len) { u.beam = k; u.sword.visible = k > .02; if (k > .02) u.sword.children.forEach((b, i) => { const w = k * (1 + Math.sin(T * 60 + i) * .12); b.scale.set(w, i < 3 ? len : w, w); }); }
+// The digital shield: a big six-sided shield of small blue tiles. It is shut (not there) until he needs it.
+function digitalShield() {
+  const o = new THREE.Group(); if (!BEAMS.tiles) {
+    BEAMS.tiles = [[], []]; const hex = (r, x, y, z) => { const g = new THREE.CircleGeometry(r, 6, Math.PI / 6); g.translate(x, y, z); return g; }, s = .165;
+    for (let q = -2; q <= 2; q++) for (let r = Math.max(-2, -q - 2); r <= Math.min(2, -q + 2); r++) { const x = s * Math.sqrt(3) * (q + r / 2), y = s * 1.5 * r; BEAMS.tiles[0].push([hex(s * .93, x, y, 0), (q - r + 9) % 3 ? '#2f9dff' : '#8fdcff']); BEAMS.tiles[1].push([new THREE.RingGeometry(s * .86, s * .95, 6, 1, Math.PI / 6).translate(x, y, .012), '#dff6ff']); }
+    BEAMS.tiles[1].push([new THREE.RingGeometry(.80, .86, 6, 1, 0), '#ffffff'], [new THREE.RingGeometry(.86, .90, 6, 1, 0), '#ff8a1f']); BEAMS.tiles = BEAMS.tiles.map(l => bake(l, false)); BEAMS.tileMat = [.5, .95].map(a => { const m = lightMat('#ffffff', a); m.vertexColors = true; return m; });
+  }
+  BEAMS.tiles.forEach((g, i) => { const m = new THREE.Mesh(g, BEAMS.tileMat[i]); m.renderOrder = 7 + i; o.add(m); }); return o;
+}
+// The wings. e: 0 = folded behind his back, 1 = wide open.
+function spread(u, e) { u.open = e; for (const { w, p, s } of u.fans) { w.rotation.set(0, s * (1.12 - .98 * e), s * (.02 + .42 * e)); p[1].rotation.z = -.2 + .34 * e; p[2].rotation.z = -.4 + .76 * e; } }
+function wings(u, to, dt, beat = 0) { if (u.fans) spread(u, u.open - (u.beat2 || 0) + (to - u.open + (u.beat2 || 0)) * Math.min(1, dt * 9) + (u.beat2 = beat)); }
+
 // The hands really hold things. Pose the arms first, then call grip().
 // aim: where the blade points, seen from the body (x = his right side, y = up, z = forward). The wrist turns to keep it there,
 // so the blade never swings through him when an arm moves. The shield always sits just outside the left hand.
@@ -206,10 +233,12 @@ function buildHero(charId, eq = {}) {
 const AIM = { rest: [.62, .72, .32], run: [.72, .6, .34], jump: [.52, .84, .12], slide: [.66, .7, .28], cheer: [.42, .9, .14], staff: [.03, .97, .2] };
 const gA = new THREE.Vector3(), gB = new THREE.Vector3(), gQ = new THREE.Quaternion(), gR = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0);
 function grip(u, aim, k = 0, far = .17) {
-  gA.fromArray(aim).normalize(); gQ.copy(u.aR.quaternion).invert(); u.sword.quaternion.setFromUnitVectors(UP, gA).premultiply(gQ);
-  u.sword.position.set(0, -.47, .02); if (u.staff) u.sword.position.add(gB.copy(gA).multiplyScalar(far).applyQuaternion(gQ));
+  if (u.laser) { // The light comes out of his hands. In the story, the laser shines like a sword when he lifts his arm up and out, never across his face.
+    u.sword.quaternion.setFromUnitVectors(UP, DOWN); u.sword.position.set(0, -.6, 0); if (!u.fire) { gB.set(0, -1, 0).applyQuaternion(u.aR.quaternion); beam(u, !u.fans || mode === 'run' || gB.x < .25 ? 0 : Math.max(0, Math.min(1, (gB.y - .3) * 4)), 1.1); }
+  } else { gA.fromArray(aim).normalize(); gQ.copy(u.aR.quaternion).invert(); u.sword.quaternion.setFromUnitVectors(UP, gA).premultiply(gQ);
+  u.sword.position.set(0, -.47, .02); if (u.staff) u.sword.position.add(gB.copy(gA).multiplyScalar(far).applyQuaternion(gQ)); }
   const turn = -1.25 * (1 - k), out = .23 + k * .17; gB.set(0, -.47, 0).applyQuaternion(u.aL.quaternion).add(u.aL.position);
-  u.shield.position.set(gB.x + Math.sin(turn) * out + k * .3, gB.y + .03 - k * .1, gB.z + Math.cos(turn) * out); u.shield.rotation.set(0, turn, 0); u.shield.scale.setScalar(.82 + k * .7);
+  u.shield.position.set(gB.x + Math.sin(turn) * out + k * .3, gB.y + .03 - k * .1, gB.z + Math.cos(turn) * out); u.shield.rotation.set(0, turn, 0); u.shield.scale.setScalar(u.laser ? Math.max(.001, k * 1.35) : .82 + k * .7); if (u.laser) { u.shield.visible = k > .02; u.shield.position.z += .25 * k; u.shield.position.x -= .06 * k; }
 }
 // Move both arms smoothly towards a pose. l and r are [x, y, z] turns.
 const gE = new THREE.Euler();

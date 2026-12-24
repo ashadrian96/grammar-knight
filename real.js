@@ -19,11 +19,12 @@ function picTex(k, srgb = true, repeat = true) {
 
 // ---------- Light ----------
 // For each world: sun colour and strength, sky light above and below, reflections, film brightness, light on the plants, fog
+// film: how much light the camera lets in. dim: makes the photo of the sky darker in the same way.
 const LIGHTS = [
-  { sun: '#ffe9c4', s: 2.5, sky: '#bcd6ff', low: '#7d8a5a', h: .75, env: .5, film: .74, plant: '#fff6e6', p: 1.5, fog: '#b4c8d4' },
+  { sun: '#ffe9c4', s: 2.5, sky: '#bcd6ff', low: '#7d8a5a', h: .66, env: .46, film: .6, plant: '#fff6e6', p: 1.5, fog: '#a3b8c6', dim: '#e4e8ee' },
   { sun: '#a9c4ff', s: .95, sky: '#7d9be0', low: '#26382f', h: .5, env: .32, film: 1, plant: '#8fb0e0', p: .5, fog: '#2b4a50' },
-  { sun: '#ffeccb', s: 2.0, sky: '#bfd6ff', low: '#b9c8dc', h: .62, env: .4, film: .56, plant: '#f2f6ff', p: 1.5, fog: '#bccbdc' },
-  { sun: '#ffcf8c', s: 2.7, sky: '#c9d8f2', low: '#b98a55', h: .6, env: .42, film: .62, plant: '#ffe6c0', p: 1.5, fog: '#cfae78' },
+  { sun: '#ffeccb', s: 2.0, sky: '#bfd6ff', low: '#8fa6cc', h: .5, env: .34, film: .36, plant: '#e6eeff', p: 1.45, fog: '#93a8c2', dim: '#bccadf' },
+  { sun: '#ffcf8c', s: 2.7, sky: '#c9d8f2', low: '#b98a55', h: .5, env: .36, film: .4, plant: '#ffe6c0', p: 1.5, fog: '#b8935f', dim: '#dccfc0' },
   { sun: '#ff9a5e', s: 1.7, sky: '#a878c8', low: '#6e2f22', h: .7, env: .5, film: .78, plant: '#ffb08c', p: .75, fog: '#7e3426' }
 ];
 const FILM = { value: .8 }, CARD = { value: new THREE.Color(1, 1, 1) }, DETAIL = { value: 0 }, DIM = { value: 1 };
@@ -312,6 +313,6 @@ function followLight(n) { castLight(n); const t = LIGHTS[n], k = hemi.intensity 
 
 // The photo of the sky, put so that its horizon is on the game's horizon
 function realSky(x, W, H, hz, n) {
-  const i = REAL.pic['sky' + n], d = H / camera.fov, w = 180 * d, h = 60 * d, top = H * hz - h * 56 / 60; x.imageSmoothingQuality = 'high'; if (top > 0) x.drawImage(i, 0, 0, i.width, 2, W / 2 - w / 2, 0, w, top + 1); x.drawImage(i, W / 2 - w / 2, top, w, h); x.fillStyle = LIGHTS[n].fog; const y = top + h; x.fillRect(0, y - 1, W, H);
+  const i = REAL.pic['sky' + n], d = H / camera.fov, w = 180 * d, h = 60 * d, top = H * hz - h * 56 / 60; x.imageSmoothingQuality = 'high'; if (top > 0) x.drawImage(i, 0, 0, i.width, 2, W / 2 - w / 2, 0, w, top + 1); x.drawImage(i, W / 2 - w / 2, top, w, h); if (LIGHTS[n].dim) { x.globalCompositeOperation = 'multiply'; x.fillStyle = LIGHTS[n].dim; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; } x.fillStyle = LIGHTS[n].fog; const y = top + h; x.fillRect(0, y - 1, W, H);
   const f = x.createLinearGradient(0, H * hz - H * .045, 0, H * hz + H * .02); f.addColorStop(0, LIGHTS[n].fog + '00'); f.addColorStop(1, LIGHTS[n].fog); x.fillStyle = f; x.fillRect(0, H * hz - H * .045, W, H);
 }

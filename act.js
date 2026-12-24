@@ -5,7 +5,7 @@
 // The mouth follows the real recording: Sound.voice() says who is speaking and how loud it is.
 
 // ---------- Faces ----------
-const EYE = 'fffdf8 fffbe6 2b1a2e'.split(' '), IRIS = '1f4f9c 4a86d8 17132b 54300f 8a5328 2d5f9e 5b8fd0 1c7350 3fae7c c96a00 ffc21a 1b1030'.split(' ');
+const EYE = 'fffdf8 fffbe6 2b1a2e'.split(' '), IRIS = '1f4f9c 4a86d8 17132b 54300f 8a5328 2d5f9e 5b8fd0 1c7350 3fae7c c96a00 ffc21a 1b1030 12a4f4 0a4298 5cd0ff'.split(' ');
 const faceParts = {};
 // Every loose part of a Blender piece, with its colour and its box.
 function loose(name) {
@@ -29,6 +29,7 @@ function partOf(p, robot, dragon) {
   const side = p.x < 0 ? 'browL' : 'browR';
   if (robot && p.c === '6bffe0') return p.y > .62 ? side : p.y < .35 ? 'mouth' : 'eyes';
   if (dragon) return EYE.includes(p.c) ? 'eyes' : IRIS.includes(p.c) || p.c === 'ffffff' ? 'iris' : side;
+  if (p.c === 'e8850a') return 'jaw'; // the lower beak of the eagle
   if (IRIS.includes(p.c)) return 'iris'; if (EYE.includes(p.c)) return 'eyes'; if (p.c === 'ffffff') return robot ? 'eyes' : p.y > .3 ? 'iris' : 'mouth';
   if (/^(6b3a1c|2e1512|1f213b|5b3417|a85a14)$/.test(p.c) && p.y > .55 || p.c === 'dfe3f2' && p.y > .5) return side;
   if (/^(6e1f2c|ff7f8f|e2557b|f2799a)$/.test(p.c) || p.c === 'dfe3f2' || p.c === '2a2c3d' && p.y < .32 || p.c === '5b3417') return 'mouth';
@@ -43,8 +44,8 @@ function faceRig(name, pal, mat = toon) {
   // The open mouth for talking, and closed eyes (happy or asleep).
   const at = MOUTHS[id] || (dragon && MOUTHS.g_eyes), S = dragon ? 2.3 : 1;
   if (at) { f.say = new THREE.Mesh(bake(robot ? [[G.sph, '#6bffe0', 0, 0, 0, .24, .18, .05], [G.sph, '#17304f', 0, 0, .012, .17, .11, .05]] : [[G.sph, '#5c1626', 0, 0, 0, .2 * S, .19 * S, .07 * S], [G.sph, '#ff7f8f', 0, -.05 * S, .014 * S, .12 * S, .07 * S, .06 * S], ...(dragon ? [] : [[G.sph, '#ffffff', 0, .062, .008, .14, .035, .06]])], false), mat); f.say.position.set(...at); f.say.visible = false; f.g.add(f.say); }
-  const e = sets.eyes ? Math.max(...sets.eyes.map(p => p.x)) : .17, ey = f.eyes ? f.eyes.position.y : .43, ez = dragon ? .66 : robot ? .43 : .44, ec = robot ? '#6bffe0' : dragon ? '#2a1150' : '#2b1a2e', k = dragon ? 1.9 : 1;
-  f.shut = new THREE.Mesh(bake([-1, 1].map(s => [G.smile, ec, s * e, 0, 0, .19 * k, .13 * k, .28 * k, -.05, s * .34, 0]), false), mat); f.shut.position.set(0, ey - .02 * k, ez); f.shut.visible = false; f.g.add(f.shut); f.ey = ey; f.k = k;
+  const e = sets.eyes ? Math.max(...sets.eyes.map(p => p.x)) : .17, ey = f.eyes ? f.eyes.position.y : .43, eagle = id === 'face_artiea', ez = dragon ? .66 : robot ? .43 : eagle ? .4 : .44, ec = robot ? '#6bffe0' : dragon ? '#2a1150' : '#2b1a2e', k = dragon ? 1.9 : 1;
+  f.shut = new THREE.Mesh(bake([-1, 1].map(s => [G.smile, ec, s * e, 0, 0, .19 * k, .13 * k, .28 * k, -.05, s * (eagle ? .62 : .34), 0]), false), mat); f.shut.position.set(0, ey - .02 * k, ez); f.shut.visible = false; f.g.add(f.shut); f.ey = ey; f.k = k;
   return f;
 }
 function rnd01(a, b) { return a + Math.random() * (b - a); }
@@ -74,6 +75,7 @@ function moveFace(f, dt, talk = 0) {
   for (const [b, s] of [[f.browL, 1], [f.browR, -1]]) if (b) { b.position.y = b.userData.at.y + (v.by + talk * .018) * G2; b.rotation.z = -v.bt * s * (f.dragon ? (v.bt < 0 ? 1.9 : .8) : 1); }
   const to = Math.max(v.o, talk); f.open += (to - f.open) * Math.min(1, dt * (to > f.open ? 34 : 20)); const o = f.open;
   if (f.say) { f.say.visible = o > .12; f.say.scale.set(.72 + o * .38 + (v.sx - 1) * .5, .2 + o * .95, 1); if (f.mouth && !/dfe3f2/.test(f.mc)) f.mouth.visible = o <= .12; }
+  if (f.jaw) { f.jaw.rotation.x = o * .3; f.jaw.position.y = f.jaw.userData.at.y - o * .015; }
   if (f.mouth) { if (f.mc) f.mouth.position.y = f.mouth.userData.at.y + o * .035; else f.mouth.scale.set(v.sx, v.sy, 1); }
 }
 
@@ -124,6 +126,7 @@ function perform(a, dt, v = {}) {
   u.head.rotation.set(H[0], H[1], H[2] + shiver); if (u.lL) { u.lL.rotation.x = up > .05 ? -.5 : st * .7 * walk; u.lR.rotation.x = up > .05 ? .35 : -st * .7 * walk; }
   const e = u.staff && !u.hold && !busy ? .5 : 0; u.aL.rotation.set(L[0] + st * .5 * walk, 0, L[1]); u.aR.rotation.set(R1[0] - st * .4 * walk, 0, Math.max(e, R1[1] + (u.staff ? .28 : 0)));
   if (u.sword) { const A = AIM[u.staff ? 'staff' : up > .1 || R1[1] > 1.4 ? 'cheer' : 'rest']; for (let i = 0; i < 3; i++) u.aim[i] += (A[i] - u.aim[i]) * Math.min(1, dt * 10); grip(u, u.aim, u.guardUp || 0); }
+  if (u.fans) { const wide = u.hop || mood === 'joy' || /^(wide|up|a_proud|roar)$/.test(u.hold || ''); wings(u, wide ? 1 : walk > .3 ? .12 : /^(sad|scared|cold|asleep)$/.test(mood) ? .05 : .6, dt, Math.sin(T * (wide ? 9 : 2.1)) * (wide ? .1 : .035)); }
   if (u.cape) u.cape.rotation.x = .12 + Math.sin(T * 2) * .05 + walk * .3 - s.v[12] * .02;
   if (u.wL) { const w = u.flap ? Math.sin(T * u.flap) * .75 : Math.sin(T * (busy ? 6 : 2.1)) * (busy ? .3 : .16) + (mood === 'angry' || u.now === 'roar' ? -.25 : 0); u.wL.rotation.y = w; u.wR.rotation.y = -w; }
   if (f) { f.look[0] += (Math.max(-1, Math.min(1, (yaw - H[1]) * 2.4 + (to ? 0 : yaw * 2))) - f.look[0]) * Math.min(1, dt * 16); f.look[1] += ((mood === 'think' ? .9 : -pitch * 1.4) - f.look[1]) * Math.min(1, dt * 12); moveFace(f, dt, talk); }

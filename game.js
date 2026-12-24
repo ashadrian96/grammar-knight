@@ -223,9 +223,10 @@ function toMenu() {
   mode = 'menu'; HA.red = DG.red = 0; arc.visible = dome.visible = rim.visible = false; $('slowmo').style.opacity = 0; Sound.tempo(1); Sound.music(0); Sound.calm(false); Sound.hush(); setTheme(0); clearAll(); gates.visible = false; scenery(0);
   stopShow(); hideStars(); princess.visible = dragon.visible = wizard.visible = false; dress(); hero.position.set(1, 0, 0); hero.rotation.y = -.25; feel(hero, 'happy'); setCam('menu'); drawMenu(); show('menu'); if (SHOWS.menu) startShow('menu');
 }
+const purse = () => I.coin + (P.free ? '\u221e' : P.coins); // \u221e: a teacher turned on unlimited coins for this player
 function drawMenu() {
   $('whoBtn').innerHTML = `<img alt="" src="${charThumb(P.eq.char)}"><span>${esc(P.name)}<small>Standard ${P.std}</small></span>`;
-  $('purse').innerHTML = I.coin + P.coins; $('sndBtn').innerHTML = I.snd; $('voiceBtn').innerHTML = I.voice; $('musBtn').innerHTML = I.mus; $('musBtn').setAttribute('aria-pressed', DB.music);
+  $('purse').innerHTML = purse(); $('sndBtn').innerHTML = I.snd; $('voiceBtn').innerHTML = I.voice; $('musBtn').innerHTML = I.mus; $('musBtn').setAttribute('aria-pressed', DB.music);
   $('sndBtn').setAttribute('aria-pressed', DB.sound); $('voiceBtn').setAttribute('aria-pressed', DB.voice);
 }
 $('playBtn').innerHTML = I.play + 'Play story'; $('endBtn').innerHTML = I.run + 'Endless run'; $('charBtn').innerHTML = I.who + 'Characters'; $('shopBtn').innerHTML = I.shop + 'Shop'; $('boardBtn').innerHTML = I.cup + 'Leaderboard'; $('pauseBtn').innerHTML = I.pause; $('swordBtn').innerHTML = I.sword + '<small><i>Space</i><b>Sword</b></small>'; $('shieldBtn').innerHTML = I.guard + '<small><i>F</i><b>Shield</b></small>';
@@ -284,18 +285,30 @@ function drawMap() {
 
 // Shop
 const SHOP = [['c', 'Characters', CHARS, 'char'], ['h', 'Hats', HATS, 'hat'], ['k', 'Capes', CAPES, 'cape'], ['t', 'Trails', TRAILS, 'trail']]; let sTab = 0, sPick = null;
-function openShop(tab) { stopShow(); princess.visible = dragon.visible = false; feel(hero, 'happy'); mode = 'shop'; setCam('shop'); show('shop'); sTab = tab; sPick = P.eq[SHOP[tab][3]]; drawShop(); }
+function openShop(tab) { stopShow(); princess.visible = dragon.visible = false; feel(hero, 'happy'); mode = 'shop'; setCam('shop'); $('tForm').hidden = true; show('shop'); sTab = tab; sPick = P.eq[SHOP[tab][3]]; drawShop(); }
 function drawShop() {
   const [k, , list, slot] = SHOP[sTab], own = id => P.owned.includes(k + ':' + id), it = by(list, sPick);
-  $('purse2').innerHTML = I.coin + P.coins; $('shopTabs').innerHTML = SHOP.map(s => `<button>${s[1]}</button>`).join(''); setPressed($('shopTabs'), sTab);
+  $('purse2').innerHTML = purse(); $('shopTabs').innerHTML = SHOP.map(s => `<button>${s[1]}</button>`).join(''); setPressed($('shopTabs'), sTab);
   [...$('shopTabs').children].forEach((b, i) => b.onclick = () => { sTab = i; sPick = P.eq[SHOP[i][3]]; drawShop(); });
   $('items').innerHTML = list.map(x => `<button aria-pressed="${x.id === sPick}"><img alt="" src="${itemThumb(k, x)}">${x.name}<span class="p ${own(x.id) ? 'own' : ''}">${P.eq[slot] === x.id ? 'Wearing' : own(x.id) ? 'Yours' : I.coin.replace('class="ico"', 'width="18" height="18"') + x.price}</span></button>`).join('');
   [...$('items').children].forEach((b, i) => b.onclick = () => { sPick = list[i].id; drawShop(); });
-  $('pickName').textContent = it.name; const b = $('buyBtn');
-  if (own(it.id)) { b.disabled = P.eq[slot] === it.id; b.textContent = b.disabled ? 'Wearing' : 'Wear it'; } else { b.disabled = P.coins < it.price; b.textContent = b.disabled ? `Need ${it.price - P.coins} more coins` : `Buy for ${it.price}`; }
-  b.onclick = () => { if (!own(it.id)) { P.coins -= it.price; P.owned.push(k + ':' + it.id); Sound.fx('buy'); burst(0, 1.6, .5, ['#ffe14d', '#ff6fa8', '#6fd6ff'], 30, 5); } P.eq[slot] = it.id; save(); drawShop(); };
+  $('pickName').textContent = k === 'k' && it.cols && by(CHARS, P.eq.char).wings ? it.name + ' (Artiea has wings, so he wears no cape.)' : it.name; const b = $('buyBtn');
+  if (own(it.id)) { b.disabled = P.eq[slot] === it.id; b.textContent = b.disabled ? 'Wearing' : 'Wear it'; } else { b.disabled = !P.free && P.coins < it.price; b.textContent = b.disabled ? `Need ${it.price - P.coins} more coins` : `Buy for ${it.price}`; }
+  b.onclick = () => { if (!own(it.id)) { if (!P.free) P.coins -= it.price; P.owned.push(k + ':' + it.id); Sound.fx('buy'); burst(0, 1.6, .5, ['#ffe14d', '#ff6fa8', '#6fd6ff'], 30, 5); } P.eq[slot] = it.id; save(); drawShop(); };
   dress({ ...P.eq, [slot]: sPick }); hero.position.set(0, 0, 0);
 }
+
+// For teachers: a hidden box takes a code that turns unlimited coins on or off for the player who is open. His own coins stay as they are.
+// Only a scrambled form of the code is here, because everybody can read this file.
+const T_SALT = '6c2d0b77d8963a91ea75b8d8', T_CODE = '7c0aa9ab18feaed16a79d0f9ef82d5063f9f70c137a2cd0c64b42fc7bdd97a3a'; let tTaps = [], tMiss = 0, tWait = 0;
+async function scramble(text) { const e = new TextEncoder(), k = await crypto.subtle.importKey('raw', e.encode(text.toLowerCase().replace(/[^a-z0-9]/g, '')), 'PBKDF2', false, ['deriveBits']); return [...new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: e.encode(T_SALT), iterations: 300000 }, k, 256))].map(b => b.toString(16).padStart(2, '0')).join(''); }
+$('purse2').onclick = () => { const t = performance.now(); tTaps = [...tTaps.filter(x => t - x < 3000), t]; if (tTaps.length > 4) { tTaps = []; $('tForm').hidden = false; $('tCode').value = $('tNote').textContent = ''; $('tCode').focus(); } };
+$('tForm').onsubmit = async e => {
+  e.preventDefault(); const text = $('tCode').value, who = P, say = m => { $('tNote').textContent = m; }; $('tCode').value = ''; if (!text.trim()) return; if (Date.now() < tWait) return say('Wait one minute. Then try again.');
+  let ok = false; try { ok = await scramble(text) === T_CODE; } catch (x) { return say('This browser cannot check the code.'); }
+  if (!ok) { if (++tMiss >= 5) { tMiss = 0; tWait = Date.now() + 60000; } return say('That is not the code.'); }
+  tMiss = 0; if (who.free) delete who.free; else who.free = 1; save(); Sound.fx('power'); drawShop(); say(`Unlimited coins are ${who.free ? 'on' : 'off'} for ${who.name}.`);
+};
 
 // Leaderboard: the best run of each player
 let bTab = 1;
@@ -498,17 +511,20 @@ const arcGeo = new THREE.RingGeometry(1.25, 2.35, 26, 1, -.2, Math.PI * .95); ar
 const dome = glow(new THREE.CircleGeometry(1.45, 30), '#3b9bff', .4), rim = glow(new THREE.RingGeometry(1.33, 1.52, 34), '#e2f5ff', .95);
 // After a wrong answer, a tap runs on once there was time to look.
 function runOn() { if (mode !== 'run' || R.phase !== 'told' || R.over > 0 || $('quiz').className !== 'bad' || R.moss) return false; if (R.wait > .9) { R.wait = .9; Sound.hush(); } return true; }
-function sword() { if (runOn()) return; if (R && R.safe && R.phase === 'ask') return dash(); if (mode !== 'run' || R.over > 0 || HA.slash > .08) return; HA.slash = SLASH; HA.block = 0; Sound.fx('slash'); }
-function shield() { if (runOn()) return; if (mode !== 'run' || R.over > 0 || HA.block > .45) return; HA.block = BLOCK; HA.slash = 0; Sound.fx('shield'); }
+function sword() { if (runOn()) return; if (R && R.safe && R.phase === 'ask') return dash(); if (mode !== 'run' || R.over > 0 || HA.slash > .08) return; HA.slash = SLASH; HA.block = 0; Sound.fx(hero.userData.laser ? 'laser' : 'slash'); }
+function shield() { if (runOn()) return; if (mode !== 'run' || R.over > 0 || HA.block > .45) return; HA.block = BLOCK; HA.slash = 0; Sound.fx(hero.userData.laser ? 'screen' : 'shield'); }
 const qBlock = new THREE.Quaternion().setFromUnitVectors(DOWN, new THREE.Vector3(.42, -.12, .9).normalize()), qSlash = new THREE.Quaternion(), vSlash = new THREE.Vector3();
 function poseArms(dt) {
   const u = hero.userData, away = Math.cos(hero.rotation.y), x = hero.position.x, z = hero.position.z; HA.slash = Math.max(0, HA.slash - dt); HA.block = Math.max(0, HA.block - dt); let far = .17;
   // Block: the left arm comes up in front, and the shield comes with it.
   HA.k = lerp(HA.k, HA.block > 0 ? 1 : 0, Math.min(1, dt * 22)); if (HA.k < .01) HA.k = 0; else u.aL.quaternion.slerp(qBlock, HA.k);
-  dome.visible = rim.visible = HA.k > .05; if (dome.visible) { const s = HA.k * (1 + Math.sin(T * 30) * .02); [dome, rim].forEach(m => { m.position.set(x, 1.25 + u.g.position.y, z + 1.1 * away); m.scale.setScalar(s); }); }
+  dome.visible = rim.visible = HA.k > .05 && !u.laser; if (dome.visible) { const s = HA.k * (1 + Math.sin(T * 30) * .02); [dome, rim].forEach(m => { m.position.set(x, 1.25 + u.g.position.y, z + 1.1 * away); m.scale.setScalar(s); }); }
   // Slash: the arm swings from his right side to the front, always outside the body. The blade leads the arm.
-  arc.visible = HA.slash > 0;
-  if (arc.visible) {
+  arc.visible = HA.slash > 0 && !u.laser; u.fire = HA.slash > 0;
+  if (u.laser && HA.slash > 0) { // The laser: the arm goes straight out and the light sweeps from the outside to the middle, as far as a sword reaches.
+    const p = 1 - HA.slash / SLASH, a = .3 - .62 * p * p * (3 - 2 * p); vSlash.set(-Math.sin(a), -.1, Math.cos(a)).normalize().applyQuaternion(qSlash.copy(u.g.quaternion).invert()); vSlash.x *= -1; u.aR.quaternion.slerp(qSlash.setFromUnitVectors(DOWN, vSlash), Math.min(1, .45 + p * 7)); u.body.rotation.y = p * .3 - .16;
+    beam(u, Math.min(1, p * 9, (1 - p) * 5), mode === 'run' ? 3.2 + R.sp * .15 : 3.4); if (mode === 'run' && Math.random() < dt * 40) { const l = rnd(1, 4); bit(x - away * (Math.sin(a) * l + .5), 1.1 + u.g.position.y, z + l * away, rnd(-1, 1), rnd(-.5, 1.5), 0, '#9fe4ff', .13, .3, 2); }
+  } else if (arc.visible) {
     const p = 1 - HA.slash / SLASH, e = 1 - (1 - p) ** 2, yaw = 1.45 - e * (u.staff ? 1.3 : 2), lead = yaw * 1.45; vSlash.set(Math.sin(yaw), .25 - e * .4, Math.cos(yaw)).normalize(); u.aR.quaternion.slerp(qSlash.setFromUnitVectors(DOWN, vSlash), Math.min(1, .35 + p * 6));
     u.aim = [Math.sin(lead), .55 - e * .5, Math.cos(lead)]; far = 1; u.body.rotation.y = .3 - e * .6; arc.position.set(x, 1.15 + u.g.position.y, z + .3 * away); arc.rotation.set(.12, (away < 0 ? 0 : Math.PI) + 1 - e * 2, .22); arc.material.opacity = .95 * (1 - p * p);
   } else u.body.rotation.y = 0;
@@ -689,6 +705,7 @@ function runStep(dt) {
   else if (air) armsTo(u, [-.7, 0, -.95 + up * .35], [-.25, 0, 1.75 + up * .4], st || AIM.jump, dt * 16);
   else armsTo(u, [-sw * .75, 0, -.24], [sw * .55, 0, .34], st || AIM.run, dt * 24);
   u.head.rotation.set(sl ? .8 - HA.k * .75 : air ? -.12 - up * .12 : -.08, 0, 0);
+  wings(u, air ? 1 : R.over > 0 ? .1 : 0, dt, air ? Math.sin(T * 16) * .1 : run * Math.sin(ph) * .03);
   if (u.cape) u.cape.rotation.x = .35 + run * .5 + Math.sin(R.step * .8) * .1; hero.children[1].scale.setScalar(1.3 - Math.min(.7, R.y * .3)); poseArms(dt);
   if (Math.random() < s * (P.eq.trail === 'none' ? 9 : 42) && R.y < .2) bit(R.x + rnd(-.35, .35), rnd(.1, P.eq.trail === 'none' ? .2 : .7), .5, rnd(-.6, .6), rnd(.5, 2.2), 0, pick(by(TRAILS, P.eq.trail).cols), P.eq.trail === 'none' ? .16 : .27, .6, 3);
   if (R.sp > 21 && TS > .8 && !calmMotion && Math.random() < s * (R.sp - 18) * 2) bit(pick([-1, 1]) * rnd(4.5, 8), rnd(1, 6), -28, 0, 0, 20, '#ffffff', .1, 1, 0);
@@ -805,7 +822,8 @@ function update(dt) {
     const v = voiceNow(); if (S) S.talk -= dt; hero.visible = true;
     if (mode !== 'result' && !S && !SH) HA.slash = 0; if (S && S.who === 'party') { [hero, princess, dragon].forEach((a, i) => { if (!a.userData.free) cheer(a, dt, i); }); if (Math.random() < dt * 30) bit(rnd(-5, 5), 6, rnd(-2, 2), rnd(-1, 1), 0, 0, pick(['#ff5d5d', '#ffe14d', '#4db8ff', '#4fd46b', '#ff6fa8']), .22, 2.4, 3); }
     else if (mode === 'result' && R && R.won || S && S.joy > 0) { cheer(hero, dt); if (S && (S.joy -= dt) <= 0) { feel(hero, 'happy'); pose(hero, null); } } else perform(hero, dt, v);
-    if (!(S && S.who === 'party')) { if (princess.visible) perform(princess, dt, v); if (dragon.visible) { dragon.userData.shadow.visible = dragon.position.y < .6; perform(dragon, dt, v); } if (wizard.visible) perform(wizard, dt, v); if (S && S.fly) flyAway(dt); } moveShow(dt); if (HA.slash > 0 || arc.visible) poseArms(dt);
+    if (!(S && S.who === 'party')) { if (princess.visible) perform(princess, dt, v); if (dragon.visible) { dragon.userData.shadow.visible = dragon.position.y < .6; perform(dragon, dt, v); } if (wizard.visible) perform(wizard, dt, v); if (S && S.fly) flyAway(dt); } moveShow(dt); if (HA.slash > 0 || arc.visible || hero.userData.fire) poseArms(dt);
+    if (mode === 'shop' && hero.userData.laser) { const u = hero.userData, c = T % 7; u.guardUp = lerp(u.guardUp || 0, c > 1.5 && c < 3.2 ? 1 : 0, Math.min(1, dt * 12)); if (u.guardUp > .01) { u.aL.quaternion.slerp(qBlock, u.guardUp); grip(u, u.aim, u.guardUp); } u.hold = c > 4.4 && c < 6.2 ? 'up' : null; }
     if (mode === 'shop') { hero.rotation.y = T * .8; if (P.eq.trail !== 'none' || sTab === 3) { const t = by(TRAILS, sTab === 3 ? sPick : P.eq.trail); if (t.id !== 'none' && Math.random() < dt * 30) bit(rnd(-.8, .8), .2, rnd(-.5, .5), rnd(-1, 1), rnd(1, 3), 0, pick(t.cols), .24, .8, 3); } }
   }
   if (mode !== 'pause') { HA.red -= dt; DG.red -= dt; redden(hero, pulse(HA.red)); redden(dragon, pulse(DG.red)); if (dragon.visible) poseDragon(stop > 0 ? 0 : dt); moveShots(dt); if (mode !== 'run') stop -= dt; }
