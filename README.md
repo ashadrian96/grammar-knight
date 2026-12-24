@@ -73,3 +73,7 @@ Colour marks in sentences: `[who]` blue, `~verb~` orange, `{when}` purple, `^wro
 - `real.js`: materials (`MADE`, `SIZE`, `ROUGH`), light of each world (`LIGHTS`), plants and rocks (`CARDS`, `LEAVES`) and the photo skies.
 - `real/`: the pictures. `all.js` is shared; `w0.js` to `w4.js` are the five worlds. The game loads world 1 first and the others while you play. Until a world has arrived, its painted version from `look.js` is shown.
 - The textures, skies, trees, plants and rocks come from Poly Haven (polyhaven.com). They are CC0: free to use, also in school, with no credit needed. The far castle was made for this game.
+
+## Characters
+- `blender/cast_heroes.py` (Leo, Rosa, Aurum), `cast_friends.py` (Bao, Ninja, Wizard/Moss, Robo, hats, capes) and `cast_creatures.py` (Grumble, Aria, monsters) are run by `build_models.py`. Quick build of one file: `CAST=heroes python3 build_models.py`.
+- Their materials (steel, hair, fur, velvet, skin, eyes...) are in the `CAST` table in `real.js`. A colour can name one: `'#8a5a34|leather'`.

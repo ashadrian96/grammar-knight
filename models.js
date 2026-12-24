@@ -64,10 +64,14 @@ function piece(name) {
     return { c, n, pos, nor, ao, idx };
   });
 }
+// A piece can have its own version for one character: h_body_leo is used in place of h_body when it exists.
+const own = (n, id) => MESHES[n + '_' + id] ? n + '_' + id : n;
+// A colour can say what it is made of: 'body|velvet', '#8a5a34|leather' (the names are in M, real.js).
+const madePart = (name, c, pal) => { const [k, m] = c.split('|'), made = madeOf(name, pal[k] || k); return m && m in M ? [pal[k] ? made[0] : k, M[m]] : made; };
 function forge(list, shade = .12) {
   const pos = [], nor = [], col = [], lay = [], idx = [], c = new THREE.Color(); let lo = 1e9, hi = -1e9;
   for (const [name, pal = {}, x = 0, y = 0, z = 0, s = 1] of list) for (const k of piece(name)) {
-    const b = pos.length / 3, made = madeOf(name, pal[k.c] || k.c); c.set(made[0]); for (let i = 0; i < k.n; i++) lay.push(made[1]);
+    const b = pos.length / 3, made = madePart(name, k.c, pal); c.set(made[0]); for (let i = 0; i < k.n; i++) lay.push(made[1]);
     for (let i = 0; i < k.n; i++) {
       const Y = k.pos[i * 3 + 1] * s + y, a = k.ao[i] / 255, d = 1 - a; lo = Math.min(lo, Y); hi = Math.max(hi, Y);
       pos.push(k.pos[i * 3] * s + x, Y, k.pos[i * 3 + 2] * s + z); nor.push(k.nor[i * 3], k.nor[i * 3 + 1], k.nor[i * 3 + 2]);
@@ -144,6 +148,22 @@ const HATS = [
   { id: 'top', name: 'Magic top hat', price: 110, parts: () => [[G.cyl, '#2b2350', 0, .9, -.02, 1.1, .07, 1.1], [G.cyl, '#2b2350', 0, 1.26, -.02, .7, .7, .7], [G.cyl, '#f0413b', 0, 1.02, -.02, .73, .16, .73]] },
   { id: 'crown', name: 'Royal crown', price: 200, parts: (dy = 0) => [[G.cyl, '#ffc928', 0, .95 + dy, -.03, .72, .22, .72], ...Array.from({ length: 6 }, (_, i) => { const a = i * Math.PI / 3 + Math.PI / 6; return [[G.cone, '#ffc928', Math.cos(a) * .3, 1.16 + dy, Math.sin(a) * .3 - .03, .2, .34, .2], [G.sph, i % 2 ? '#ff4d6d' : '#4dc3ff', Math.cos(a) * .3, 1.35 + dy, Math.sin(a) * .3 - .03, .12]]; }).flat(), [G.sph, '#ff4d6d', 0, .95 + dy, .34, .16]] }
 ];
+// How each hat sits on a head. down: how far below the top of the head its edge goes; r: the inside size of its edge; min, max: how much it may shrink or grow.
+const HATSIT = { party: { down: .075, r: .25, min: .85, max: 1.1 }, flower: { down: .2, r: .435, min: .8, max: 1.2 }, viking: { down: .25, r: .5, min: .8, max: 1.2 }, top: { down: .13, r: .365, min: .85, max: 1.15 }, crown: { down: .13, r: .355, min: .85, max: 1.2 } };
+// Small changes by hand for one head, or for one hat on one head ('panda' or 'panda_top'): [higher, z, size]
+const HATFIT = { robot_viking: [.05, -.01, 1.09], robot_flower: [.06, 0, 1.02], ninja_viking: [.03, 0, 1.04] };
+const hatFits = {};
+// Measure the head and find [height, z, size] for the hat, so that it touches the hair or helmet all round and never floats.
+function hatFit(id, hat) {
+  const key = id + '_' + hat; if (hatFits[key]) return hatFits[key];
+  const o = HATSIT[hat], P = piece(`head_${id}_1`), ears = id === 'panda', each = f => { for (const k of P) for (let i = 0; i < k.n * 3; i += 3) { const x = k.pos[i], y = k.pos[i + 1]; if (y > .4 && !(ears && y > .72 && Math.abs(x) > .2)) f(x, y, k.pos[i + 2]); } };
+  const ys = []; each((x, y, z) => { if (Math.hypot(x, z + .03) < .16) ys.push(y); }); ys.sort((a, b) => a - b); const top = ys.length ? ys[Math.floor(ys.length * .93)] : .86, at = top - o.down;
+  // The widest point of the head in 16 directions at the height of the edge
+  const far = new Array(16).fill(0); each((x, y, z) => { if (Math.abs(y - at) < .06) { const a = Math.round((Math.atan2(x, z + .03) / 6.2832 + 1) * 16) % 16; far[a] = Math.max(far[a], Math.hypot(x, z + .03)); } });
+  const mid = l => { const s = l.filter(v => v > 0).sort((a, b) => a - b); return s.length ? s[s.length >> 1] : 0; }, R = mid(far) || o.r, dz = ((far[0] || R) - (far[8] || R)) / 2, s = Math.max(o.min, Math.min(o.max, R / o.r));
+  const add = [HATFIT[id], HATFIT[key]].filter(Boolean).reduce((a, b) => [a[0] + b[0], a[1] + b[1], a[2] * b[2]], [0, 0, 1]);
+  return hatFits[key] = [at + add[0], -.03 + Math.max(-.05, Math.min(.05, dz)) + add[1], s * add[2]];
+}
 const CAPES = [
   { id: 'none', name: 'No cape', price: 0 },
   { id: 'red', name: 'Hero cape', price: 50, cols: ['#f0413b'] },
@@ -160,27 +180,23 @@ const TRAILS = [
 ];
 const by = (list, id) => list.find(x => x.id === id) || list[0];
 
-function capeParts(cape) {
-  const n = cape.cols.length, H = 1.05, out = [], rows = Math.max(n, 3);
-  for (let i = 0; i < rows; i++) out.push([G.box, cape.cols[i % n], 0, -(i + .5) * H / rows, -.02 - i * .1 / rows * 3, .7 + i * .3 / rows, H / rows + .01, .07, .18]);
-  if (cape.star) out.push([G.star, '#ffe14d', 0, -.5, -.2, .36, .36, .3, .18], [G.star, '#ffe14d', .24, -.24, -.14, .14, .14, .3], [G.star, '#ffe14d', -.24, -.8, -.26, .16, .16, .3]);
-  return out;
-}
+// The capes are cloth from Blender (cape_red, cape_leaf ...). How far behind the shoulders each character wears one.
+const CAPEFIT = { leo: -.04, rosa: -.03, gold: -.08, panda: -.1, ninja: -.05, wizard: -.12, robot: -.1 };
 
 // Built facing +z. userData holds the parts that move.
 function buildHero(charId, eq = {}) {
   const c = by(CHARS, charId), hat = by(HATS, eq.hat), cape = by(CAPES, eq.cape), root = new THREE.Group(), g = new THREE.Group();
   root.add(g, blob(1.3));
   const u = root.userData, pal = { body: c.body, trim: c.trim, limb: c.limb, boot: c.boot, skin: c.skin, belt: '#6b4327', shield: c.shield || c.body, blade: '#eef3ff' }; u.g = g; u.rate = c.rate || 1;
-  u.lL = limb([['h_leg', pal]], -.19, .64, 0); u.lR = limb([['h_leg', pal]], .19, .64, 0);
-  u.body = limb([['h_body', pal], ...(c.robe ? [['h_robe', pal]] : [])], 0, .66, 0);
-  u.aL = limb([['h_arm', pal]], -.5, 1.27, 0); u.aR = limb([['h_arm', pal]], .5, 1.27, 0);
-  u.head = limb([[`head_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal], ...(hat.id === 'none' ? [] : [['hat_' + hat.id, pal, 0, .04]])], 0, 1.38, 0);
+  u.lL = limb([[own('h_leg', c.id), pal]], -.19, .64, 0); u.lR = limb([[own('h_leg', c.id), pal]], .19, .64, 0);
+  u.body = limb([[own('h_body', c.id), pal], ...(c.robe && !MESHES['h_body_' + c.id] ? [['h_robe', pal]] : [])], 0, .66, 0);
+  u.aL = limb([[own('h_arm', c.id), pal]], -.5, 1.27, 0); u.aR = limb([[own('h_arm', c.id), pal]], .5, 1.27, 0);
+  u.head = limb([[`head_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal], ...(hat.id === 'none' ? [] : [['hat_' + hat.id, pal, 0, ...hatFit(c.id, hat.id)]])], 0, 1.38, 0);
   u.face = faceRig(`face_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal); u.head.add(u.face.g); // eyes, brows and mouth move (act.js)
-  u.sword = limb([[c.staff ? 'staff' : 'sword', pal]], 0, -.47, .05); u.aR.add(u.sword); u.staff = !!c.staff; u.aim = AIM[c.staff ? 'staff' : 'rest'].slice();
-  u.shield = limb([['shield', pal]]); u.aL.rotation.z = -.2; u.aR.rotation.z = u.staff ? .5 : .2; grip(u, u.aim);
+  u.sword = limb([[own(c.staff ? 'staff' : 'sword', c.id), pal]], 0, -.47, .05); u.aR.add(u.sword); u.staff = !!c.staff; u.aim = AIM[c.staff ? 'staff' : 'rest'].slice();
+  u.shield = limb([[own('shield', c.id), pal]]); u.aL.rotation.z = -.2; u.aR.rotation.z = u.staff ? .5 : .2; grip(u, u.aim);
   g.add(u.lL, u.lR, u.body, u.aL, u.aR, u.head, u.shield);
-  if (cape.cols) { u.cape = limb(capeParts(cape), 0, 1.32, -.3); g.add(u.cape); }
+  if (cape.cols) { u.cape = limb([['cape_' + cape.id]], 0, 1.32, -.3 + (CAPEFIT[c.id] || 0)); g.add(u.cape); }
   return root;
 }
 // The hands really hold things. Pose the arms first, then call grip().
@@ -204,7 +220,7 @@ function armsTo(u, l, r, aim, t) {
 function buildPrincess() {
   const root = new THREE.Group(), g = new THREE.Group(), u = root.userData; u.g = g; root.add(g, blob(1.6));
   u.aL = limb([['p_arm']], -.4, 1.28, 0); u.aR = limb([['p_arm']], .4, 1.28, 0); u.body = limb([['p_body']]); u.head = limb([['p_head']], 0, 1.38, 0);
-  u.face = faceRig('p_face', {}); u.head.add(u.face.g);
+  u.face = faceRig('p_face', {}); u.face.shut.scale.x = .86; u.head.add(u.face.g);
   g.add(u.body, u.aL, u.aR, u.head);
   return root;
 }
@@ -213,7 +229,10 @@ function buildDragon() {
   const root = new THREE.Group(), g = new THREE.Group(), u = root.userData, m = u.mat = cloneReal(toon); m.emissive = new THREE.Color(0);
   u.g = g; root.add(g); root.add(u.shadow = blob(3.6)); const L = (n, x, y, z, o) => limb([[n]], x, y, z, o, m);
   u.body = L('g_body', 0, 0, 0); u.aL = L('g_arm', -.92, 1.65, .35); u.aR = L('g_arm', .92, 1.65, .35); u.head = L('g_head', 0, 2.2, .3);
-  u.face = faceRig('g_eyes', {}, m); u.ouch = L('g_ouch', 0, 0, 0, false); u.bump = L('g_bump', 0, 0, 0, false); u.head.add(u.face.g, u.ouch, u.bump); u.ouch.visible = u.bump.visible = false;
+  u.face = faceRig('g_eyes', {}, m); u.face.shut.position.z = .7;
+  // His lower jaw really opens. It follows the talking mouth of act.js, which is not drawn itself.
+  const say = u.face.say; say.material = new THREE.MeshBasicMaterial({ visible: false }); u.jaw = L('g_jaw', 0, .24, .2, false); u.head.add(u.jaw);
+  u.jaw.updateMatrix = function () { this.rotation.x = -.065 + (u.ouch.visible ? .36 : say.visible && u.face.g.visible ? Math.max(0, say.scale.y - .24) * .48 : 0); THREE.Object3D.prototype.updateMatrix.call(this); }; u.ouch = L('g_ouch', 0, 0, 0, false); u.bump = L('g_bump', 0, 0, 0, false); u.head.add(u.face.g, u.ouch, u.bump); u.ouch.visible = u.bump.visible = false;
   u.wL = L('g_wing0', -.6, 1.6, -.6, false); u.wR = L('g_wing1', .6, 1.6, -.6, false);
   // Dizzy stars turn around his head when he is hurt.
   u.dizzy = new THREE.Group(); u.dizzy.userData.noRed = 1; u.dizzy.position.set(0, 3.95, .3); for (let i = 0; i < 5; i++) { const s = new THREE.Mesh(bake([[G.star, i % 2 ? '#ffffff' : '#ffe14d', 0, 0, 0, .55]], false), toon), a = i * Math.PI * .4; s.position.set(Math.cos(a) * 1.15, 0, Math.sin(a) * 1.15); u.dizzy.add(s); } u.dizzy.visible = false;

@@ -408,7 +408,8 @@ function skip() {
 let S = null;
 function startStory(ch) { newRun(true, ch); }
 function startScene(def, ch, title, done) {
-  stopShow(); hideStars(); mode = 'scene'; flash(); setTheme(ch); clearAll(); gates.visible = false; scenery(0); R && (R.d = 0); for (let i = live.length - 1; i >= 0; i--) if (Math.abs(live[i].x) < 9 && live[i].w < 14) drop(i);
+  stopShow(); hideStars(); mode = 'scene'; flash(); setTheme(ch); clearAll(); gates.visible = false; scenery(0); if (R) { R.d = 0; R.ch = ch; } // the story, its shows and the lesson all belong to this chapter
+  for (let i = live.length - 1; i >= 0; i--) if (Math.abs(live[i].x) < 9 && live[i].w < 14) drop(i);
   dress(); setCam('scene'); $('quiz').hidden = true; $('slowmo').style.opacity = 0; S = { lines: linesFor(def, ch), i: -1, done, who: '', end: def === ENDING }; $('place').textContent = title; Sound.moss(S.lines.flatMap(x => [x.m, x.t, x.spot, x.hint, x.why, x.ask, x.lesson && lessonOf(ch).ask]).filter(Boolean).map(plain)); Sound.music(S.end ? 5 : ch); Sound.calm(true); Sound.tempo(1);
   Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: S.end || ch > 1 }); dragon.userData.g.position.set(0, 0, 0); dragon.rotation.set(0, 0, 0);
   princess.visible = dragon.visible = wizard.visible = false; [hero, princess, dragon, wizard].forEach(a => { a.userData.onStage = 0; feel(a, 'calm'); }); show('scene'); nextLine();

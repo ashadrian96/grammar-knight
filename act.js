@@ -15,13 +15,13 @@ function loose(name) {
     for (let i = 0; i < k.n; i++) { const q = Math.round(k.pos[i * 3] * 900) + '_' + Math.round(k.pos[i * 3 + 1] * 900) + '_' + Math.round(k.pos[i * 3 + 2] * 900); if (q in at) p[f(i)] = f(at[q]); else at[q] = i; }
     for (let i = 0; i < k.idx.length; i += 3) { p[f(k.idx[i + 1])] = f(k.idx[i]); p[f(k.idx[i + 2])] = f(k.idx[i]); }
     for (let i = 0; i < k.idx.length; i += 3) { const r = f(k.idx[i]); (G1[r] = G1[r] || []).push(k.idx[i], k.idx[i + 1], k.idx[i + 2]); }
-    for (const r in G1) { const b = [9, 9, 9, -9, -9, -9]; for (const i of G1[r]) for (let a = 0; a < 3; a++) { const v = k.pos[i * 3 + a]; b[a] = Math.min(b[a], v); b[a + 3] = Math.max(b[a + 3], v); } out.push({ k, idx: G1[r], c: k.c.slice(1), x: (b[0] + b[3]) / 2, y: (b[1] + b[4]) / 2, z: b[5], b }); }
+    for (const r in G1) { const b = [9, 9, 9, -9, -9, -9]; for (const i of G1[r]) for (let a = 0; a < 3; a++) { const v = k.pos[i * 3 + a]; b[a] = Math.min(b[a], v); b[a + 3] = Math.max(b[a + 3], v); } out.push({ k, idx: G1[r], c: k.c.slice(1).split('|')[0], x: (b[0] + b[3]) / 2, y: (b[1] + b[4]) / 2, z: b[5], b }); }
   }
   return out;
 }
 function partGeo(list, pal, ox, oy) {
   const pos = [], nor = [], col = [], lay = [], c = new THREE.Color();
-  for (const { k, idx } of list) { const made = madeOf('face', pal[k.c] || k.c); c.set(made[0]); for (const i of idx) { lay.push(made[1]); const a = k.ao[i] / 255, d = 1 - a; pos.push(k.pos[i * 3] - ox, k.pos[i * 3 + 1] - oy, k.pos[i * 3 + 2]); nor.push(k.nor[i * 3], k.nor[i * 3 + 1], k.nor[i * 3 + 2]); col.push(c.r * (a + d * .22), c.g * (a + d * .16), c.b * (a + d * .4)); } }
+  for (const { k, idx } of list) { const made = madePart('face', k.c, pal); c.set(made[0]); for (const i of idx) { lay.push(made[1]); const a = k.ao[i] / 255, d = 1 - a; pos.push(k.pos[i * 3] - ox, k.pos[i * 3 + 1] - oy, k.pos[i * 3 + 2]); nor.push(k.nor[i * 3], k.nor[i * 3 + 1], k.nor[i * 3 + 2]); col.push(c.r * (a + d * .22), c.g * (a + d * .16), c.b * (a + d * .4)); } }
   const g = new THREE.BufferGeometry(); [['position', pos], ['normal', nor], ['color', col]].forEach(([n, v]) => g.setAttribute(n, new THREE.Float32BufferAttribute(v, 3))); g.setAttribute('lay', new THREE.Float32BufferAttribute(lay, 1)); return g;
 }
 // Which part of the face is it?

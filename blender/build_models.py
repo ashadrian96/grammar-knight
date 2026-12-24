@@ -1,7 +1,7 @@
 # GRAMMAR KNIGHT: builds every 3D model in Blender and writes ../meshes.js
 # Run:  blender --background --factory-startup --python build_models.py
 # Coordinates match the game: x right, y up, z towards the viewer.
-import bpy, bmesh, json, math, os, base64, struct, random, sys
+import bpy, bmesh, json, math, os, base64, struct, random, sys, glob
 from mathutils import Vector, Matrix, noise
 from mathutils.bvhtree import BVHTree
 
@@ -155,6 +155,10 @@ def union(parts, voxel, tris, smooth=6):
 
 # ---------- Finish: soft normals, baked shadow in the corners, packing ----------
 OUT, STATS = {}, {}
+# The characters have their own files: cast_*.py. They run last and can replace any piece.
+# Quick build of only some of them:  CAST=leo,dragon python3 build_models.py  (keeps every other piece that meshes.js already has)
+CAST = [x for x in os.environ.get('CAST', '').split(',') if x]; IN_CAST = False
+if CAST: OUT = json.loads(open(os.path.join(HERE, '..', 'meshes.js'), encoding='utf-8').read().split('const MESHES = ', 1)[1].rstrip().rstrip(';'))
 DIRS = []
 for i in range(26):
     y = 1 - (i + .5) / 26; r = math.sqrt(1 - y * y); a = i * 2.399963
@@ -162,6 +166,7 @@ for i in range(26):
 
 
 def piece(name, parts, q=1, floor=False, ao=.62, reach=.55, sharp=38):
+    if CAST and not IN_CAST: return
     chunks = {}
     for p in parts:
         if p[0] == 'union': bm = union(*p[2:]); col = p[1]
@@ -422,6 +427,10 @@ for k, p in PARTS.items():
     if k[0] == 'd' and k[1].isdigit(): piece(k, p, q=.62, floor=True, reach=.3, ao=.6)
     elif k[:3] in ('wal', 'low', 'hig'): piece(k, p, q=.8, floor=True, reach=.3, ao=.6)
 piece('coin', PARTS['coin'], q=.8, ao=.3)
+
+IN_CAST = True
+for f in sorted(glob.glob(os.path.join(HERE, 'cast_*.py'))):
+    if not CAST or os.path.basename(f)[5:-3] in CAST: exec(compile(open(f, encoding='utf-8').read(), f, 'exec'), globals())
 
 with open(os.path.join(HERE, '..', 'meshes.js'), 'w', encoding='utf-8') as f:
     f.write('// Made in Blender by blender/build_models.py. Do not edit by hand.\nconst MESHES = ' + json.dumps(OUT, separators=(',', ':')) + ';\n')

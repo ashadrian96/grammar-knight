@@ -34,12 +34,116 @@ const FILMED = `gl_FragColor.rgb = max(gl_FragColor.rgb, vec3(0.)) * uFilm; gl_F
 // ---------- Materials ----------
 // Every part of a model has a number that says what it is made of.
 const M = { none: 0, plaster: 1, wood: 2, roof: 3, stone: 4, sandstone: 5, snow: 6, cloth: 7, metal: 8, rock: 9, scales: 10, bark: 11, hay: 12, glow: 20, crystal: 21, skin: 22, gloss: 23, paint: 24 };
+// More names for the characters
+Object.assign(M, { plain: 0, steel: 30, gold: 31, mail: 32, leather: 33, hair: 34, fur: 35, velvet: 36, silk: 37, brocade: 38, horn: 39, wing: 40, eye: 41, iris: 42, eye2: 43, iris2: 44 }); // eye2, iris2: the big eyes of the dragon
 //              none plas wood roof ston sand snow clot meta rock scal bark hay
 const SIZE =  [1, .35, .6, .8, .4, .32, .3, 2.4, .8, .45, 1, .6, .5], BUMP = [0, .5, .9, 1.6, 1.8, 1.1, .8, .5, .12, 1.5, .55, 1.6, 1.2];
 const ROUGH = [.75, .95, .8, .8, .92, .92, .85, .95, .3, .9, .5, .95, 1];
 const farr = a => `float[${a.length}](${a.map(v => v.toFixed(3)).join()})`;
+// ---------- The characters ----------
+// They have their own shader (toon only; the scenery does not use it). Each material is one row of numbers:
+// layer in the stack (0: none; 1 to 12: the scenery's own; 13 and up: the pictures coatS and coatH), pictures per metre, bumps, how much of its light and dark
+// | rough, metal, fuzz (soft bright edge), coat (clear lacquer) | strands (1 hair, .5 silk), soft (skin), thin (light comes through), shine (strength of the plain highlight)
+const COATS = 11, CAST = {
+  0: [0, 1, 0, 0, .7, 0, .12, 0, 0, 0, 0, .7],
+  7: [18, 2, .32, .45, .9, 0, .32, 0, 0, 0, 0, .35],
+  8: [13, .8, .09, .7, .24, 1, 0, 0, 0, 0, 0, 1],
+  10: [22, .85, 1.1, 1, .38, 0, .15, 0, 0, 0, 0, 1.2],
+  21: [0, 1, 0, 0, .08, 0, .3, 1, 0, 0, .5, 1], 22: [23, 1.3, .16, 1, .52, 0, .14, 0, 0, 1, 0, .75], 23: [0, 1, 0, 0, .3, 0, 0, 1, 0, 0, 0, .5], 24: [13, .8, .04, .5, .42, .12, 0, .9, 0, 0, 0, .8],
+  30: [13, .8, .09, .7, .22, 1, 0, 0, 0, 0, 0, 1], 31: [13, .8, .1, .6, .27, 1, 0, 0, 0, 0, 0, 1], 32: [14, 1.9, 1.5, 1.15, .36, 1, 0, 0, 0, 0, 0, 1],
+  33: [15, 1.5, .8, 1, .46, 0, .06, .12, 0, 0, 0, .9], 34: [16, 1.6, .55, 1, .7, 0, .12, 0, 1, 0, 0, .15], 35: [17, 1.5, 1, 1.1, 1, 0, .6, 0, 0, 0, 0, .1],
+  36: [17, 3.4, .22, .35, 1, 0, 1.5, 0, 0, 0, 0, .05], 37: [18, 3, .04, .12, .42, 0, .35, 0, .8, 0, 0, .5], 38: [19, 2.1, .5, 1, .55, 0, .3, 0, .35, 0, 0, .7],
+  39: [20, 1.4, .3, .7, .36, 0, .1, .2, 0, .35, 0, 1], 40: [21, .8, .55, 1, .5, 0, .15, 0, 0, 0, 1, .6],
+  41: [0, 1, 0, 0, .3, 0, 0, 1, 0, .4, 0, .3], 42: [0, 1, 0, 0, .3, 0, 0, 1, 0, 0, 0, .3], 43: [0, 1, 0, 0, .3, 0, 0, 1, 0, .4, 0, .3], 44: [0, 1, 0, 0, .3, 0, 0, 1, 0, 0, 0, .3]
+};
+for (const k of [1, 2, 3, 4, 5, 6, 9, 11, 12]) CAST[k] = [k, SIZE[k], BUMP[k], 1, ROUGH[k], 0, .1, 0, 0, 0, 0, .8];
+const SKYC = { value: new THREE.Color() }, LOWC = { value: new THREE.Color() }, EVENC = { value: new THREE.Vector3(1, 1, 1) }, RIMC = { value: new THREE.Color() };
+const v4 = a => `vec4(${a.map(v => v.toFixed(3)).join()})`;
+function castReal(m, o) {
+  o = { low: LOW, ...o }; m.isReal = true; m.realOpt = o; realMats.push(m);
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { uFill: FILL, uFilm: FILM, uLay: LAY, uDetail: DETAIL, uSkyC: SKYC, uLowC: LOWC, uEvenC: EVENC, uRimC: RIMC });
+    const two = GL2() && !o.low;
+    s.vertexShader = s.vertexShader.replace('void main() {', `attribute float lay; varying float vLay, vHigh; varying vec3 vObj, vObjN; varying vec4 vMa, vMb, vMc;\nvoid main() {
+      vLay = lay; vObj = position; vObjN = normal; vHigh = (modelMatrix * vec4(position, 1.)).y; int Li = int(lay + .5);
+      ${Object.entries(CAST).map(([k, r]) => `if (Li == ${k}) { vMa = ${v4(r.slice(0, 4))}; vMb = ${v4(r.slice(4, 8))}; vMc = ${v4(r.slice(8))}; }`).join(' else ')} else { vMa = ${v4(CAST[0].slice(0, 4))}; vMb = ${v4(CAST[0].slice(4, 8))}; vMc = ${v4(CAST[0].slice(8))}; }`)
+      .replace('#include <color_vertex>', '#include <color_vertex>\n #ifdef USE_COLOR\n vColor = pow(vColor, vec3(2.2));\n #endif');
+    s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform float uFilm, uDetail, uFill; uniform vec3 uSkyC, uLowC, uEvenC, uRimC; varying float vLay, vHigh; varying vec3 vObj, vObjN; varying vec4 vMa, vMb, vMc;
+      ${two ? 'precision highp sampler2DArray; uniform sampler2DArray uLay; uniform mat3 normalMatrix; vec4 coat(vec2 p, float k) { vec4 t = texture(uLay, vec3(p, k)); return t; }' : ''}
+      // A simple picture of the world for reflections: dark ground, a sharp horizon, a bright sky with a soft window of light
+      vec3 studio(vec3 r) { float y = r.y; vec3 c = mix(uLowC * (.10 + .75 * smoothstep(-.05, -.9, y)), mix(uSkyC * .95, uSkyC * .28, smoothstep(.0, .75, y)), smoothstep(-.10, .09, y)); c += uSkyC * 1.7 * smoothstep(.1, .0, abs(y - .52) - .12) * smoothstep(.75, .55, abs(fract(atan(r.x, r.z) * .47746 + .25) - .5) * 2.); return c; }
+      void main() {`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        int L = int(vLay + .5); float isGlow = L == 20 ? 1. : 0., isCry = L == 21 ? 1. : 0., mark = .5; vec3 oN = normalize(vObjN), slope = vec3(0.); vec3 plain = diffuseColor.rgb;
+        ${two ? `if (uDetail > .5 && vMa.x > .5) { float k = floor(vMa.x + .5); vec4 a;
+          if (vMc.x > .9) { // hair: the strands run down from the crown
+            vec2 xz = vObj.xz; float r2 = max(dot(xz, xz), 2e-4), r1h = sqrt(r2), su = 7. / 6.28318; vec2 p = vec2(atan(xz.x, xz.y) * su, (r1h - vObj.y) * vMa.y * .4); vec3 px = dFdx(vObj), py = dFdy(vObj);
+            a = textureGrad(uLay, vec3(p, k), vec2((xz.y * px.x - xz.x * px.z) / r2 * su, -px.y * vMa.y * .4), vec2((xz.y * py.x - xz.x * py.z) / r2 * su, -py.y * vMa.y * .4));
+            slope = vec3(xz.y, 0., -xz.x) / r1h * (a.r * 255. - 128.) / 127.; diffuseColor.rgb *= mix(1., a.b * a.b * 2., vMa.w); mark = a.a;
+          } else {
+            vec3 w = pow(abs(oN), vec3(k > 12.5 ? 9. : 5.)); w /= w.x + w.y + w.z; vec3 q = vObj * vMa.y;
+            if (k > 12.5) { q.y = -q.y; vec4 ax = coat(q.zy, k), ay = coat(q.xz, k), az = coat(q.xy, k); a = ax * w.x + ay * w.y + az * w.z; vec2 gx = (ax.rg * 255. - 128.) / 127. * w.x, gy = (ay.rg * 255. - 128.) / 127. * w.y, gz = (az.rg * 255. - 128.) / 127. * w.z; slope = vec3(gy.x + gz.x, -gx.y - gz.y, gx.x + gy.y); diffuseColor.rgb *= mix(1., a.b * a.b * 2., vMa.w); }
+            else { a = coat(q.zy, k) * w.x + coat(q.xz, k) * w.y + coat(q.xy, k) * w.z; diffuseColor.rgb *= a.rgb * a.rgb * 2.; }
+            mark = a.a;
+            if (L == 10) { float t = a.b * a.b * 2. - 1.; diffuseColor.rgb *= mix(vec3(.80, .86, 1.12), vec3(1.16, 1.06, .92), smoothstep(-.35, .3, t)); }
+          } }` : ''}
+        // Eyes: the lid shades the top, and light collects at the bottom of the iris
+        float eyeY = vObj.y / (L > 42 ? 1.9 : 1.); if (L == 41 || L == 43) diffuseColor.rgb *= mix(vec3(1.), vec3(.50, .47, .58), smoothstep(.02, .125, eyeY)); if (L == 42 || L == 44) diffuseColor.rgb *= mix(1.75, .5, smoothstep(-.085, .06, eyeY));
+        diffuseColor.rgb *= mix(vec3(.55, .52, .56), vec3(1.), smoothstep(-.05, .34, vHigh)); // darker near the ground
+        if (L == 22) diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))), diffuseColor.rgb, .84) * vec3(1.17, 1.0, .965); if (vMb.y > .5 && diffuseColor.r > diffuseColor.b * 1.7) diffuseColor.rgb *= vec3(1.12, .90, .80); // rosy skin, warm gold`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * vMb.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMb.y;')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        ${two ? `if (uDetail > .5 && vMa.x > .5) { if (vMa.x > 12.5) { vec3 g = normalMatrix * slope * vMa.z; normal = normalize(normal - faceDirection * (g - normal * dot(g, normal))); }
+          else { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec2 dh = vec2(dFdx(mark), dFdy(mark)) * vMa.z * .085 / vMa.y; vec3 ra = cross(sy, normal), rb = cross(normal, sx); float det = dot(sx, ra); vec3 g = sign(det) * (dh.x * ra + dh.y * rb); float ad = abs(det); normal = normalize(ad * normal - g * min(1., ad * 1.4 / (length(g) + 1e-6))); } }` : ''}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += diffuseColor.rgb * (isGlow * 2.6 + isCry * .28 + uFill * .35 * (1. - .7 * metalnessFactor)); if (L == 42 || L == 44) totalEmissiveRadiance += diffuseColor.rgb * .35;`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        { vec3 V = geometry.viewDir, Nv = geometry.normal, wN = inverseTransformDirection(Nv, viewMatrix), base = diffuseColor.rgb; float ndv = saturate(dot(Nv, V)), edge = 1. - ndv, lit = saturate(wN.y * .5 + .5);
+          vec3 Ld = vec3(0., 1., 0.), Lc = vec3(0.);
+          #if NUM_DIR_LIGHTS > 0
+          Ld = directionalLights[0].direction; Lc = directionalLights[0].color;
+          #endif
+          float ndl = dot(Nv, Ld), wrap = saturate(ndl * .5 + .5); vec3 air = mix(uLowC, uSkyC, lit), Rw = inverseTransformDirection(reflect(-V, Nv), viewMatrix);
+          float form = mix(.66, 1.04, smoothstep(-.75, .55, wN.y)); reflectedLight.directDiffuse *= .76 * form; reflectedLight.indirectDiffuse *= .8 * form; reflectedLight.directSpecular *= vMc.w; if (vMb.y < .5) reflectedLight.indirectSpecular *= vMc.w;
+          if (vMb.y > .5) { vec3 st = studio(Rw); st = mix(vec3(dot(st, vec3(.3, .5, .2))), st, .55);
+            #ifdef USE_ENVMAP
+            st = st * .75 + getLightProbeIndirectRadiance(V, Nv, .5, maxMipLevel) * .7;
+            #endif
+            float fr = pow(edge, 5.); reflectedLight.indirectSpecular = st * mix(material.specularColor, vec3(1.), fr * .5) * mix(1., .35 + .65 * smoothstep(.2, .6, mark), L == 32 ? 1. : 0.); }
+          if (vMb.w > .01) { float fr = (.045 + .8 * pow(edge, 4.)) * vMb.w; vec3 H = normalize(Ld + V), Ng = normalize(mix(Nv, geometryNormal, .7)); vec3 st = studio(inverseTransformDirection(reflect(-V, Ng), viewMatrix)); float nh = saturate(dot(Ng, H));
+            #ifdef USE_ENVMAP
+            st = st * .7 + getLightProbeIndirectRadiance(V, Ng, .08, maxMipLevel) * .8;
+            #endif
+            reflectedLight.indirectSpecular += st * fr * 1.5; reflectedLight.directSpecular += Lc * vMb.w * (1.6 * pow(nh, 420.) + .10 * pow(nh, 40.)) * saturate(ndl * 4.); }
+          if (vMc.x > .01) { // hair and silk: a highlight that is stretched across the strands
+            vec3 To = -vec3(0., 1., 0.) + oN * oN.y; To = length(To) > .05 ? normalize(To) : vec3(0., 0., 1.); vec3 T = normalize(normalMatrixOf(To)); T = normalize(T - Nv * dot(T, Nv)); float hairy = step(.9, vMc.x), j = (mark - .5) * hairy;
+            vec3 T1 = normalize(T + Nv * (j * .55 - .08)), T2 = normalize(T + Nv * (j * .8 + .16)), up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz * .9 + V * .75), H = normalize(Ld + V), Hu = normalize(up + V);
+            float a1 = dot(T1, H), a2 = dot(T2, H), b1 = dot(T1, Hu), b2 = dot(T2, Hu); vec3 tint = base / max(max(base.r, max(base.g, base.b)), .02);
+            vec3 one = mix(vec3(1.), tint, .45), hi = Lc * wrap * wrap * (one * pow(1. - a1 * a1, 70.) * .22 + tint * pow(1. - a2 * a2, 14.) * .16) + uSkyC * (one * pow(1. - b1 * b1, 60.) * .42 + tint * pow(1. - b2 * b2, 12.) * .16) * lit;
+            reflectedLight.directSpecular += hi * vMc.x * mix(.55, 1., saturate(mark * 1.4 - .1) * hairy) * (.35 + .65 * min(1., 3. * max(base.r, max(base.g, base.b)))); }
+          if (vMc.y > .01) { float w1 = saturate((ndl + .5) / 1.5), d = max(0., w1 * w1 * 1.1 - saturate(ndl)); reflectedLight.directDiffuse += base * Lc * d * vec3(1., .36, .26) * vMc.y; reflectedLight.indirectDiffuse += base * vec3(.16, .05, .03) * vMc.y; }
+          if (vMc.z > .01) { float back = saturate(-ndl * .8 + .25); vec3 warm = pow(max(base, vec3(.001)), vec3(.8)); reflectedLight.directDiffuse += warm * Lc * back * .75 * vMc.z * (.5 + mark * -.25 + .25); reflectedLight.indirectDiffuse += warm * uSkyC * .22 * vMc.z; }
+          // The soft bright edge of cloth and fur, and a light from behind on everybody
+          float fz = vMb.z; if (fz > .01) { float sh = pow(edge, 2.) * fz * 1.5; vec3 pale = mix(base, vec3(dot(base, vec3(.3, .5, .2))), -.1) * 1.5 + .05; reflectedLight.indirectDiffuse += max(pale, 0.) * sh * (air * .9 + Lc * wrap * .5); reflectedLight.directDiffuse *= 1. - .5 * fz * saturate(ndv * 1.4 - .35); }
+          reflectedLight.indirectSpecular += uRimC * pow(edge, 2.8) * smoothstep(-.5, .6, wN.y + .2) * (.16 + base * 1.3) * 1.6 * (1. - isGlow);
+        }`)
+      .replace('#include <tonemapping_fragment>', `gl_FragColor.rgb = max(mix(vec3(dot(gl_FragColor.rgb, vec3(.3, .55, .15))), gl_FragColor.rgb, L == 22 ? 1. : 1.1), 0.) * mix(vec3(1.), uEvenC, isGlow + isCry > .5 ? 0. : L == 22 ? 1. : L == 41 || L == 43 ? .8 : .5);\n${FILMED}`)
+      .replace('void main() {', 'uniform mat4 modelViewMatrix; vec3 normalMatrixOf(vec3 v) { return (modelViewMatrix * vec4(v, 0.)).xyz; }\nvoid main() {');
+  };
+  m.customProgramCacheKey = () => 'cast' + JSON.stringify(o) + GL2(); return m;
+}
+// Puts the layers of the characters behind those of the scenery: red and green = slope, blue = light and dark, alpha = height
+function coatStack(d, at, a, h, S, n) {
+  const g = 512 / S; for (let k = 0; k < n; k++) for (let y = 0; y < S; y++) { const o = k * S * S, r0 = o + y * S, up = o + (y + S - 1) % S * S, dn = o + (y + 1) % S * S;
+    for (let x = 0; x < S; x++) { const i = (r0 + x) * 4, e = at + i, gx = h[(r0 + (x + 1) % S) * 4] - h[(r0 + (x + S - 1) % S) * 4], gy = h[(dn + x) * 4] - h[(up + x) * 4]; d[e] = Math.max(0, Math.min(255, 128 + gx * 2 / g)); d[e + 1] = Math.max(0, Math.min(255, 128 + gy * 2 / g)); d[e + 2] = a[i]; d[e + 3] = h[i]; } }
+}
+// Light for the characters in each world: colour balance (so that skin looks the same everywhere) and the light on their edges
+const BALANCE = [[1, 1, 1], [1.86, 1.91, 1.58], [1.44, 1.51, 1.5], [1.18, 1.4, 1.68], [1.3, 1.98, 2.18]], RIMS = [['#dcebff', .9], ['#9cc4ff', 1.1], ['#e4f0ff', .9], ['#ffe6c2', .9], ['#ff9a62', 1.3]];
+function castLight(n) {
+  const t = LIGHTS[n], k = hemi.intensity / t.h * .5 + sun.intensity / t.s * .5, f = .74 / t.film; SKYC.value.set(t.sky).multiplyScalar(f * k); LOWC.value.set(t.low).multiplyScalar(f * k * .9); RIMC.value.set(RIMS[n][0]).multiplyScalar(RIMS[n][1] * f * (.4 + .6 * k)); EVENC.value.fromArray(BALANCE[n]);
+}
 function real(m, o = {}) {
-  o = { drift: 0, flat: 0, fill: 0, env: 0, low: LOW, ...o }; m.isReal = true; m.realOpt = o; realMats.push(m);
+  if (o.cast) return castReal(m, o); o = { drift: 0, flat: 0, fill: 0, env: 0, low: LOW, ...o }; m.isReal = true; m.realOpt = o; realMats.push(m);
   m.onBeforeCompile = s => {
     if (o.drift) driftVertex(s, 0, STRIP);
     Object.assign(s.uniforms, { uFill: o.fill ? FILL : o.env ? NOFILL : EVEN, uFilm: FILM, uLay: LAY, uDetail: DETAIL });
@@ -69,7 +173,7 @@ function real(m, o = {}) {
 // A copy that can have its own colour (used for the dragon and for the red flash)
 const cloneReal = m => { const c = m.clone(); c.envMap = m.envMap; return real(c, m.realOpt); };
 
-real(world, { env: 1 }); real(toon, { fill: 1, env: 1 }); const stoneMat = real(new THREE.MeshStandardMaterial({ vertexColors: true }), { drift: 1 });
+real(world, { env: 1 }); real(toon, { fill: 1, env: 1, cast: 1 }); const stoneMat = real(new THREE.MeshStandardMaterial({ vertexColors: true }), { drift: 1 });
 
 // What each colour of each model is made of: [real colour, material]
 const GOLD = /^(ffc928|ffcf33|ffd34d|ffb800|ffc21a|ffe27a|ff9f0f|d08a00|fff3b8|ffe08a|e2ad2b)$/, STEEL = /^(dbe4f3|c3cfe4|eef3ff|c9d3e6|7d89a8|93a2b8|d5deea|5d6b82|8d9ab8)$/;
@@ -93,20 +197,30 @@ const MADE = {
   arch: { e4d6bb: ['#cfc3ad', 'stone'], f4ead8: ['#d9cdb6', 'stone'], cdbb98: ['#b8aa8e', 'stone'], f08a1c: ['#b3702c', W], gate: ['#b3702c', W], ffc928: ['#e0ac3c', 'metal'], ff8a3c: ['#c9662e', 'cloth'] },
   crate: { b87742: ['#9c6b3e', W], ffc928: ['#8f8a84', 'metal'], fff4d6: ['#d9cdb0', W], '7a4a26': ['#6b4526', W] },
   coin: { ffc21a: ['#ffc043', 'metal'], ffe27a: ['#ffd272', 'metal'], ff9f0f: ['#e8901c', 'metal'] },
-  sword: { eef3ff: ['#e6ebf2', 'metal'], ffffff: ['#f2f5fa', 'metal'], '7a4a26': ['#5a3a22', 'cloth'], '5a3320': ['#40281a', 'cloth'] },
-  g_body: { ffcf7a: ['#d9b27a', 'scales'], fff4d6: ['#e6dcc2', 'none'], ff8a3c: ['#c9662e', 'scales'], '8a4fe0': ['#6a43a8', 'scales'], '6632b8': ['#4b2a86', 'scales'] }
+  sword: { eef3ff: ['#e6ebf2', 'metal'], ffffff: ['#f2f5fa', 'metal'], '7a4a26': ['#5a3a22', 'leather'], '5a3320': ['#40281a', 'leather'] },
+  g_body: { ffcf7a: ['#d9b27a', 'scales'], fff4d6: ['#efe2c4', 'horn'], ff8a3c: ['#d9702c', 'horn'], '8a4fe0': ['#6a43a8', 'scales'], '6632b8': ['#4b2a86', 'scales'] }
 };
 for (const k of ['g_arm', 'g_head', 'g_bump']) MADE[k] = MADE.g_body;
-MADE.g_wing0 = MADE.g_wing1 = { ...MADE.g_body, ff8a3c: ['#c46a38', 'cloth'] };
+MADE.g_wing0 = MADE.g_wing1 = { ...MADE.g_body, ff8a3c: ['#e07a30', 'wing'], fff4d6: ['#efe2c4', 'horn'] };
 MADE.g_eyes = { '8a4fe0': ['#6a43a8', 'scales'], '6632b8': ['#4b2a86', 'scales'], '3b1766': ['#2c1450', 'none'] };
-MADE.foe = { '23a890': ['#2c8a74', 'scales'], a8f0d2: ['#a9d2b8', 'scales'], '13705f': ['#175a4c', 'scales'], fff4d6: ['#e6dcc2', 'none'], '1c2350': ['#17132b', 'gloss'], ffffff: ['#fffdf8', 'gloss'] };
+MADE.foe = { '23a890': ['#2c8a74', 'scales'], a8f0d2: ['#a9d2b8', 'scales'], '13705f': ['#175a4c', 'scales'], fff4d6: ['#efe2c4', 'horn'], '1c2350': ['#17132b', 'gloss'], ffffff: ['#fffdf8', 'gloss'] };
+// The characters: what the plain colours of the pieces are made of, when a piece does not say it itself ('#8a5a34|leather').
+const CASTC = { '6b4327': 'leather', '4a3424': 'leather', '7a4a26': 'leather', '5a3320': 'leather', a9764a: 'leather', '6b3a1c': 'hair', '3a1d1a': 'hair', '2e1512': 'hair', '5b3417': 'hair', a85a14: 'hair', d98324: 'hair', dfe3f2: 'hair', c9cfe6: 'hair',
+  '7443d6': 'velvet', '5a30b4': 'velvet', '432386': 'velvet', '2b2350': 'velvet', ff5aa7: 'velvet', ff7fbd: 'silk', fff0f7: 'silk', ffb3d6: 'silk', fff4d6: 'horn', '6bffe0': 'glow', ff4d4d: 'crystal', '17304f': 'gloss' };
+const EYES2 = { fffbe6: 'eye2', c96a00: 'iris2', ffc21a: 'iris2', '1b1030': 'iris2', '8a4fe0': 'scales', '6632b8': 'scales' };
+function castOf(name, c) {
+  if (/face|eyes/.test(name)) { if (EYES2[c]) return [EYES2[c]]; if (c === 'fffdf8') return ['eye']; if (EYEC.test(c)) return ['iris']; if (c === 'fff') return ['fur']; }
+  if (/panda/.test(name) && /^(2a2c3d|fafafa|fff)$/.test(c)) return ['fur']; if (/^head_wizard/.test(name) && c === 'ffffff') return ['hair']; if (/^head_leo/.test(name) && c === 'f0413b') return ['fur'];
+  if (/^p_/.test(name) && c === 'ffd23f') return ['gold', '#f2b53c']; return name && CASTC[c] ? [CASTC[c]] : null;
+}
 const LOWS = [['#8a6038', W, '#e2dccd'], ['#6e4d36', 'bark', '#7f9a55'], ['#5f7f9e', W, '#f0f4f8'], ['#9c6238', W, '#dcb878'], ['#4d4650', 'stone', '#c9642e']], HIGHS = [['#b0432f', W, '#d9ab3c'], ['#4d3b66', W, '#7fb89a'], ['#a83230', W, '#eef1f4'], ['#1f7f7b', W, '#d9ab3c'], ['#5a4080', W, '#d9ab3c']];
 // Gives the real colour and material for one part. world: scenery (true) or a character (false)
 function madeOf(name, colour) {
-  let c = String(colour).replace('#', '').toLowerCase(); const m = MADE[name] && MADE[name][c]; if (m) return [m[0], M[m[1]]];
+  const full = name; name = name.replace(/^(h_body|h_leg|h_arm|sword|shield|staff)_.*/, '$1'); let c = String(colour).replace('#', '').toLowerCase(); const m = MADE[name] && MADE[name][c]; if (m) return [m[0], M[m[1]]];
   const lh = /^(low|high)(\d)$/.exec(name); if (lh) { const t = (lh[1] === 'low' ? LOWS : HIGHS)[lh[2]], first = new THREE.Color(THEMES[lh[2]][lh[1]][0]).getHexString() === new THREE.Color(colour).getHexString(); return first ? [t[0], M[t[1]]] : [t[2], M[lh[1] === 'low' ? W : 'cloth']]; }
   if (/^pow_/.test(name)) return [colour, GOLD.test(c) ? M.metal : M.paint];
   if (/^(d\d|wall)/.test(name)) return [colour, M.none];
+  const own = castOf(full, c); if (own) return [own[1] || colour, M[own[0]]];
   if (GOLD.test(c)) return ['#' + new THREE.Color(colour).lerp(new THREE.Color('#e8b04a'), .45).getHexString(), M.metal]; if (STEEL.test(c)) return [colour, M.metal];
   if (EYEC.test(c)) return [colour, M.gloss]; if (/face|eyes/.test(name) && c === 'ffffff') return [colour, M.glow]; if (SKIN.test(c)) return [colour, M.skin]; if (GEM.test(c)) return [colour, M.crystal];
   if (name === 'shield' || /robot/.test(name)) return [colour, M.paint]; if (name === 'staff') return ['#6b4a2f', M.wood];
@@ -165,9 +279,10 @@ const PEBBLES = [['#a39a8a', 60, 'rock'], ['#6f746c', 70, 'rock'], ['#eef3f9', 1
 function realReady(set) {
   if (set === 'all') {
     if (GL2()) { // all of the materials in one stack of pictures
-      const S = POCKET ? 256 : 512, N = SIZE.length, c = document.createElement('canvas'); c.width = S; c.height = S * N; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(REAL.pic.layers, 0, 0, S, S * N); const a = x.getImageData(0, 0, S, S * N).data; x.drawImage(REAL.pic.heights, 0, 0, S, S * N); const h = x.getImageData(0, 0, S, S * N).data;
-      const d = new Uint8Array(a.length); for (let i = 0; i < a.length; i += 4) { d[i] = a[i]; d[i + 1] = a[i + 1]; d[i + 2] = a[i + 2]; d[i + 3] = h[i]; }
-      const t = new THREE.DataTexture2DArray(d, S, S, N); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = POCKET ? 2 : 4; t.needsUpdate = true; LAY.value = t; DETAIL.value = 1; delete REAL.pic.layers; delete REAL.pic.heights;
+      const S = POCKET ? 256 : 512, N0 = SIZE.length, N1 = REAL.pic.coatS ? COATS : 0, N = N0 + N1, c = document.createElement('canvas'); c.width = S; c.height = S * Math.max(N0, N1); const x = c.getContext('2d', { willReadFrequently: true }); const read = (k, n) => { x.drawImage(REAL.pic[k], 0, 0, S, S * n); return x.getImageData(0, 0, S, S * n).data; }, a = read('layers', N0), h = read('heights', N0);
+      const d = new Uint8Array(S * S * 4 * N); for (let i = 0; i < a.length; i += 4) { d[i] = a[i]; d[i + 1] = a[i + 1]; d[i + 2] = a[i + 2]; d[i + 3] = h[i]; }
+      if (N1) coatStack(d, a.length, read('coatS', N1), read('coatH', N1), S, N1);
+      const t = new THREE.DataTexture2DArray(d, S, S, N); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = POCKET ? 2 : 4; t.needsUpdate = true; LAY.value = t; DETAIL.value = 1; delete REAL.pic.layers; delete REAL.pic.heights; delete REAL.pic.coatS; delete REAL.pic.coatH;
     }
     leafMats.forEach(m => REAL.pic[m.pic] && dressLeaf(m));
   }
@@ -193,7 +308,7 @@ function lowReal() {
   if (LOW) return; LOW = 1; for (const m of realMats) { m.realOpt.low = 1; m.envMap = null; m.normalMap = null; m.needsUpdate = true; }
 }
 // Every frame: the plants and the reflections get darker together with the sun in the story scenes.
-function followLight(n) { const t = LIGHTS[n], k = hemi.intensity / t.h * .5 + sun.intensity / t.s * .5; CARD.value.set(t.plant).multiplyScalar(t.p * k); FILL.value = (.17 / t.film + (LOW ? t.env * .45 : 0)) * (.35 + .65 * k); EVEN.value = t.env * .42 * k; NOFILL.value = LOW ? t.env * .45 * k : 0; for (const m of realMats) m.envMapIntensity = t.env * k; }
+function followLight(n) { castLight(n); const t = LIGHTS[n], k = hemi.intensity / t.h * .5 + sun.intensity / t.s * .5; CARD.value.set(t.plant).multiplyScalar(t.p * k); FILL.value = (.17 / t.film + (LOW ? t.env * .45 : 0)) * (.35 + .65 * k); EVEN.value = t.env * .42 * k; NOFILL.value = LOW ? t.env * .45 * k : 0; for (const m of realMats) m.envMapIntensity = t.env * k; }
 
 // The photo of the sky, put so that its horizon is on the game's horizon
 function realSky(x, W, H, hz, n) {
