@@ -555,7 +555,7 @@ function newRun(story, ch) { R = fresh(story, ch); if (story) startScene(CHAPTER
 function newRunQuick(ch) { R = fresh(true, ch); beginRun(ch); }
 function beginRun(ch) {
   stopShow(); wizard.visible = princess.visible = false; flash(); Sound.hush(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: 0, chMiss: [], wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], coach: '', look: 0, secs: 0, dx: 0, dy: 9, spit: 0, stars: 0, spin: 0, flee: 0, moss: null, again: 0 });
-  Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); R.teach = P.coached ? 0 : 1; coach(''); R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
+  Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); teach(P.coached ? 0 : 1); coach(''); R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
   setTheme(ch); clearAll(); scenery(0); dress(); setCam('run'); Sound.music(ch); Sound.calm(false); $('quiz').hidden = true; R.gate = segment(); placeGate(); show('hud'); hudKey = ''; hud();
   dragon.visible = true; dragon.scale.setScalar(1.15); if (document.activeElement) document.activeElement.blur(); if (!R.teach) hint(R.safe ? 'Warm up! The first gate is safe.' : THEMES[ch].name, 2.4);
 }
@@ -717,6 +717,11 @@ function coach(k) {
 function notNow(k) { if (!R || !R.coach || R.coach === k) return false; const b = $('coachCard'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); return true; }
 function didIt(k) { if (!R || R.coach !== k) return; R.coach = ''; R.tut.shift(); TS = 1; coach(''); Sound.hush(); Sound.fx('coin'); hint('Great!', .8); }
 
+// The button "Hide tutorial" is there for as long as the tutorial is. It hides it for this run. The obstacle in front cannot hit the pupil.
+function teach(on) { R.teach = on; $('hideTut').hidden = !on; }
+function hideTutorial() { if (mode !== 'run' || !R.teach) return; teach(0); P.coached = 1; save(); R.tut = []; R.coach = ''; coach(''); TS = Math.max(TS, .6); if (R.phase === 'run') { Sound.hush(); R.inv = Math.max(R.inv, 1.4); hint('Now run!', 1); } $('hideTut').blur(); }
+$('hideTut').onclick = hideTutorial;
+
 function runStep(dt) {
   // Speed of time. A question slows the world so that the gate arrives exactly when the time is up.
   const goal = topSpeed(); let want = 1, left = R.gate.w - R.d; stop -= dt;
@@ -789,7 +794,7 @@ function runStep(dt) {
     R.wait -= dt; if (R.moss && (R.moss.t -= dt) <= 0) { Sound.say(R.moss.say, 1, 'Wizard Moss'); R.moss = null; } if (left < -4.5) gates.visible = false;
     if (R.wait <= 0 && R.over <= 0) {
       $('quiz').hidden = true; if (R.story && R.n >= PER) return chapterDone();
-      R.gate = R.next; R.next = null; placeGate(); R.phase = 'run'; R.teach = 0; if (!P.coached) { P.coached = 1; save(); } hint(R.again ? 'Same rule, new sentence!' : R.n ? 'Faster!' : 'Now run!', R.again ? 2 : 1); R.again = 0; Sound.fx('faster');
+      R.gate = R.next; R.next = null; placeGate(); R.phase = 'run'; teach(0); if (!P.coached) { P.coached = 1; save(); } hint(R.again ? 'Same rule, new sentence!' : R.n ? 'Faster!' : 'Now run!', R.again ? 2 : 1); R.again = 0; Sound.fx('faster');
       if (!R.story && R.n && R.n % PER === 0) { flash(); setTheme((TH + 1) % 5); Sound.music(TH); R.ch = TH; for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (/^(low|high|wall)\d/.test(e.kind)) spawn(e.type + TH, e.w, e.x, 0, { type: e.type, shadow: { low: 2, wall: 2.6 }[e.type] }); else if (e.type !== 'deco') continue; drop(i); } decoW = R.d - 14; hint(THEMES[TH].name, 2); }
     }
   }
@@ -817,6 +822,7 @@ function chapterDone() {
   results(`${THEMES[ch].name}: done!`, 'Wizard Moss says: ' + lessonOf(ch).wise, st, r, r + R.chMiss.length, R.chCoins, R.chMiss, 'Next chapter', () => { R.hearts = Math.min(MAXH, R.hearts + 2); startScene(CHAPTERS[ch + 1], ch + 1, `Chapter ${ch + 2}: ${THEMES[ch + 1].name}`, () => beginRun(ch + 1)); });
 }
 function gameOver() {
+  P.coached = 0; save(); // no hearts left: the next run shows the tutorial again
   Sound.fx('over'); postScore(); const best = DB.scores.filter(s => s.id === DB.cur && s.std === R.std)[0], top = best && Math.round(R.score) >= best.score && R.right > 0;
   results(top ? 'New best score!' : 'Good try, knight!', R.story ? 'Wizard Moss can teach you this chapter again. Or run now!' : 'Rest a little, then run again.', -1, R.right, R.asked, R.coins, R.miss, 'Try again', R.story ? (ch => () => { newRunQuick(ch); })(R.ch) : () => newRun(false, Math.floor(Math.random() * 5)));
 }
@@ -830,7 +836,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 addEventListener('keydown', e => {
   const k = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ' ': 'sword', x: 'sword', f: 'shield', c: 'shield' }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
   if (e.repeat && e.key === 'Enter' && mode !== 'run') return e.preventDefault(); // a held key presses a button only once
-  if (mode === 'run') { if (k) { e.preventDefault(); if (!e.repeat) act[k](); } else if (e.key === 'Enter') { e.preventDefault(); dash(); } else if (/^[123]$/.test(e.key)) goLane(+e.key - 1); else if (e.key === 'Escape' || e.key === 'p') pause(); }
+  if (mode === 'run') { if (k) { e.preventDefault(); if (!e.repeat) act[k](); } else if (e.key === 'Enter') { e.preventDefault(); dash(); } else if (/^[123]$/.test(e.key)) goLane(+e.key - 1); else if (e.key === 'Escape' || e.key === 'p') pause(); else if (e.key === 'h' || e.key === 'H') hideTutorial(); }
   else if (mode === 'show') { if (/^(Enter| |Escape)$/.test(e.key) && !e.repeat) { e.preventDefault(); endShow(); } }
   else if (mode === 'pause' && e.key === 'Escape') $('goOn').click();
   else if (mode === 'scene' && (e.key === 'Enter' || e.key === ' ') && !e.target.closest('button') && !$('nextBtn').hidden) { e.preventDefault(); if (!e.repeat) nextLine(); }
@@ -843,7 +849,7 @@ addEventListener('pointerdown', e => { if (mode === 'show') return endShow(); if
 // During a run a tap is only for the game. Without this, some phones zoom in on two quick taps.
 addEventListener('touchstart', e => { if (mode === 'run' && e.cancelable && !e.target.closest('button')) e.preventDefault(); }, { passive: false });
 // The second tap of a double tap must not press a button on the screen that has just opened.
-addEventListener('click', e => { if (e.isTrusted && e.detail && e.timeStamp - shownAt < 350) { e.stopPropagation(); e.preventDefault(); return; } if (swiped && mode === 'run' && e.target.closest('#answers')) { e.stopPropagation(); e.preventDefault(); } swiped = false; }, true);
+addEventListener('click', e => { if (e.isTrusted && e.detail && e.timeStamp - shownAt < 350) { e.stopPropagation(); e.preventDefault(); return; } if (swiped && mode === 'run' && e.target.closest('#answers,#hideTut')) { e.stopPropagation(); e.preventDefault(); } swiped = false; }, true);
 addEventListener('pointermove', e => {
   if (!sw || e.pointerId !== sw.id || mode !== 'run') return; const x = e.clientX - sw.x, y = e.clientY - sw.y; if (Math.max(Math.abs(x), Math.abs(y)) < 26) return;
   const d = Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'); sw.x = e.clientX; sw.y = e.clientY; if (d !== sw.dir) { sw.dir = d; act[d](); }

@@ -161,8 +161,11 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webk
 #coach.move .point,#coach.pick .point{animation:sideways 2.2s infinite}#coach.jump .point,#coach.go .point{animation:upward 1.2s infinite}#coach.duck .point{animation:downward 1.2s infinite}#coach.sword .point,#coach.shield .point{animation:tap 1s infinite}
 @keyframes sideways{0%,50%,100%{transform:none}20%,32%{transform:translateX(-95px)}70%,82%{transform:translateX(95px)}}@keyframes upward{0%{transform:translateY(80px);opacity:0}15%{transform:translateY(80px);opacity:1}65%{transform:translateY(-80px);opacity:1}100%{transform:translateY(-80px);opacity:0}}@keyframes downward{0%{transform:translateY(-80px);opacity:0}15%{transform:translateY(-80px);opacity:1}65%{transform:translateY(80px);opacity:1}100%{transform:translateY(80px);opacity:0}}@keyframes tap{0%,60%,100%{transform:translateY(16px)}25%{transform:scale(.9)}}
 #coachKeys{position:absolute;left:0;right:0;top:62%;display:none;justify-content:center;gap:16px}#coach.keys #coachKeys{display:flex}#coachKeys kbd{font:400 44px/1 var(--big);min-width:92px;padding:20px 24px 26px;text-align:center;color:var(--deep);background:#fff;border-radius:18px;box-shadow:inset 0 -9px 0 #c3d3ec,0 5px 12px #0006;animation:press 1s infinite}@keyframes press{30%{transform:translateY(8px);background:#ffe14d;box-shadow:inset 0 -2px 0 #d98e00}}
-#coach.soft #coachCard{top:47%;font-size:clamp(22px,4.4vw,34px)}#coach.soft #coachHand{top:72%}#coach.soft #coachKeys{top:70%}#hud:has(#coach:not([hidden])) #pows{display:none}
+#coach.soft #coachCard{top:47%;font-size:clamp(22px,4.4vw,34px)}#coach.soft #coachHand{top:72%}#coach.soft #coachKeys{top:61%}#hud:has(#coach:not([hidden])) #pows{display:none}
 @media(max-height:560px){#hud:has(#coach:not([hidden])) #boss{display:none}#coach .side{top:58px}#coachCard{top:17%;font-size:26px}#coachHand{top:64%;scale:.72}#coachKeys{top:56%}#coachKeys kbd{font-size:32px;padding:13px 18px 18px;min-width:70px}#coach.soft #coachCard{top:auto;bottom:8px;left:27%;width:34%;font-size:20px}#coach.soft #coachHand{left:74%;scale:.55}}
+#hideTut{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);z-index:2;min-height:46px;padding:6px 18px 9px;font:400 19px/1.1 var(--big);color:var(--deep);background:#fff;border-radius:99px;box-shadow:inset 0 -5px 0 #c3d3ec;white-space:nowrap}#hud:has(#hideTut:not([hidden])) #hint{bottom:112px}
+@media(max-height:560px){#hideTut{bottom:8px;font-size:17px;min-height:42px}#hud:has(#hideTut:not([hidden])) #hint{bottom:58px}#coach.soft #coachCard{bottom:56px}}
+/* At the safe gate it moves up, so that it does not cover the Go button */#hud:has(#quiz:not([hidden]) #goBtn:not([hidden]):not(.gone)) #hideTut{bottom:112px}#hud:has(#hideTut:not([hidden])):has(#quiz:not([hidden]) #goBtn:not([hidden])) #hint{bottom:172px}
 @media(prefers-reduced-motion:reduce){#coach,#coach *{animation:none!important}}
 .screen{inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 /* Small screens: nothing covers the question, the score or the buttons */
@@ -211,7 +214,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webk
   <div id="lesson" hidden></div><div id="talk"><span class="name" id="speaker"></span><p id="line" aria-live="polite"></p><div id="picks"></div><div class="row" style="justify-content:flex-end"><button class="btn white" id="again">Say it again</button><button class="btn" id="nextBtn">Next</button></div></div></section>
 
 <div id="slowmo"></div><section class="screen" id="hud" hidden><div class="bar"><div id="hearts"></div><span class="row" style="flex-wrap:nowrap;gap:8px"><span class="chip" id="hCoins"></span><span class="chip" id="hScore"></span></span><button class="round" id="pauseBtn" aria-label="Pause"></button></div>
-  <div id="boss">Grumble<div role="img" aria-label="Grumble's health"><i id="glag"></i><i id="gbar"></i></div></div><div id="pows"></div><div id="coach" hidden><i class="side"></i><div id="coachCard" role="status"><b id="coachDo"></b><span id="coachWhy"></span></div><div id="coachHand" aria-hidden="true"><svg class="way" viewBox="0 0 240 72"><g fill="#ffe14d" stroke="#17317d" stroke-width="5" stroke-linejoin="round"><path class="l" d="M106 24H50V6L8 36l42 30V48h56z"/><path d="M134 24h56V6l42 30-42 30V48h-56z"/></g></svg><i class="ring"></i><svg class="point" viewBox="0 0 96 112"><path d="M26 14a9 9 0 0 1 18 0v36l3-1a8 8 0 0 1 14 2 8 8 0 0 1 14 3 8 8 0 0 1 13 7v19c0 17-11 28-28 28H49c-9 0-15-4-20-11L10 71c-6-9 5-17 12-10l4 4z" fill="#fff" stroke="#17317d" stroke-width="5" stroke-linejoin="round"/><path d="M47 50v14M61 52v13M75 55v11" stroke="#17317d" stroke-width="4" stroke-linecap="round"/></svg></div><div id="coachKeys" aria-hidden="true"></div></div><button class="hand" id="shieldBtn" aria-label="Shield"></button><button class="hand" id="swordBtn" aria-label="Sword"></button>
+  <div id="boss">Grumble<div role="img" aria-label="Grumble's health"><i id="glag"></i><i id="gbar"></i></div></div><div id="pows"></div><div id="coach" hidden><i class="side"></i><div id="coachCard" role="status"><b id="coachDo"></b><span id="coachWhy"></span></div><div id="coachHand" aria-hidden="true"><svg class="way" viewBox="0 0 240 72"><g fill="#ffe14d" stroke="#17317d" stroke-width="5" stroke-linejoin="round"><path class="l" d="M106 24H50V6L8 36l42 30V48h56z"/><path d="M134 24h56V6l42 30-42 30V48h-56z"/></g></svg><i class="ring"></i><svg class="point" viewBox="0 0 96 112"><path d="M26 14a9 9 0 0 1 18 0v36l3-1a8 8 0 0 1 14 2 8 8 0 0 1 14 3 8 8 0 0 1 13 7v19c0 17-11 28-28 28H49c-9 0-15-4-20-11L10 71c-6-9 5-17 12-10l4 4z" fill="#fff" stroke="#17317d" stroke-width="5" stroke-linejoin="round"/><path d="M47 50v14M61 52v13M75 55v11" stroke="#17317d" stroke-width="4" stroke-linecap="round"/></svg></div><div id="coachKeys" aria-hidden="true"></div></div><button id="hideTut" hidden>Hide tutorial</button><button class="hand" id="shieldBtn" aria-label="Shield"></button><button class="hand" id="swordBtn" aria-label="Sword"></button>
   <div id="quiz" hidden><div class="time"><i id="tbar"></i></div><p class="q" id="q" aria-live="polite"></p><div class="key"><span class="who-w">who</span><span class="verb-w">verb</span><span class="when-w" id="keyWhen">when</span></div><div id="answers"></div><div id="tip" hidden></div><button class="btn" id="goBtn" hidden>Go!<svg viewBox="0 0 28 20" aria-hidden="true"><path d="M2 2l11 8-11 8zM15 2l11 8-11 8z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button></div><p id="hint" hidden></p></section>
 
 <section class="screen" id="pause" hidden><div class="sheet" style="width:min(440px,94%)"><header><h2>Paused</h2></header><div class="in"><dl class="how"><dt>Move</dt><dd>Left and right arrows, or swipe</dd><dt>Jump, slide</dt><dd>Up and down arrows, or swipe</dd><dt>Sword</dt><dd>Space, or tap the right side: hits monsters and barrels</dd><dt>Shield</dt><dd>F, or tap the left side: stops fire</dd></dl><div class="key big"><span class="who-w">blue: who</span><span class="verb-w">orange: verb</span><span class="when-w">purple: when</span><span class="fill">green: right</span><span class="bad-w">red: wrong</span></div><button class="btn" id="goOn">Keep running</button><button class="btn white" id="quit">Go to menu</button></div></div></section>
@@ -4257,7 +4260,7 @@ function newRun(story, ch) { R = fresh(story, ch); if (story) startScene(CHAPTER
 function newRunQuick(ch) { R = fresh(true, ch); beginRun(ch); }
 function beginRun(ch) {
   stopShow(); wizard.visible = princess.visible = false; flash(); Sound.hush(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: 0, chMiss: [], wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], coach: '', look: 0, secs: 0, dx: 0, dy: 9, spit: 0, stars: 0, spin: 0, flee: 0, moss: null, again: 0 });
-  Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); R.teach = P.coached ? 0 : 1; coach(''); R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
+  Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); teach(P.coached ? 0 : 1); coach(''); R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
   setTheme(ch); clearAll(); scenery(0); dress(); setCam('run'); Sound.music(ch); Sound.calm(false); $('quiz').hidden = true; R.gate = segment(); placeGate(); show('hud'); hudKey = ''; hud();
   dragon.visible = true; dragon.scale.setScalar(1.15); if (document.activeElement) document.activeElement.blur(); if (!R.teach) hint(R.safe ? 'Warm up! The first gate is safe.' : THEMES[ch].name, 2.4);
 }
@@ -4419,6 +4422,11 @@ function coach(k) {
 function notNow(k) { if (!R || !R.coach || R.coach === k) return false; const b = $('coachCard'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); return true; }
 function didIt(k) { if (!R || R.coach !== k) return; R.coach = ''; R.tut.shift(); TS = 1; coach(''); Sound.hush(); Sound.fx('coin'); hint('Great!', .8); }
 
+// The button "Hide tutorial" is there for as long as the tutorial is. It hides it for this run. The obstacle in front cannot hit the pupil.
+function teach(on) { R.teach = on; $('hideTut').hidden = !on; }
+function hideTutorial() { if (mode !== 'run' || !R.teach) return; teach(0); P.coached = 1; save(); R.tut = []; R.coach = ''; coach(''); TS = Math.max(TS, .6); if (R.phase === 'run') { Sound.hush(); R.inv = Math.max(R.inv, 1.4); hint('Now run!', 1); } $('hideTut').blur(); }
+$('hideTut').onclick = hideTutorial;
+
 function runStep(dt) {
   // Speed of time. A question slows the world so that the gate arrives exactly when the time is up.
   const goal = topSpeed(); let want = 1, left = R.gate.w - R.d; stop -= dt;
@@ -4491,7 +4499,7 @@ function runStep(dt) {
     R.wait -= dt; if (R.moss && (R.moss.t -= dt) <= 0) { Sound.say(R.moss.say, 1, 'Wizard Moss'); R.moss = null; } if (left < -4.5) gates.visible = false;
     if (R.wait <= 0 && R.over <= 0) {
       $('quiz').hidden = true; if (R.story && R.n >= PER) return chapterDone();
-      R.gate = R.next; R.next = null; placeGate(); R.phase = 'run'; R.teach = 0; if (!P.coached) { P.coached = 1; save(); } hint(R.again ? 'Same rule, new sentence!' : R.n ? 'Faster!' : 'Now run!', R.again ? 2 : 1); R.again = 0; Sound.fx('faster');
+      R.gate = R.next; R.next = null; placeGate(); R.phase = 'run'; teach(0); if (!P.coached) { P.coached = 1; save(); } hint(R.again ? 'Same rule, new sentence!' : R.n ? 'Faster!' : 'Now run!', R.again ? 2 : 1); R.again = 0; Sound.fx('faster');
       if (!R.story && R.n && R.n % PER === 0) { flash(); setTheme((TH + 1) % 5); Sound.music(TH); R.ch = TH; for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (/^(low|high|wall)\d/.test(e.kind)) spawn(e.type + TH, e.w, e.x, 0, { type: e.type, shadow: { low: 2, wall: 2.6 }[e.type] }); else if (e.type !== 'deco') continue; drop(i); } decoW = R.d - 14; hint(THEMES[TH].name, 2); }
     }
   }
@@ -4519,6 +4527,7 @@ function chapterDone() {
   results(`${THEMES[ch].name}: done!`, 'Wizard Moss says: ' + lessonOf(ch).wise, st, r, r + R.chMiss.length, R.chCoins, R.chMiss, 'Next chapter', () => { R.hearts = Math.min(MAXH, R.hearts + 2); startScene(CHAPTERS[ch + 1], ch + 1, `Chapter ${ch + 2}: ${THEMES[ch + 1].name}`, () => beginRun(ch + 1)); });
 }
 function gameOver() {
+  P.coached = 0; save(); // no hearts left: the next run shows the tutorial again
   Sound.fx('over'); postScore(); const best = DB.scores.filter(s => s.id === DB.cur && s.std === R.std)[0], top = best && Math.round(R.score) >= best.score && R.right > 0;
   results(top ? 'New best score!' : 'Good try, knight!', R.story ? 'Wizard Moss can teach you this chapter again. Or run now!' : 'Rest a little, then run again.', -1, R.right, R.asked, R.coins, R.miss, 'Try again', R.story ? (ch => () => { newRunQuick(ch); })(R.ch) : () => newRun(false, Math.floor(Math.random() * 5)));
 }
@@ -4532,7 +4541,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 addEventListener('keydown', e => {
   const k = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ' ': 'sword', x: 'sword', f: 'shield', c: 'shield' }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
   if (e.repeat && e.key === 'Enter' && mode !== 'run') return e.preventDefault(); // a held key presses a button only once
-  if (mode === 'run') { if (k) { e.preventDefault(); if (!e.repeat) act[k](); } else if (e.key === 'Enter') { e.preventDefault(); dash(); } else if (/^[123]$/.test(e.key)) goLane(+e.key - 1); else if (e.key === 'Escape' || e.key === 'p') pause(); }
+  if (mode === 'run') { if (k) { e.preventDefault(); if (!e.repeat) act[k](); } else if (e.key === 'Enter') { e.preventDefault(); dash(); } else if (/^[123]$/.test(e.key)) goLane(+e.key - 1); else if (e.key === 'Escape' || e.key === 'p') pause(); else if (e.key === 'h' || e.key === 'H') hideTutorial(); }
   else if (mode === 'show') { if (/^(Enter| |Escape)$/.test(e.key) && !e.repeat) { e.preventDefault(); endShow(); } }
   else if (mode === 'pause' && e.key === 'Escape') $('goOn').click();
   else if (mode === 'scene' && (e.key === 'Enter' || e.key === ' ') && !e.target.closest('button') && !$('nextBtn').hidden) { e.preventDefault(); if (!e.repeat) nextLine(); }
@@ -4545,7 +4554,7 @@ addEventListener('pointerdown', e => { if (mode === 'show') return endShow(); if
 // During a run a tap is only for the game. Without this, some phones zoom in on two quick taps.
 addEventListener('touchstart', e => { if (mode === 'run' && e.cancelable && !e.target.closest('button')) e.preventDefault(); }, { passive: false });
 // The second tap of a double tap must not press a button on the screen that has just opened.
-addEventListener('click', e => { if (e.isTrusted && e.detail && e.timeStamp - shownAt < 350) { e.stopPropagation(); e.preventDefault(); return; } if (swiped && mode === 'run' && e.target.closest('#answers')) { e.stopPropagation(); e.preventDefault(); } swiped = false; }, true);
+addEventListener('click', e => { if (e.isTrusted && e.detail && e.timeStamp - shownAt < 350) { e.stopPropagation(); e.preventDefault(); return; } if (swiped && mode === 'run' && e.target.closest('#answers,#hideTut')) { e.stopPropagation(); e.preventDefault(); } swiped = false; }, true);
 addEventListener('pointermove', e => {
   if (!sw || e.pointerId !== sw.id || mode !== 'run') return; const x = e.clientX - sw.x, y = e.clientY - sw.y; if (Math.max(Math.abs(x), Math.abs(y)) < 26) return;
   const d = Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'); sw.x = e.clientX; sw.y = e.clientY; if (d !== sw.dir) { sw.dir = d; act[d](); }
