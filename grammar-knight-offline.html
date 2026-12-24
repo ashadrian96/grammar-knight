@@ -2311,9 +2311,17 @@ function lowReal() {
 // Every frame: the plants and the reflections get darker together with the sun in the story scenes.
 function followLight(n) { castLight(n); const t = LIGHTS[n], k = hemi.intensity / t.h * .5 + sun.intensity / t.s * .5; CARD.value.set(t.plant).multiplyScalar(t.p * k); FILL.value = (.17 / t.film + (LOW ? t.env * .45 : 0)) * (.35 + .65 * k); EVEN.value = t.env * .42 * k; NOFILL.value = LOW ? t.env * .45 * k : 0; for (const m of realMats) m.envMapIntensity = t.env * k; }
 
+// The sun over Sunny Village. The photo has none, but the story says "a big shadow covers the sun!". It is in the place that Grumble flies to (THEMES[0].sun, and skyAt in SHOWS.happyA).
+function realSun(x, W, H) {
+  const [, sx, sy] = THEMES[0].sun, X = W * sx, Y = H * sy, R = H * .052, glow = (r, stops) => { const g = x.createRadialGradient(X, Y, 0, X, Y, r); for (const [at, c] of stops) g.addColorStop(at, c); x.fillStyle = g; x.fillRect(X - r, Y - r, r * 2, r * 2); };
+  x.globalCompositeOperation = 'screen'; glow(R * 8, [[0, 'rgba(255,236,180,.85)'], [.2, 'rgba(255,226,160,.42)'], [.5, 'rgba(255,220,160,.13)'], [1, 'rgba(255,220,160,0)']]);
+  x.globalCompositeOperation = 'source-over'; glow(R * 1.9, [[0, '#fffdf0'], [.46, '#fff9d8'], [.56, 'rgba(255,240,170,.8)'], [.75, 'rgba(255,228,140,.28)'], [1, 'rgba(255,224,140,0)']]);
+}
+
 // The photo of the sky, put so that its horizon is on the game's horizon
 function realSky(x, W, H, hz, n) {
   const i = REAL.pic['sky' + n], d = H / camera.fov, w = 180 * d, h = 60 * d, top = H * hz - h * 56 / 60; x.imageSmoothingQuality = 'high'; if (top > 0) x.drawImage(i, 0, 0, i.width, 2, W / 2 - w / 2, 0, w, top + 1); x.drawImage(i, W / 2 - w / 2, top, w, h); if (LIGHTS[n].dim) { x.globalCompositeOperation = 'multiply'; x.fillStyle = LIGHTS[n].dim; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over'; } x.fillStyle = LIGHTS[n].fog; const y = top + h; x.fillRect(0, y - 1, W, H);
+  if (n === 0) realSun(x, W, H);
   const f = x.createLinearGradient(0, H * hz - H * .045, 0, H * hz + H * .02); f.addColorStop(0, LIGHTS[n].fog + '00'); f.addColorStop(1, LIGHTS[n].fog); x.fillStyle = f; x.fillRect(0, H * hz - H * .045, W, H);
 }
 
