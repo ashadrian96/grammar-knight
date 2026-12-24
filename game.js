@@ -13,6 +13,7 @@ const I = {
   heart: svg('M12 21.500C5 16 1.500 12.500 1.500 8A5.600 5.600 0 0 1 12 5.500 5.600 5.600 0 0 1 22.500 8c0 4.500-3.500 8-10.500 13.500z', '#ff4d5e'),
   play: svg('M6 3.500v17a1 1 0 0 0 1.500.9l14-8.500a1 1 0 0 0 0-1.800l-14-8.500A1 1 0 0 0 6 3.500z'), pause: svg('M6 4h4v16H6zM14 4h4v16h-4z'), x: svg('m5 7.100 2.100-2.100L12 9.900 16.900 5 19 7.100 14.100 12l4.900 4.900-2.100 2.100-4.900-4.900L7.100 19 5 16.900 9.900 12z'),
   run: svg('M13 1 4 14h6l-2 9 12-14h-7l3-8z'), who: svg('M12 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM2.500 22c0-5.500 4-8.500 9.500-8.500s9.500 3 9.500 8.500z'), shop: svg('M7 7a5 5 0 0 1 10 0h3l1 14H3L4 7zm2 0h6a3 3 0 0 0-6 0z'), cup: svg('M6 2h12v2h4v3a5 5 0 0 1-5 5 6 6 0 0 1-4 3v3h4v4H7v-4h4v-3a6 6 0 0 1-4-3 5 5 0 0 1-5-5V4h4zM4 6v1a3 3 0 0 0 2 2.800V6zm14 3.800A3 3 0 0 0 20 7V6h-2z'),
+  send: svg('M18 2a4 4 0 1 1-3 6.600L9.900 11.200a4 4 0 0 1 0 1.600L15 15.400A4 4 0 1 1 14.100 17.200L9 14.600a4 4 0 1 1 0-5.200L14.100 6.800A4 4 0 0 1 18 2z'),
   sword: svg('M21 2v4L10.500 16.500l1.800 1.800-1.700 1.700-2.500-2.500L4.300 21.300 2.700 19.700l3.800-3.800L4 13.400l1.700-1.700 1.800 1.800L18 3z'), guard: svg('M12 1.500 21 4.500v7c0 5.500-4 9.500-9 11.500-5-2-9-6-9-11.500v-7z'),
   snd: svg('M3 9v6h4l6 5V4L7 9zm13-1v8a5 5 0 0 0 0-8zm0-4v2a7 7 0 0 1 0 12v2a9 9 0 0 0 0-16z'), mus: svg('M9 3v10.600a4 4 0 1 0 2 3.400V7h7V3z'), voice: svg('M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-6 5v-5H4a2 2 0 0 1-2-2V5c0-1.100.9-2 2-2zm3 4v2h10V7zm0 4v2h7v-2z')
 };
@@ -215,7 +216,7 @@ addEventListener('resize', resize);
 
 // ---------- Screens ----------
 let mode = 'menu', lastFocus = null;
-const SCREENS = ['menu', 'players', 'map', 'shop', 'board', 'addhow', 'scene', 'hud', 'pause', 'result'];
+const SCREENS = ['menu', 'players', 'map', 'shop', 'board', 'share', 'addhow', 'scene', 'hud', 'pause', 'result'];
 let shownAt = 0; function show(...ids) { shownAt = performance.now(); SCREENS.forEach(s => $(s).hidden = !ids.includes(s)); }
 function flash() { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = calmMotion ? .4 : 1; f.offsetWidth; f.style.transition = 'opacity .6s'; f.style.opacity = 0; }
 const setPressed = (box, i) => [...box.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
@@ -230,7 +231,7 @@ function drawMenu() {
   $('purse').innerHTML = purse(); $('sndBtn').innerHTML = I.snd; $('voiceBtn').innerHTML = I.voice; $('musBtn').innerHTML = I.mus; $('musBtn').setAttribute('aria-pressed', DB.music);
   $('sndBtn').setAttribute('aria-pressed', DB.sound); $('voiceBtn').setAttribute('aria-pressed', DB.voice);
 }
-$('playBtn').innerHTML = I.play + 'Play story'; $('endBtn').innerHTML = I.run + 'Endless run'; $('charBtn').innerHTML = I.who + 'Characters'; $('shopBtn').innerHTML = I.shop + 'Shop'; $('boardBtn').innerHTML = I.cup + 'Leaderboard'; $('pauseBtn').innerHTML = I.pause; $('swordBtn').innerHTML = I.sword + '<small><i>Space</i><b>Sword</b></small>'; gunName(); $('shieldBtn').innerHTML = I.guard + '<small><i>F</i><b>Shield</b></small>';
+$('playBtn').innerHTML = I.play + 'Play story'; $('endBtn').innerHTML = I.run + 'Endless run'; $('charBtn').innerHTML = I.who + 'Characters'; $('shopBtn').innerHTML = I.shop + 'Shop'; $('boardBtn').innerHTML = I.cup + 'Leaderboard'; $('shareBtn').innerHTML = I.send + 'Share'; $('sendBtn').innerHTML = I.send + 'Send'; $('pauseBtn').innerHTML = I.pause; $('swordBtn').innerHTML = I.sword + '<small><i>Space</i><b>Sword</b></small>'; gunName(); $('shieldBtn').innerHTML = I.guard + '<small><i>F</i><b>Shield</b></small>';
 document.querySelectorAll('[data-close]').forEach(b => { b.innerHTML = I.x; b.onclick = () => { if (!DB.cur) addPlayer('Knight'); toMenu(); }; });
 // Browsers keep a page silent until the first touch or key. So any touch anywhere starts the music, not only a button.
 ['pointerup', 'click', 'keydown'].forEach(n => addEventListener(n, () => Sound.start(), true));
@@ -309,6 +310,16 @@ $('tForm').onsubmit = async e => {
   let ok = false; try { ok = await scramble(text) === T_CODE; } catch (x) { return say('This browser cannot check the code.'); }
   if (!ok) { if (++tMiss >= 5) { tMiss = 0; tWait = Date.now() + 60000; } return say('That is not the code.'); }
   tMiss = 0; if (who.free) delete who.free; else who.free = 1; save(); Sound.fx('power'); drawShop(); say(`Unlimited coins are ${who.free ? 'on' : 'off'} for ${who.name}.`);
+};
+
+// Share: a code to scan, the phone's own share menu, WhatsApp, or the link. Nothing about the player is sent. If the address of the game changes, the code picture in index.html must change too.
+const LINK = 'https://ashadrian96.github.io/grammar-knight/', INVITE = 'Play Grammar Knight! Run, answer the questions and save Princess Aria.';
+$('waBtn').href = 'https://wa.me/?text=' + encodeURIComponent(INVITE + ' ' + LINK); $('sendBtn').hidden = !navigator.share;
+$('shareBtn').onclick = () => { $('shareNote').textContent = ''; show('share'); };
+$('sendBtn').onclick = () => navigator.share({ title: 'Grammar Knight', text: INVITE, url: LINK }).catch(() => {}); // he closed the menu: nothing to do
+$('copyBtn').onclick = async () => {
+  let ok = true; try { await navigator.clipboard.writeText(LINK); } catch (e) { const t = document.createElement('textarea'); t.value = LINK; $('share').append(t); t.select(); ok = document.execCommand('copy'); t.remove(); }
+  $('shareNote').textContent = ok ? 'Link copied!' : 'Press and hold the link to copy it.';
 };
 
 // Leaderboard: the best run of each player
