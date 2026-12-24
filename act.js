@@ -146,7 +146,7 @@ function startShow(name, done, over) {
     add: o => { scene.add(solidAll(o)); s.props.push(o); return o; }, make: (parts, x = 0, y = 0, z = 0) => { const m = limb(parts, x, y, z, true); s.props.push(m); scene.add(m); return m; }, cam: (p, l, sp = 3) => { if (!calmMotion) camTo = { p, l, sp }; } };
   (def.use || []).forEach(n => { actorNamed(n).userData.free = 1; }); if (def.start) def.start(s);
 }
-function stopShow() {
+function stopShow() { laserOff();
   const s = SH; if (!s) return; SH = null; if (s.def.stop) s.def.stop(s); s.props.forEach(o => { scene.remove(o); o.traverse(x => { if (x.geometry && x.geometry !== blobGeo && !Object.values(geoCache).includes(x.geometry) && !Object.values(G).includes(x.geometry)) x.geometry.dispose(); }); });
   [hero, dragon, princess, wizard].forEach(a => { const u = a.userData; if (u.free) { u.free = 0; a.rotation.x = a.rotation.z = 0; a.position.y = 0; } u.hold = u.gaze = null; u.pace = 0; u.flap = 0; }); camTo = null; if (camMode !== 'run') camHome = 1;
 }

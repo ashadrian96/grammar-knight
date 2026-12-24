@@ -132,7 +132,7 @@ const warmer = new THREE.Mesh(blobGeo, world), warmed = {}; warmer.scale.setScal
 function soon(n) { todo.unshift(...[n, (n + 1) % 5].flatMap(t => ['paper' + t, 'low' + t, 'high' + t, 'wall' + t, ...THEMES[t].side.map((_, i) => `d${t}_${i}`)]), 'shaders', 'coin', 'foe', 'crate', 'ball', ...Object.keys(POWERS).map(k => 'pow_' + k)); }
 function warm() {
   let k; do k = todo.shift(); while (k && warmed[k]); warmer.visible = false; if (!k) return; warmed[k] = 1;
-  if (k === 'shaders') return renderer.compile(scene, camera); if (k.startsWith('paper')) { const t = +k[5]; if (REAL.ok[t]) { const p = paper(t); ['road', 'ground', 'roadN', 'groundN'].forEach(q => renderer.initTexture(p[q])); envOf(t); } else if (t !== TH && !(warm.again > 40)) { warm.again = (warm.again || 0) + 1; warmed[k] = 0; todo.push(k); } return; }
+  if (k === 'shaders') { if (hero.userData.laser && !ray) makeRay(); return renderer.compile(scene, camera); } if (k.startsWith('paper')) { const t = +k[5]; if (REAL.ok[t]) { const p = paper(t); ['road', 'ground', 'roadN', 'groundN'].forEach(q => renderer.initTexture(p[q])); envOf(t); } else if (t !== TH && !(warm.again > 40)) { warm.again = (warm.again || 0) + 1; warmed[k] = 0; todo.push(k); } return; }
   if (k.startsWith('pow_')) powThumb(k.slice(4)); warmer.geometry = geoOf(k); warmer.material = matOf(k); warmer.position.copy(camL); warmer.visible = true;
 }
 // Light mode for a slow device. 1: a shorter view, fewer plants and sparkles. 2: also no ink lines.
@@ -182,7 +182,8 @@ function sign(i, w, how = '', keep = false) {
 // ---------- Actors ----------
 let hero = null; const princess = buildPrincess(), dragon = buildDragon(), wizard = buildHero('wizard'); wizard.userData.shield.visible = false;
 scene.add(princess, dragon, wizard); princess.visible = dragon.visible = wizard.visible = false;
-function dress(eq = P.eq) { if (hero) { scene.remove(hero); hero.traverse(o => o.geometry && o.geometry !== blobGeo && o.geometry.dispose()); } hero = buildHero(eq.char, eq); scene.add(hero); return hero; }
+function dress(eq = P.eq) { if (hero) { scene.remove(hero); hero.traverse(o => o.geometry && o.geometry !== blobGeo && o.geometry.dispose()); } hero = buildHero(eq.char, eq); scene.add(hero); gunName(); return hero; }
+function gunName() { if (!hero) return; const b = $('swordBtn').querySelector('b'), n = hero.userData.laser ? 'Laser' : 'Sword'; if (b) b.textContent = n; $('swordBtn').setAttribute('aria-label', n); }
 // Anyone who is hurt flashes red: the knight, Grumble and the monsters. Never more than three flashes a second, which is safe for children's eyes.
 const RED = 1.3, redMats = new Map(), pulse = t => t > 0 && (calmMotion || (RED - t) * 2.8 % 1 < .6);
 function redMat(m) { if (!redMats.has(m)) { const c = cloneReal(m); c.color.set('#ff4a40'); c.emissive = new THREE.Color('#d01212'); redMats.set(m, c); } return redMats.get(m); }
@@ -229,7 +230,7 @@ function drawMenu() {
   $('purse').innerHTML = purse(); $('sndBtn').innerHTML = I.snd; $('voiceBtn').innerHTML = I.voice; $('musBtn').innerHTML = I.mus; $('musBtn').setAttribute('aria-pressed', DB.music);
   $('sndBtn').setAttribute('aria-pressed', DB.sound); $('voiceBtn').setAttribute('aria-pressed', DB.voice);
 }
-$('playBtn').innerHTML = I.play + 'Play story'; $('endBtn').innerHTML = I.run + 'Endless run'; $('charBtn').innerHTML = I.who + 'Characters'; $('shopBtn').innerHTML = I.shop + 'Shop'; $('boardBtn').innerHTML = I.cup + 'Leaderboard'; $('pauseBtn').innerHTML = I.pause; $('swordBtn').innerHTML = I.sword + '<small><i>Space</i><b>Sword</b></small>'; $('shieldBtn').innerHTML = I.guard + '<small><i>F</i><b>Shield</b></small>';
+$('playBtn').innerHTML = I.play + 'Play story'; $('endBtn').innerHTML = I.run + 'Endless run'; $('charBtn').innerHTML = I.who + 'Characters'; $('shopBtn').innerHTML = I.shop + 'Shop'; $('boardBtn').innerHTML = I.cup + 'Leaderboard'; $('pauseBtn').innerHTML = I.pause; $('swordBtn').innerHTML = I.sword + '<small><i>Space</i><b>Sword</b></small>'; gunName(); $('shieldBtn').innerHTML = I.guard + '<small><i>F</i><b>Shield</b></small>';
 document.querySelectorAll('[data-close]').forEach(b => { b.innerHTML = I.x; b.onclick = () => { if (!DB.cur) addPlayer('Knight'); toMenu(); }; });
 // Browsers keep a page silent until the first touch or key. So any touch anywhere starts the music, not only a button.
 ['pointerup', 'click', 'keydown'].forEach(n => addEventListener(n, () => Sound.start(), true));
@@ -472,7 +473,7 @@ function nextLine() {
       if (b.textContent !== right) { b.disabled = true; b.classList.add('crossed'); Sound.fx('wrong'); if (dragon.visible) feel(dragon, 'smug'); feel(hero, 'think'); $('line').innerHTML = 'Nearly! ' + paint(L.tip); tell(['Nearly!', L.tip], 1, 'Wizard Moss'); return; }
       Sound.fx('right'); $('line').innerHTML = 'Yes! ' + paint(L.ask, `<span class="fill">${esc(right)}</span>`); $('picks').innerHTML = ''; $('nextBtn').hidden = false; $('nextBtn').focus({ preventScroll: true }); if (R) R.coins += 5, P.coins += 5, save();
       if (L.kind || R && R.ch === 2 || !dragon.visible) { burst(0, 2, .5, ['#ffe14d', '#fff', '#ffb02e'], 26, 6); Sound.say(['Yes!', plain(L.ask).replace('_', right)], 1, 'Wizard Moss'); }
-      else { Sound.say('Yes!', 1, 'Wizard Moss'); S.said = [['Fix the sentence.', plain(L.ask)], 1, 'Wizard Moss']; HA.slash = SLASH; Sound.fx('slash'); feel(hero, 'brave'); starShot(hero.position.x + .6, 1.6, .6, () => { hurtDragon(true); feel(hero, 'happy'); if (princess.visible) { feel(princess, R.ch === 2 ? 'happy' : 'joy'); if (R.ch !== 2) hop(princess, .5); } cue('fixed'); }); }
+      else { Sound.say('Yes!', 1, 'Wizard Moss'); S.said = [['Fix the sentence.', plain(L.ask)], 1, 'Wizard Moss']; HA.slash = SLASH; if (!hero.userData.laser) Sound.fx('slash'); feel(hero, 'brave'); starShot(hero.position.x + .6, 1.6, .6, () => { hurtDragon(true); feel(hero, 'happy'); if (princess.visible) { feel(princess, R.ch === 2 ? 'happy' : 'joy'); if (R.ch !== 2) hop(princess, .5); } cue('fixed'); }); }
     });
   }
 }
@@ -483,7 +484,7 @@ $('nextBtn').onclick = () => S && nextLine(); $('skip').onclick = () => S && ski
 // A right answer sends a gold star at him. When it lands: the world stops for a moment, he flashes red, is pushed back,
 // wobbles, shuts his eyes, sees stars, cries out, and his health bar drops. At half health he has a bump and a plaster.
 const DG = { hurt: 0, red: 0, bump: false, ko: 0 }, HURT = 1.25, shots = []; let stop = 0;
-function starShot(x, y, z, land, cols = ['#ffe14d', '#ffffff']) { shots.push({ t: 0, x, y, z, land, cols }); }
+function starShot(x, y, z, land, cols) { if (hero.userData.laser && !cols) return blastDragon(land); cols = cols || ['#ffe14d', '#ffffff']; shots.push({ t: 0, x, y, z, land, cols }); }
 function moveShots(dt) {
   for (let i = shots.length - 1; i >= 0; i--) {
     const s = shots[i], b = dragon.position, k = Math.min(1, s.t += dt * 2.1), e = k * k; if (!dragon.visible) { shots.splice(i, 1); continue; }
@@ -511,7 +512,7 @@ const arcGeo = new THREE.RingGeometry(1.25, 2.35, 26, 1, -.2, Math.PI * .95); ar
 const dome = glow(new THREE.CircleGeometry(1.45, 30), '#3b9bff', .4), rim = glow(new THREE.RingGeometry(1.33, 1.52, 34), '#e2f5ff', .95);
 // After a wrong answer, a tap runs on once there was time to look.
 function runOn() { if (mode !== 'run' || R.phase !== 'told' || R.over > 0 || $('quiz').className !== 'bad' || R.moss) return false; if (R.wait > .9) { R.wait = .9; Sound.hush(); } return true; }
-function sword() { if (runOn()) return; if (R && R.safe && R.phase === 'ask') return dash(); if (mode !== 'run' || R.over > 0 || HA.slash > .08) return; HA.slash = SLASH; HA.block = 0; Sound.fx(hero.userData.laser ? 'laser' : 'slash'); }
+function sword() { if (runOn()) return; if (R && R.safe && R.phase === 'ask') return dash(); if (mode !== 'run' || R.over > 0 || HA.slash > .08) return; if (hero.userData.laser) { if (Z.t >= 0) return; shootAhead(); } else Sound.fx('slash'); HA.slash = SLASH; HA.block = 0; }
 function shield() { if (runOn()) return; if (mode !== 'run' || R.over > 0 || HA.block > .45) return; HA.block = BLOCK; HA.slash = 0; Sound.fx(hero.userData.laser ? 'screen' : 'shield'); }
 const qBlock = new THREE.Quaternion().setFromUnitVectors(DOWN, new THREE.Vector3(.42, -.12, .9).normalize()), qSlash = new THREE.Quaternion(), vSlash = new THREE.Vector3();
 function poseArms(dt) {
@@ -520,10 +521,8 @@ function poseArms(dt) {
   HA.k = lerp(HA.k, HA.block > 0 ? 1 : 0, Math.min(1, dt * 22)); if (HA.k < .01) HA.k = 0; else u.aL.quaternion.slerp(qBlock, HA.k);
   dome.visible = rim.visible = HA.k > .05 && !u.laser; if (dome.visible) { const s = HA.k * (1 + Math.sin(T * 30) * .02); [dome, rim].forEach(m => { m.position.set(x, 1.25 + u.g.position.y, z + 1.1 * away); m.scale.setScalar(s); }); }
   // Slash: the arm swings from his right side to the front, always outside the body. The blade leads the arm.
-  arc.visible = HA.slash > 0 && !u.laser; u.fire = HA.slash > 0;
-  if (u.laser && HA.slash > 0) { // The laser: the arm goes straight out and the light sweeps from the outside to the middle, as far as a sword reaches.
-    const p = 1 - HA.slash / SLASH, a = .3 - .62 * p * p * (3 - 2 * p); vSlash.set(-Math.sin(a), -.1, Math.cos(a)).normalize().applyQuaternion(qSlash.copy(u.g.quaternion).invert()); vSlash.x *= -1; u.aR.quaternion.slerp(qSlash.setFromUnitVectors(DOWN, vSlash), Math.min(1, .45 + p * 7)); u.body.rotation.y = p * .3 - .16;
-    beam(u, Math.min(1, p * 9, (1 - p) * 5), mode === 'run' ? 3.2 + R.sp * .15 : 3.4); if (mode === 'run' && Math.random() < dt * 40) { const l = rnd(1, 4); bit(x - away * (Math.sin(a) * l + .5), 1.1 + u.g.position.y, z + l * away, rnd(-1, 1), rnd(-.5, 1.5), 0, '#9fe4ff', .13, .3, 2); }
+  arc.visible = HA.slash > 0 && !u.laser; u.fire = Z.t >= 0 || HA.slash > 0;
+  if (u.laser && u.fire) { if (Z.t < 0) { HA.slash = 0; if (mode !== 'run') salute(); } aimHand(u);
   } else if (arc.visible) {
     const p = 1 - HA.slash / SLASH, e = 1 - (1 - p) ** 2, yaw = 1.45 - e * (u.staff ? 1.3 : 2), lead = yaw * 1.45; vSlash.set(Math.sin(yaw), .25 - e * .4, Math.cos(yaw)).normalize(); u.aR.quaternion.slerp(qSlash.setFromUnitVectors(DOWN, vSlash), Math.min(1, .35 + p * 6));
     u.aim = [Math.sin(lead), .55 - e * .5, Math.cos(lead)]; far = 1; u.body.rotation.y = .3 - e * .6; arc.position.set(x, 1.15 + u.g.position.y, z + .3 * away); arc.rotation.set(.12, (away < 0 ? 0 : Math.PI) + 1 - e * 2, .22); arc.material.opacity = .95 * (1 - p * p);
@@ -548,7 +547,7 @@ function beginRun(ch) {
   setTheme(ch); clearAll(); scenery(0); dress(); setCam('run'); Sound.music(ch); Sound.calm(false); $('quiz').hidden = true; R.gate = segment(); placeGate(); show('hud'); hudKey = ''; hud();
   dragon.visible = true; dragon.scale.setScalar(1.15); if (document.activeElement) document.activeElement.blur(); if (!R.teach) hint(R.safe ? 'Warm up! The first gate is safe.' : THEMES[ch].name, 2.4);
 }
-let hintT = 0; function hint(t, s) { $('hint').textContent = t; $('hint').hidden = false; hintT = s; }
+let hintT = 0; function hint(t, s) { $('hint').textContent = hero.userData.laser ? t.replace('sword', 'laser') : t; $('hint').hidden = false; hintT = s; }
 
 // Rows: L jump, H slide, W wall, F monster (sword), C barrel (sword), B fireball (shield).
 const ROWS = {
@@ -636,7 +635,7 @@ function judge() {
     const b = R.dash ? R.bonus : 0; R.right++; R.chRight++; R.streak++; R.score += 100 + b; addCoins(5); R.wait = 2; quiz.className = 'good'; Sound.fx('right'); burst(x, 2, 0, ['#ffe14d', '#fff', '#7dff9a', '#6fd6ff'], 30, 8);
     let m = b ? `Fast answer! ${b} bonus points.` : 'That hurts Grumble! You get 5 coins.'; if (R.streak % 3 === 0 && R.hearts < MAXH) { R.hearts++; Sound.fx('heart'); m = '3 in a row! You get a heart back.'; }
     $('tip').innerHTML = `<b>${pick(['Correct!', 'Well done!', 'Great job!', 'Brilliant!'])}</b>${m}`; Sound.say(full(q));
-    HA.slash = SLASH; Sound.fx('slash'); const end = R.story && R.n >= PER, last = end && R.chRight >= NEED; if (last) R.wait = 3; else if (end) moreGate(); R.spin = .62; if (R.y <= 0) { R.vy = 9; R.y = .02; } if (R.story) R.stars = Math.min(PER, (R.stars || 0) + 1); starShot(x, 1.6, -1, () => { wound(2, last); hurtDragon(true); });
+    HA.slash = SLASH; if (!hero.userData.laser) Sound.fx('slash'); const end = R.story && R.n >= PER, last = end && R.chRight >= NEED; if (last) R.wait = 3; else if (end) moreGate(); R.spin = hero.userData.laser ? 0 : .62; if (R.y <= 0) { R.vy = 9; R.y = .02; } if (R.story) R.stars = Math.min(PER, (R.stars || 0) + 1); starShot(x, 1.6, -1, () => { wound(2, last); hurtDragon(true); if (last && hero.userData.laser) boom(dragon.position.x, dragon.position.y + 2.4, dragon.position.z + 1.2, 3); });
   } else {
     R.streak = 0; R.hearts--; HA.red = RED; const say = plain(TIPS[q.tip]), c = Sound.clips[say], long = c && DB.voice && DB.sound ? (c[2] - c[1]) / .94 : say.split(' ').length * .34; R.wait = Math.max(3.8, .9 + long + .8); R.moss = { t: .9, say }; quiz.className = 'bad'; Sound.fx('wrong'); if (!calmMotion) shake = .5; burst(x, 2, 0, ['#e33a36', '#888'], 26, 7); R.trip = .8;
     const seen = { q, s: q.s, a: q.a, bad: mine, tip: TIPS[q.tip] }; R.miss.push(seen); R.chMiss.push(seen); { const b = P.bags[q.key] = P.bags[q.key] || []; if (!b.includes(q.i)) b.unshift(q.i); } save();
@@ -677,7 +676,7 @@ function hit(e) {
   if (R.safe) hint(e.type === 'foe' || e.type === 'crate' ? 'No heart lost. ' + useSword : e.type === 'ball' ? 'No heart lost. ' + useShield : 'No heart lost. Try the next one!', 1.4); else if (R.armour > 0) { R.armour--; hint('Magic armour saved you!', 1.2); } else { R.hearts--; if (e.type === 'foe' || e.type === 'crate') hint(useSword, 1.4); if (e.type === 'ball') hint(useShield, 1.4); if (R.hearts <= 0) R.over = 1.6; } hud();
 }
 function smash(e) {
-  const foe = e.type === 'foe'; if (foe) redden(e.m, true); e.gone = .01; R.slain++; addCoins(3); R.score += 20; Sound.fx(foe ? 'bonk' : 'crack'); stop = Math.max(stop, calmMotion ? 0 : .035); burst(e.x, 1, e.m.position.z, foe ? ['#23a890', '#a8f0d2', '#fff'] : ['#b87742', '#ffc928', '#7a4a26'], 18, 7);
+  const foe = e.type === 'foe'; if (foe) redden(e.m, true); e.gone = .01; R.slain++; addCoins(3); R.score += 20; if (hero.userData.laser) boom(e.x, 1.1, e.m.position.z + .4, foe ? 1.8 : 1.5, e.w); else Sound.fx(foe ? 'bonk' : 'crack'); stop = Math.max(stop, calmMotion ? 0 : .035); burst(e.x, 1, e.m.position.z, foe ? ['#23a890', '#a8f0d2', '#fff'] : ['#b87742', '#ffc928', '#7a4a26'], 18, 7);
   if (!R.said && foe) { R.said = 1; Sound.clip('Take that!', by(CHARS, P.eq.char).rate); }
 }
 const TOUCH = matchMedia('(pointer: coarse)').matches, useSword = 'Use your sword!' + (TOUCH ? ' Tap the right side.' : ''), useShield = 'Use your shield!' + (TOUCH ? ' Tap the left side.' : '');
@@ -713,7 +712,7 @@ function runStep(dt) {
   if (R.spin > 0) { R.spin -= dt; const k = Math.max(0, R.spin / .62); u.g.rotation.y = calmMotion ? 0 : (1 - k) * (1 - k) * -6.2832 * (R.spin > 0 ? 1 : 0); }
   for (let i = 0; i < PER; i++) { const m = starRing[i], on = i < (R.stars || 0) && R.over <= 0; m.visible = on; if (on) { const a = T * 2.2 + i * 1.2566; m.position.set(R.x + Math.cos(a) * 1.05, R.y + 1.15 + Math.sin(T * 3 + i) * .12, Math.sin(a) * 1.05); m.rotation.y = -a * 2; } }
   // Things on the road
-  const reach = 3.2 + R.sp * .15; let fire = false, foeNear = false;
+  const reach = 3.2 + R.sp * .15, gun = hero.userData.laser ? aimGun(reach * 2.2) : null; let fire = false, foeNear = false;
   for (let i = live.length - 1; i >= 0; i--) {
     const e = live[i], z = R.d - e.w, dx = Math.abs(e.x - R.x); if (e.type === 'deco') continue;
     if (e.gone) { e.gone += dt; e.y += dt * 14; e.x += dt * (e.x >= R.x ? 11 : -11); e.w += dt * 14; e.m.rotation.x += dt * 11; e.m.rotation.z += dt * 7; if (e.gone > .8) drop(i); continue; }
@@ -735,7 +734,7 @@ function runStep(dt) {
     } else {
       const foe = e.type === 'foe'; if (foe && !e.gone) { e.y = Math.abs(Math.sin(T * 7 + e.x)) * .22; e.m.rotation.z = Math.sin(T * 7 + e.x) * .08; }
       if ((foe || e.type === 'crate') && dx < 1.4 && z > -reach * 2.2 && z < 0) foeNear = true;
-      if ((foe || e.type === 'crate') && HA.slash > .02 && z > -reach && z < 1 && dx < 1.7) { smash(e); continue; }
+      if ((foe || e.type === 'crate') && (hero.userData.laser ? e === gun : HA.slash > .02 && z > -reach && z < 1 && dx < 1.7)) { smash(e); continue; }
       if (R.inv <= 0 && R.over <= 0 && Math.abs(z) < .75 && dx < 1.45 && (e.type === 'low' ? R.y < .72 : e.type === 'high' ? !sl : e.type === 'crate' ? R.y < 1.5 : R.y < 2.6)) hit(e);
     }
   }
@@ -822,11 +821,11 @@ function update(dt) {
     const v = voiceNow(); if (S) S.talk -= dt; hero.visible = true;
     if (mode !== 'result' && !S && !SH) HA.slash = 0; if (S && S.who === 'party') { [hero, princess, dragon].forEach((a, i) => { if (!a.userData.free) cheer(a, dt, i); }); if (Math.random() < dt * 30) bit(rnd(-5, 5), 6, rnd(-2, 2), rnd(-1, 1), 0, 0, pick(['#ff5d5d', '#ffe14d', '#4db8ff', '#4fd46b', '#ff6fa8']), .22, 2.4, 3); }
     else if (mode === 'result' && R && R.won || S && S.joy > 0) { cheer(hero, dt); if (S && (S.joy -= dt) <= 0) { feel(hero, 'happy'); pose(hero, null); } } else perform(hero, dt, v);
-    if (!(S && S.who === 'party')) { if (princess.visible) perform(princess, dt, v); if (dragon.visible) { dragon.userData.shadow.visible = dragon.position.y < .6; perform(dragon, dt, v); } if (wizard.visible) perform(wizard, dt, v); if (S && S.fly) flyAway(dt); } moveShow(dt); if (HA.slash > 0 || arc.visible || hero.userData.fire) poseArms(dt);
-    if (mode === 'shop' && hero.userData.laser) { const u = hero.userData, c = T % 7; u.guardUp = lerp(u.guardUp || 0, c > 1.5 && c < 3.2 ? 1 : 0, Math.min(1, dt * 12)); if (u.guardUp > .01) { u.aL.quaternion.slerp(qBlock, u.guardUp); grip(u, u.aim, u.guardUp); } u.hold = c > 4.4 && c < 6.2 ? 'up' : null; }
+    if (!(S && S.who === 'party')) { if (princess.visible) perform(princess, dt, v); if (dragon.visible) { dragon.userData.shadow.visible = dragon.position.y < .6; perform(dragon, dt, v); } if (wizard.visible) perform(wizard, dt, v); if (S && S.fly) flyAway(dt); } moveShow(dt); if (HA.slash > 0 || arc.visible || hero.userData.fire || Z.t >= 0) poseArms(dt);
+    if (mode === 'shop' && hero.userData.laser) { const u = hero.userData, c = T % 7; u.guardUp = lerp(u.guardUp || 0, c > 1.5 && c < 3.2 ? 1 : 0, Math.min(1, dt * 12)); if (u.guardUp > .01) { u.aL.quaternion.slerp(qBlock, u.guardUp); grip(u, u.aim, u.guardUp); } const back = Math.cos(hero.rotation.y) < -.75; if (back && !u.back) salute(); u.back = back; }
     if (mode === 'shop') { hero.rotation.y = T * .8; if (P.eq.trail !== 'none' || sTab === 3) { const t = by(TRAILS, sTab === 3 ? sPick : P.eq.trail); if (t.id !== 'none' && Math.random() < dt * 30) bit(rnd(-.8, .8), .2, rnd(-.5, .5), rnd(-1, 1), rnd(1, 3), 0, pick(t.cols), .24, .8, 3); } }
   }
-  if (mode !== 'pause') { HA.red -= dt; DG.red -= dt; redden(hero, pulse(HA.red)); redden(dragon, pulse(DG.red)); if (dragon.visible) poseDragon(stop > 0 ? 0 : dt); moveShots(dt); if (mode !== 'run') stop -= dt; }
+  if (mode !== 'pause') { HA.red -= dt; DG.red -= dt; redden(hero, pulse(HA.red)); redden(dragon, pulse(DG.red)); if (dragon.visible) poseDragon(stop > 0 ? 0 : dt); moveShots(dt); moveLaser(dt); if (mode !== 'run') stop -= dt; }
   const d = mode === 'run' || mode === 'pause' || mode === 'result' ? (R ? R.d : 0) : 0; if (mode === 'run') scenery(d);
   for (let i = live.length - 1; i >= 0; i--) { const e = live[i], z = d - e.w; if (z > 14) { drop(i); continue; } if (e.fly && !e.gone) e.m.position.set(...e.fly); else e.m.position.set(e.x, e.y, z); e.m.visible = z > -SEE - 10; }
   if (road.material.map) { road.material.map.offset.y = (d / road.userData.m) % 1; ground.material.map.offset.y = (d / ground.userData.m) % 1; } followLight(TH); if (greens[2]) greens[2].kerb.visible = !(SH && SH.field); DRIFT.go.value = d % STRIP; DRIFT.t.value = calmMotion ? 0 : T; moveGlows(live, T, camera, renderer.domElement.height, [.5, .9, .45, .5, .9][TH]);

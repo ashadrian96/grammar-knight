@@ -121,7 +121,9 @@ const Sound = (() => {
     heart() { run([76, 81, 88], .09, 'triangle', .35, .25); },
     win() { run([72, 72, 72, 76, 79, 76, 79, 84], .13, 'square', .17, .3); },
     slash() { const t = ac.currentTime; hiss(t, .2, .4, 2600, master, 'bandpass'); note(900, t, .16, 'triangle', .16, 240); },
-    laser() { const t = ac.currentTime; note(1900, t, .22, 'sawtooth', .1, 260); note(2600, t, .16, 'square', .05, 420); hiss(t, .16, .22, 5200, master, 'bandpass'); }, // Artiea's laser
+    laser() { const t = ac.currentTime; note(300, t, .06, 'sine', .25, 1500); note(1500, t + .04, .26, 'sawtooth', .12, 180); note(90, t + .04, .3, 'square', .12, 60); hiss(t + .04, .28, .35, 3200, master, 'bandpass'); }, // Artiea's laser: one shot
+    blast() { const t = ac.currentTime; note(180, t, .24, 'sine', .3, 1300); note(1300, t + .2, .75, 'sawtooth', .13, 240); note(75, t + .2, .8, 'sawtooth', .24, 55); hiss(t + .2, .8, .45, 2400, master, 'bandpass'); }, // his big beam, after it charges
+    boom() { const t = ac.currentTime; note(150, t, .55, 'sine', .8, 30); hiss(t, .7, .6, 420, master, 'lowpass'); hiss(t, .12, .45, 1800, master, 'bandpass'); }, // an explosion
     screen() { const t = ac.currentTime; note(320, t, .3, 'sine', .22, 960); run([76, 83, 88], .035, 'sine', .22, .1); }, // his digital shield opens
     shield() { run([64, 71], .04, 'triangle', .3, .16); },
     clang() { const t = ac.currentTime; [1180, 1770, 2490, 3310].forEach((f, i) => note(f, t, .5 - i * .08, 'triangle', .2)); hiss(t, .1, .3, 3000); },

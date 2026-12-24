@@ -50,6 +50,7 @@ Teachers: open [teacher-guide.html](https://ashadrian96.github.io/grammar-knight
 - `game.js`: the story and the run. `QT` is the answer time in seconds for each Standard. `START`, `GROW` and `TOP` set the speed.
 - `models.js`: characters, hats, capes, and how they hold the sword and shield.
 - `look.js`: how the worlds look: shadows, grass and stones (`GREENS`), painted ground and sky, and glowing lights (`GLOWS`).
+- `laser.js`: Artiea's hand laser and the explosions.
 - `act.js`: how the characters act: faces, feelings (`MOODS`), arm movements (`GESTURES`), and mouths that follow the voices.
 - `shows.js`: the short scenes in the story. `CUES` says which line starts which scene.
 - `audio.js`: sounds, music, and where each spoken line starts and ends. `voice.js` holds the recordings as data.
@@ -75,5 +76,5 @@ Colour marks in sentences: `[who]` blue, `~verb~` orange, `{when}` purple, `^wro
 - The textures, skies, trees, plants and rocks come from Poly Haven (polyhaven.com). They are CC0: free to use, also in school, with no credit needed. The far castle was made for this game.
 
 ## Characters
-- `blender/cast_heroes.py` (Leo, Rosa, Aurum), `cast_friends.py` (Bao, Ninja, Wizard/Moss, Robo, hats, capes) `cast_school.py` (Artiea) and `cast_creatures.py` (Grumble, Aria, monsters) are run by `build_models.py`. Quick build of one file: `CAST=heroes python3 build_models.py` (Artiea needs two: `CAST=friends,school`). Artiea's laser, shield of light and wings are in `models.js`.
+- `blender/cast_heroes.py` (Leo, Rosa, Aurum), `cast_friends.py` (Bao, Ninja, Wizard/Moss, Robo, hats, capes) `cast_school.py` (Artiea) and `cast_creatures.py` (Grumble, Aria, monsters) are run by `build_models.py`. Quick build of one file: `CAST=heroes python3 build_models.py` (Artiea needs two: `CAST=friends,school`). Artiea's shield of light and wings are in `models.js`, his laser is in `laser.js`.
 - Their materials (steel, hair, fur, velvet, skin, eyes...) are in the `CAST` table in `real.js`. A colour can name one: `'#8a5a34|leather'`.

@@ -120,13 +120,20 @@ def ar_arm():
     fo = fr_lathe([(0, -.21), (.085, -.215), (.13, -.27), (.135, -.34), (.105, -.405), (0, -.41)], 8, (1, 1.05)); FT = fr_tree(fo); A.append(P_(ar_flat(fo.copy(), 12), AR_N))
     for a in (0, pi / 2, -pi / 2, pi): p, n = fr_hit(FT, a, -.305); A += ar_put([(ar_panel([(-.05, .05), (0, .085), (.05, .05), (.055, -.04), (0, -.085), (-.055, -.04)], .018, .007, .012), AR_W)], p, n)
     A.append(P_(ar_flat(fr_lathe([(.09, -.375), (.13, -.38), (.125, -.415), (.09, -.42)], 10), 20), AR_O)); A += [P_(fr_tube([(math.sin(a) * .137, -.25, math.cos(a) * .137), (math.sin(a) * .148, -.35, math.cos(a) * .148)], .008, 5, 1), AR_G) for a in (pi / 4, -pi / 4, 3 * pi / 4, -3 * pi / 4)]
-    # Fist: big blocks with orange knuckles
-    A.append(P_(ar_flat(fr_at(fr_robo(.2, .17, .19, 4, 3), 0, -.485, 0), 15), AR_N))
+    piece('h_arm_artiea', A, reach=.35)
+    # Fist: big blocks with orange knuckles, and a small light under it
+    A = [P_(ar_flat(fr_at(fr_robo(.2, .17, .19, 4, 3), 0, -.485, 0), 15), AR_N)]
     for i in range(4): x = (i - 1.5) * .05; A += [P_(ar_flat(fr_at(shape_box(.046, .07, .06, .012), x, -.455, .1), 25), AR_A), P_(ar_flat(fr_at(shape_box(.046, .07, .055, .012), x, -.53, .09), 25), AR_N2)]
     for s in S2: A.append(P_(ar_flat(fr_at(shape_box(.045, .06, .11, .012), s * .105, -.47, .045, .2), 25), AR_A))
-    # The emitter under the fist: the laser (right) and the shield (left) come out of it
     A += [P_(fr_lathe([(0, -.565), (.06, -.565), (.075, -.58), (.062, -.605), (.045, -.605), (.04, -.585), (0, -.585)], 16), AR_D), P_(fr_lathe([(0, -.592), (.04, -.592), (.04, -.586)], 14), AR_G)]
-    piece('h_arm_artiea', A, reach=.35)
+    piece('h_fist_artiea', A, reach=.2)
+    # Open hand for the laser. The palm looks along the arm (down), the fingers stand up (+z), and the round light sits in the palm.
+    A = [P_(ar_flat(fr_at(shape_box(.25, .1, .25, .03), 0, -.47, .03), 20), AR_N), P_(ar_flat(fr_at(shape_box(.19, .03, .17, .012), 0, -.412, .04), 20), AR_W), ['cyl', AR_D, 0, -.415, 0, .15, .05, .15]]
+    for i in range(4):
+        x = (i - 1.5) * .064; l = (.0, .025, .025, -.012)[i]; A += [P_(ar_flat(fr_at(shape_box(.054, .07, .11, .014), x * 1.04, -.468, .2), 25), AR_A), P_(ar_flat(fr_at(shape_box(.05, .06, .1 + l, .014), x * 1.12, -.48, .3 + l / 2), 25), AR_N2)]
+    for s in (1,): A += [P_(ar_flat(fr_at(shape_box(.11, .06, .06, .014), s * .165, -.48, .0, .5), 25), AR_A), P_(ar_flat(fr_at(shape_box(.06, .055, .11, .014), s * .215, -.49, .07, .3), 25), AR_N2)]
+    A += [P_(fr_lathe([(0, -.518), (.1, -.518), (.105, -.535), (.092, -.548), (.076, -.548), (.07, -.53), (0, -.53)], 22), AR_S), P_(fr_lathe([(0, -.536), (.07, -.536), (.07, -.53)], 20), AR_G), P_(fr_lathe([(.036, -.545), (.044, -.545), (.044, -.534), (.036, -.534)], 16), AR_W)]
+    piece('h_palm_artiea', A, reach=.2)
 
 
 def ar_feather(p, d, face, ln, w, col, t=.013, tip=.0):  # one feather: narrow root, wide belly, sharp point, a ridge in the middle

@@ -17,7 +17,7 @@
 
   // A light flash in the shape of a star on the point of the blade. k: 0 to 1 over its short life.
   const gleam = () => { const m = new THREE.Mesh(geoA('gleamA', () => [[G.ico, '#ffffff', 0, 0, 0, 1.5, .1, .06], [G.ico, '#ffffff', 0, 0, 0, .1, 1.5, .06], [G.ico, '#fff3a8', 0, 0, 0, .34, .34, .1]]), fireMat); m.visible = false; return m; };
-  function shine(m, k) { m.visible = k > 0 && k < 1; if (!m.visible) return; const u = hero.userData; u.sword.updateWorldMatrix(true, false); u.sword.localToWorld(m.position.set(0, 1.22, 0)); m.position.z += .15; m.scale.setScalar(Math.sin(k * Math.PI) * .75 + .01); m.rotation.z = k * 1.2; }
+  function shine(m, k) { m.visible = k > 0 && k < 1; if (!m.visible) return; const u = hero.userData; u.sword.updateWorldMatrix(true, false); u.sword.localToWorld(m.position.set(0, u.laser ? .1 : 1.22, 0)); m.position.z += .15; m.scale.setScalar(Math.sin(k * Math.PI) * .75 + .01); m.rotation.z = k * 1.2; }
 
   // Grumble's soft shadow on the ground: wings, body, tail.
   let shadeMat, ringMat;
@@ -64,7 +64,7 @@
         if (c < 1.9) { if (hit(.25)) hop(hero, .3); m = c < 1.7 ? 'joy' : 'happy'; }
         else if (c < 9.6) { m = c < 2.7 ? 'happy' : c < 4.4 ? 'wow' : 'brave'; if (c < 3.1) LOOK.set(lerp(6, -3, over(c, 2.3, 3.4)), 0, 1.5); else if (c < 7.3) LOOK.copy(dragon.position); hold = c > 5.5 && c < 7.3 ? 'a_proud' : c > 9 ? 'chest' : c > 2.7 && c < 4.4 ? 'back' : null; if (hit(2.9)) flinch(hero); if (hit(5.6)) hop(hero, .45); }
         else if (c > 10.2 && c < 12.6) { guard = .55 * during(c, 10.3, 12.5, .5, .4); LOOK.set(x - .7, .6 + .5 * Math.sin(c * 2.4), z + 1.2); m = c < 11.7 ? 'think' : 'happy'; }
-        else if (c > 12.9 && c < 15.6) { m = c < 15.1 ? 'brave' : 'joy'; ry = lerp(-.25, .1, during(c, 12.9, 15.4, .4, .4)); LOOK.set(x + .2, 1.3, z + 4); hold = c < 13.4 || c > 14.05 && c < 14.5 ? 'a_low' : null; if (hit(13.4) || hit(13.95) || hit(14.6)) HA.slash = SLASH; if (hit(14.5)) hop(hero, .5); }
+        else if (c > 12.9 && c < 15.6) { m = c < 15.1 ? 'brave' : 'joy'; ry = lerp(-.25, u.laser ? -2.75 : .1, during(c, 12.9, 15.4, .4, .4)); LOOK.set(x + .2, 1.3, z + 4); hold = c < 13.4 || c > 14.05 && c < 14.5 ? 'a_low' : null; if (hit(13.4) || hit(13.95) || hit(14.6)) HA.slash = SLASH; if (hit(14.5)) hop(hero, .5); }
         else LOOK.set(camera.position.x - 3 * during(c, 16.1, 17.3, .3, .3), camera.position.y, camera.position.z);
       }
       hero.position.x = x; hero.position.z = z; hero.rotation.set(0, near(ry, hero.rotation.y), 0); u.pace = pace; u.hold = hold; u.gaze = LOOK; u.guardUp = guard; mood(hero, m);
@@ -769,7 +769,7 @@ Object.assign(CUES[2], { story: 'windWalk', 'Brrr! I have cold feet, but I have 
       if (inh > .1 || blow > .1) { const q = Math.max(inh, blow); d.aL.rotation.set(mix(d.aL.rotation.x, .7 - blow * 1.2, q), 0, mix(d.aL.rotation.z, -.8, q)); d.aR.rotation.set(mix(d.aR.rotation.x, .7 - blow * 1.2, q), 0, mix(d.aR.rotation.z, .8, q)); }
       if (blow > .2) jaw(dragon, 1.25); if (inh > .1) { const q = inh * .7; d.wL.rotation.y = mix(d.wL.rotation.y, -.5, q); d.wR.rotation.y = mix(d.wR.rotation.y, .5, q); }
       if (puffed > .2 && Math.random() < dt * 14) { const p = inMouth(); bit(p.x, p.y, p.z, rnd01(-.4, .4) - fx, rnd01(.8, 1.6), .3, '#9a93ad', rnd01(.16, .3), .7, -1); }
-      HITS.forEach((h, i) => { if (!s.hit(h)) return; const p = s.stars[i].position; feel(dragon, 'hurt'); Sound.fx(i < 4 ? 'bonk' : 'crack'); if (i % 4 === 0) DG.red = RED; burst(p.x, p.y, p.z, GOLD, i < 4 ? 13 : 34, i < 4 ? 5 : 8); quake(i < 4 ? .22 : .6); });
+      HITS.forEach((h, i) => { if (!s.hit(h)) return; const p = s.stars[i].position; if (hero.userData.laser) { p.set(dragon.position.x - fx * .9 + (i % 2 - .5) * .9, 1.5 + i % 3 * .6, dragon.position.z - fz * .9); boom(p.x, p.y, p.z, i < 4 ? 1 : 2.6); } feel(dragon, 'hurt'); Sound.fx(i < 4 ? 'bonk' : 'crack'); if (i % 4 === 0) DG.red = RED; burst(p.x, p.y, p.z, GOLD, i < 4 ? 13 : 34, i < 4 ? 5 : 8); quake(i < 4 ? .22 : .6); });
       if (s.hit(FLY)) { Sound.fx('dash'); Sound.clip('Not again!'); dust(dragon.position.x, dragon.position.z, 12, 2.4); feel(princess, 'joy'); hop(princess, .7); }
       if (air > 0 && air < 1) { d.aL.rotation.set(-1.2 + Math.sin(t * 31) * .5, 0, -1.7); d.aR.rotation.set(-1.2 - Math.sin(t * 31) * .5, 0, 1.7); }
       // He lands on his bottom: a big squash, then he sits there, small and sorry.
@@ -800,12 +800,13 @@ Object.assign(CUES[2], { story: 'windWalk', 'Brrr! I have cold feet, but I have 
 
       // ---- The five stars ----
       if (t > POP) {
-        hero.updateMatrixWorld(true); u.sword.localToWorld(V2.set(0, u.staff ? 1.2 : 1.05, 0)); const tx = V2.x, ty = V2.y, tz = V2.z;
+        hero.updateMatrixWorld(true); u.sword.localToWorld(V2.set(0, u.laser ? -.15 : u.staff ? 1.2 : 1.05, 0)); const tx = V2.x, ty = V2.y, tz = V2.z;
         if (s.hit(GATHER + .1)) Sound.fx('power'); if (s.hit(GATHER + .42)) burst(tx, ty, tz, GOLD, 16, 4);
         s.stars.forEach((o, i) => {
           const at = POP + i * .12; if (s.hit(at)) { Sound.fx('coin'); o.visible = true; } if (!o.visible) return;
           const q = t - POP, a = i * 1.2566 + q * q * 2.6 + q * 2.2 + .6, g = k(GATHER + i * .05, GATHER + .32 + i * .05), pop = back((t - at) / .3), h = HITS[i];
           if (t < SWING + .1) { const r = mix(1.25, .3, g), b = a + g * 4; o.position.set(mix(hero.position.x, tx, g) + Math.cos(b) * r, mix(1.35 + Math.sin(a * 2) * .16, ty, g) + g * Math.sin(b) * .12, mix(hero.position.z, tz, g) + Math.sin(b) * r); o.scale.setScalar(pop * mix(.62, .4, g)); o.rotation.set(0, Math.sin(a) * .5, t * 3 + i); s.from[i].copy(o.position); }
+          else if (u.laser) o.visible = false; // Artiea: the stars are now in his hand, and the laser takes them to Grumble
           else { // Out fast, slow through the air like a dream, then fast into Grumble.
             const l = SWING + .1, q = (t - l) / (h - l), e = q < .22 ? q / .22 * .3 : q < .75 ? .3 + (q - .22) / .53 * .22 : .52 + .48 * ((q - .75) / .25) ** 2, w = Math.sin(Math.min(1, e) * Math.PI), f = i - 2, bx = dragon.position.x - fx * .95, bz = dragon.position.z - fz * .95;
             if (q >= 1) { o.visible = false; return; } o.position.set(mix(s.from[i].x, bx, e) - fz * f * .5 * w, mix(s.from[i].y, [1.5, 2.7, 1.1, 2.1, 2.5][i], e) + w * ([.55, 1.15, -.1, .7, 1.5][i]), mix(s.from[i].z, bz, e) + (fx * [.7, -.3, 1, -.6, .4][i]) * w); o.scale.setScalar(mix(.5, .8, Math.min(1, e * 2)) * (i === 4 ? 1.2 : 1)); o.rotation.set(0, Math.sin(t * 3 + i) * .6, -t * (q < .22 || q > .75 ? 14 : 2.6));
@@ -813,8 +814,8 @@ Object.assign(CUES[2], { story: 'windWalk', 'Brrr! I have cold feet, but I have 
           }
         });
       }
-      if (s.hit(WIND)) { Sound.fx('slow'); Sound.tempo(.72); $('slowmo').style.opacity = .55; } if (s.hit(SWING)) { Sound.fx('slash'); Sound.clip('Take that!', by(CHARS, P.eq.char).rate); dust(hero.position.x, hero.position.z, 8, 2); quake(.2); }
-      const ak = (t - SWING) / .42; s.arc.visible = ak > 0 && ak < 1; if (s.arc.visible) { const e = 1 - (1 - ak) ** 3; s.arc.position.set(hero.position.x, 1.25, hero.position.z); s.arc.rotation.set(.42, s.ry + Math.PI + 1.2 - e * 2.4, -.1); s.arc.scale.setScalar(.8 + e * .35); arcMat.opacity = .95 * (1 - ak * ak); }
+      if (s.hit(WIND)) { Sound.fx('slow'); Sound.tempo(.72); $('slowmo').style.opacity = .55; } if (u.laser && s.hit(SWING - .02)) megaBlast(() => V2.set(dragon.position.x - fx * .7, 2.1, dragon.position.z - fz * .7), HITS[0] - SWING - .06, HITS[4] - SWING + .3); if (s.hit(SWING)) { if (!u.laser) Sound.fx('slash'); Sound.clip('Take that!', by(CHARS, P.eq.char).rate); dust(hero.position.x, hero.position.z, 8, 2); quake(.2); }
+      const ak = (t - SWING) / .42; s.arc.visible = !u.laser && ak > 0 && ak < 1; if (s.arc.visible) { const e = 1 - (1 - ak) ** 3; s.arc.position.set(hero.position.x, 1.25, hero.position.z); s.arc.rotation.set(.42, s.ry + Math.PI + 1.2 - e * 2.4, -.1); s.arc.scale.setScalar(.8 + e * .35); arcMat.opacity = .95 * (1 - ak * ak); }
       // Aria
       const pr = princess.userData, near = k(LAND + .35, LAND + 1.5); princess.position.set(mix(n ? -.1 : .3, n ? -.75 : -1.1, near), 0, mix(n ? -5 : -4.6, n ? -2.6 : -2, near)); princess.rotation.y = (n ? .1 : .5) * near; pr.pace = near > .02 && near < .98 ? .9 : 0; if (s.hit(KIND)) pose(princess, 'clasp'); pr.gaze = GAZE.set(t < WIND ? hero.position.x : dragon.position.x, 0, 0); if (s.hit(LAND + 1)) feel(princess, 'happy'); if (s.hit(POP)) feel(princess, 'wow'); u.gaze = t > COOL + .1 && t < WIND ? GAZE2.set(hero.position.x + fx * .6, 3, hero.position.z + 1) : t > LAND ? GAZE2.set(dragon.position.x, 1.5, dragon.position.z) : null;
     },

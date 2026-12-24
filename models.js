@@ -195,7 +195,7 @@ function buildHero(charId, eq = {}) {
   u.aL = limb([[own('h_arm', c.id), pal]], -.5, 1.27, 0); u.aR = limb([[own('h_arm', c.id), pal]], .5, 1.27, 0);
   u.head = limb([[`head_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal], ...(hat.id === 'none' ? [] : [['hat_' + hat.id, pal, 0, ...hatFit(c.id, hat.id)]])], 0, 1.38, 0);
   u.face = faceRig(`face_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal); u.head.add(u.face.g); // eyes, brows and mouth move (act.js)
-  u.laser = c.laser ? 1 : 0; u.sword = c.laser ? laserBeam() : limb([[own(c.staff ? 'staff' : 'sword', c.id), pal]], 0, -.47, .05); u.aR.add(u.sword); u.staff = !!c.staff; u.aim = AIM[c.staff ? 'staff' : 'rest'].slice();
+  u.laser = c.laser ? 1 : 0; u.sword = c.laser ? laserHand(u) : limb([[own(c.staff ? 'staff' : 'sword', c.id), pal]], 0, -.47, .05); u.aR.add(u.sword); u.staff = !!c.staff; u.aim = AIM[c.staff ? 'staff' : 'rest'].slice();
   u.shield = c.laser ? digitalShield() : limb([[own('shield', c.id), pal]]); u.aL.rotation.z = -.2; u.aR.rotation.z = u.staff ? .5 : .2; grip(u, u.aim);
   // The arms hang in their own group. The other heroes hold the sword in the left hand; for Artiea the group is turned over, so his laser is in his right hand.
   const arms = new THREE.Group(); arms.add(u.aL, u.aR, u.shield); if (c.laser) { arms.scale.x = -1; u.lL.position.x *= -1; u.lR.position.x *= -1; }
@@ -206,13 +206,10 @@ function buildHero(charId, eq = {}) {
 }
 // ---------- Artiea: light and wings ----------
 const lightMat = (color, opacity) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false, side: THREE.DoubleSide }), BEAMS = {};
-// The laser: a white line in a blue glow. It starts at the hand and is 1 long; beam() sets the length. u.beam: 0 = off, 1 = on.
-function laserBeam() {
-  const o = new THREE.Group(), tube = r => { const g = new THREE.CylinderGeometry(r, r, 1, 10, 6, true); g.translate(0, .5, 0); return g; };
-  BEAMS.beam = BEAMS.beam || [lightMat('#ffffff', 1), lightMat('#4cc8ff', .62), lightMat('#1f8dff', .3)];
-  o.add(...BEAMS.beam.map((m, i) => { const b = new THREE.Mesh(tube([.035, .075, .15][i]), m); b.renderOrder = 6 - i; b.frustumCulled = false; return b; })); const f = new THREE.Mesh(new THREE.SphereGeometry(.17, 12, 8), BEAMS.beam[1]); o.add(f); o.visible = false; return o;
-}
-function beam(u, k, len) { u.beam = k; u.sword.visible = k > .02; if (k > .02) u.sword.children.forEach((b, i) => { const w = k * (1 + Math.sin(T * 60 + i) * .12); b.scale.set(w, i < 3 ? len : w, w); }); }
+// The laser hand. When he shoots, his fist opens, the palm looks at the target and the light in it grows. The beam itself is in laser.js.
+// u.power: 0 = fist, 1 = open hand with full light.
+function laserHand(u) { const f = limb([['h_fist_artiea']]), p = limb([['h_palm_artiea']]), o = new THREE.Group(); p.visible = false; u.aR.add(f, p); u.aL.add(limb([['h_fist_artiea']])); Object.assign(u, { fist: f, palm: p, power: 0 }); o.position.set(0, -.56, 0); return o; }
+function openHand(u, k) { u.power = k; u.palm.visible = k > .02; u.fist.visible = !u.palm.visible; }
 // The digital shield: a big six-sided shield of small blue tiles. It is shut (not there) until he needs it.
 function digitalShield() {
   const o = new THREE.Group(); if (!BEAMS.tiles) {
@@ -233,9 +230,7 @@ function wings(u, to, dt, beat = 0) { if (u.fans) spread(u, u.open - (u.beat2 ||
 const AIM = { rest: [.62, .72, .32], run: [.72, .6, .34], jump: [.52, .84, .12], slide: [.66, .7, .28], cheer: [.42, .9, .14], staff: [.03, .97, .2] };
 const gA = new THREE.Vector3(), gB = new THREE.Vector3(), gQ = new THREE.Quaternion(), gR = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0);
 function grip(u, aim, k = 0, far = .17) {
-  if (u.laser) { // The light comes out of his hands. In the story, the laser shines like a sword when he lifts his arm up and out, never across his face.
-    u.sword.quaternion.setFromUnitVectors(UP, DOWN); u.sword.position.set(0, -.6, 0); if (!u.fire) { gB.set(0, -1, 0).applyQuaternion(u.aR.quaternion); beam(u, !u.fans || mode === 'run' || gB.x < .25 ? 0 : Math.max(0, Math.min(1, (gB.y - .3) * 4)), 1.1); }
-  } else { gA.fromArray(aim).normalize(); gQ.copy(u.aR.quaternion).invert(); u.sword.quaternion.setFromUnitVectors(UP, gA).premultiply(gQ);
+  if (!u.laser) { gA.fromArray(aim).normalize(); gQ.copy(u.aR.quaternion).invert(); u.sword.quaternion.setFromUnitVectors(UP, gA).premultiply(gQ);
   u.sword.position.set(0, -.47, .02); if (u.staff) u.sword.position.add(gB.copy(gA).multiplyScalar(far).applyQuaternion(gQ)); }
   const turn = -1.25 * (1 - k), out = .23 + k * .17; gB.set(0, -.47, 0).applyQuaternion(u.aL.quaternion).add(u.aL.position);
   u.shield.position.set(gB.x + Math.sin(turn) * out + k * .3, gB.y + .03 - k * .1, gB.z + Math.cos(turn) * out); u.shield.rotation.set(0, turn, 0); u.shield.scale.setScalar(u.laser ? Math.max(.001, k * 1.35) : .82 + k * .7); if (u.laser) { u.shield.visible = k > .02; u.shield.position.z += .25 * k; u.shield.position.x -= .06 * k; }
