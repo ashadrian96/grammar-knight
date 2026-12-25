@@ -216,15 +216,15 @@ function headLife(u, r, dt) {
   const vy = clamp((y - h.y) / dt, 14), dv = vy - h.vy, sx = (o.position.x - h.x) / dt, sz = (o.position.z - h.z) / dt, side = Math.hypot(sx, sz) > 60 ? 0 : sx * Math.cos(o.rotation.y) - sz * Math.sin(o.rotation.y); h.y = y; h.vy = vy; h.x = o.position.x; h.z = o.position.z;
   const air = m.on ? +(u.act.y > 0) : clamp01((u.g.position.y - .25) * 5), p = clamp(u.lL.rotation.x - u.lR.rotation.x, 2.2) / 2.2 * go * (1 - air) * (1 - slide);
   // Every step and every landing pushes the chin down a little; a spring brings it back
-  if (dv > .5) h.v[0] += Math.min(dv, 9) * (vy > 4 ? .02 : .42) * k;
+  if (dv > .5) h.v[0] += Math.min(dv, 9) * (vy > 4 ? .02 : .8) * k;
   const cut = m.on && m.ct < .5; if (cut && !h.body) h.v[0] += 1.4 * k; h.body = cut; // a slash
   const red = me && HA.red > RED - .15; if (red && !h.red) { h.v[0] -= 3 * k; h.v[2] += 1.6 * k; } h.red = red; // hurt
   const dip = Math.max(0, m.h[0] + m.c[0]) * (1 - slide); // bent far forward: the chin goes down to the scarf
   // He looks towards the lane he runs to: quickly there, slowly back
   const want = clamp(side * .06, .42) * go; h.look += (want - h.look) * Math.min(1, dt * (Math.abs(want) > Math.abs(h.look) ? 22 : 4.5));
-  spring(0, (-.1 * clamp01(vy / 6) + .13 * clamp01(-vy / 8)) * air * k + slide * .13 + .16 * Math.min(1, dip) + .07 * (u.gk || 0) * go + still * (.012 * Math.sin(T * 1.9 - .7) + .012 * Math.sin(T * .83)), 190, 15);
-  spring(1, h.look - p * .1 * k + (m.c[1] + m.h[1]) * .22 * go + still * (.022 * Math.sin(T * .71) + .014 * Math.sin(T * 1.33 + 1)), 130, 16);
-  spring(2, -G1.z * .45 - h.look * .22 - p * .06 * k + slide * .07 + still * .02 * Math.sin(T * .53 + 2), 130, 15);
+  spring(0, (-.1 * clamp01(vy / 6) + .13 * clamp01(-vy / 8)) * air * k + slide * .13 + .16 * Math.min(1, dip) + .07 * (u.gk || 0) * go + still * (.018 * Math.sin(T * 1.9 - .7) + .03 * Math.sin(T * .83)), 190, 15);
+  spring(1, h.look - p * .17 * k + (m.c[1] + m.h[1]) * .22 * go + still * (.05 * Math.sin(T * .71) + .025 * Math.sin(T * 1.33 + 1)), 130, 16);
+  spring(2, -G1.z * .45 - h.look * .22 - p * .11 * k + slide * .07 + still * .045 * Math.sin(T * .53 + 2), 130, 15);
   for (let i = 0; i < 3; i++) h.p[i] = clamp(h.p[i], .5); h.q.setFromEuler(hE.set(h.p[0], h.p[1], h.p[2], 'YXZ'));
   // The neck and the scarf take half of the turn
   hQ.copy(u.head.quaternion).multiply(h.q); bQ.identity().slerp(hQ, .5); r.b.head.quaternion.copy(qCH).multiply(bQ);
