@@ -439,7 +439,7 @@ function lessonLines(ch) {
   const topic = planOf(ch).topic.split(', ').map(x => `~${x}~`).join(' ');
   return [{ ...teach[0], h: "Today's lesson", b: teach[0].b || [topic] }, ...teach.slice(1), { m: 'Your turn! Nothing can hurt you here. There is no clock, so take your time and think.', h: 'Safe practice', b: ['1. Look', '2. Think', '3. Choose'] }, ...(Array.isArray(l.tries) ? l.tries : l.tries[P.std]).map((x, i) => ({ ...x, turn: i + 1 })), { m: P.std === 1 ? 'Now use it!' : 'Good. You did not guess. You looked, and you thought. Now use it!', b: ['&' + l.wise], done: learnKey(ch) }].map(x => ({ ...x, lesson: 1 }));
 }
-function startLesson(ch) { R = fresh(true, ch); startScene({ lines: ['lesson'] }, ch, "Wizard Moss's lesson", () => beginRun(ch)); }
+function startLesson(ch, keep = null) { R = Object.assign(fresh(true, ch), { keep }); startScene({ lines: ['lesson'] }, ch, "Wizard Moss's lesson", () => beginRun(ch)); }
 const row = b => Array.isArray(b) ? `<li class="pair"><span>${paint(b[0])}</span><i>&#10140;</i><span>${paint(b[1])}</span><small>${b[2] ? paint(b[2]) : ''}</small></li>` : b[0] === '&' ? `<li class="wise">${esc(b.slice(1))}</li>` : `<li>${paint(b)}</li>`;
 function board(html, head = '') { $('lesson').hidden = !html; $('lesson').innerHTML = (head ? `<b>${head}</b>` : '') + `<ul>${html}</ul>`; }
 const tell = (text, rate, who) => { S.talk = [].concat(text).join(' ').length * .062; S.said = [[].concat(text).map(plain), rate, who]; $('again').style.visibility = Sound.silent(S.said[0], who) ? 'hidden' : ''; Sound.say(...S.said); };
@@ -594,14 +594,14 @@ let R = null, TS = 1; const PER = 5, MAXH = 5, GHP = 10, ASKD = 44;
 // QT is the shortest answer time. A long sentence gets more: see ask(). NEED: right answers that finish a chapter. Extra gates come until the pupil has them.
 const NEED = 4, QT = [0, 8, 6.5, 5], START = [0, 15, 17.5, 20], GROW = [0, .17, .2, .24], TOP = [0, 29, 34, 39], ROWT = [0, 1.3, 1.12, .96], ROWN = [0, 5, 6, 7];
 const topSpeed = (n = R.n) => R.road ? Math.min(TOP[R.road], START[R.road] + n * 9 * GROW[R.road]) : Math.min(TOP[R.std], START[R.std] + (R.story ? R.ch : 0) + R.secs * GROW[R.std]); // with friends: the same for everybody at the same gate
-const fresh = (story, ch) => ({ story, ch, std: P.std, score: 0, coins: 0, right: 0, asked: 0, hearts: MAXH, streak: 0, miss: [], slain: 0, blocked: 0, secs: 0, pow: {}, armour: 0, clue: 0, gh: GHP });
+const fresh = (story, ch) => ({ story, ch, std: P.std, score: 0, coins: 0, right: 0, asked: 0, hearts: MAXH, bumps: 0, streak: 0, miss: [], slain: 0, blocked: 0, secs: 0, pow: {}, armour: 0, clue: 0, gh: GHP });
 // friends: { road, seed } when friends run together (multi.js). road: the Standard of the road. seed: makes the same road on every device.
 function newRun(story, ch, friends) { R = Object.assign(fresh(story, ch), friends); if (story) startScene(CHAPTERS[ch], ch, `Chapter ${ch + 1}: ${THEMES[ch].name}`, () => beginRun(ch)); else beginRun(ch); }
-function newRunQuick(ch) { R = fresh(true, ch); beginRun(ch); }
+function newRunQuick(ch, keep = null) { R = Object.assign(fresh(true, ch), { keep }); beginRun(ch); }
 function beginRun(ch) {
   if (![...roadSets(ch), ...wearSets(P.eq)].every(hasSet)) return loadThen([...roadSets(ch), ...wearSets(P.eq)], () => beginRun(ch));
-  stopShow(); wizard.visible = princess.visible = false; flash(); Sound.hush(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: 0, chMiss: [], wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], coach: '', look: 0, secs: 0, dx: 0, dy: 9, spit: 0, stars: 0, spin: 0, flee: 0, moss: null, again: 0 });
-  Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); teach(P.coached || R.road ? 0 : 1); coach(''); liveStart(); R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
+  stopShow(); wizard.visible = princess.visible = false; flash(); Sound.hush(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: 0, chMiss: [], wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], coach: '', look: 0, secs: 0, dx: 0, dy: 9, spit: 0, stars: 0, spin: 0, flee: 0, moss: null, again: 0, lost: '', bumps: 0 });
+  Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); if (R.keep) carryOn(R.keep); R.keep = null; Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); teach(P.coached || R.road ? 0 : 1); coach(''); liveStart(); R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
   setTheme(ch); clearAll(); scenery(0); dress(); setCam('run'); Sound.music(ch); Sound.calm(false); $('quiz').hidden = true; R.gate = segment(); placeGate(); show('hud'); hudKey = ''; hud();
   dragon.visible = true; dragon.scale.setScalar(1.15); if (document.activeElement) document.activeElement.blur(); if (R.road) { R.hold = 3; R.count = 0; TS = 0; } else if (!R.teach) hint(R.safe ? 'Warm up! The first gate is safe.' : THEMES[ch].name, 2.4);
 }
@@ -704,10 +704,13 @@ function judge() {
   } else {
     R.streak = 0; R.hearts--; HA.red = RED; const say = plain(TIPS[q.tip]), c = Sound.clips[say], long = c && DB.voice && DB.sound ? (c[2] - c[1]) / .94 : say.split(' ').length * .34; R.wait = Math.max(3.8, .9 + long + .8); R.moss = { t: .9, say }; quiz.className = 'bad'; Sound.fx('wrong'); if (!calmMotion) shake = .5; burst(x, 2, 0, ['#e33a36', '#888'], 26, 7); R.trip = .8;
     const seen = { q, s: q.s, a: q.a, bad: mine, tip: TIPS[q.tip] }; R.miss.push(seen); R.chMiss.push(seen); { const b = P.bags[q.key] = P.bags[q.key] || []; if (!b.includes(q.i)) b.unshift(q.i); } save();
-    $('tip').innerHTML = `<b>Not quite!</b>Wizard Moss: ${paint(TIPS[q.tip])}`; if (R.hearts <= 0) R.over = R.wait; else if (R.story && R.n >= PER) moreGate(); // only a right answer ends the last fight
+    $('tip').innerHTML = `<b>Not quite!</b>Wizard Moss: ${paint(TIPS[q.tip])}`; if (R.hearts <= 0) R.over = R.wait, R.lost = 'word'; else if (R.story && R.n >= PER) moreGate(); // only a right answer ends the last fight
   }
   R.dash = false; Sound.calm(false); Sound.tempo(1); hud();
 }
+// After the last heart was lost to a wrong answer, "Try again" and "Learn with Moss" keep the right answers of this chapter, and the run goes on at the same gate.
+const keepOf = r => r.story && r.lost === 'word' ? { right: r.right, asked: r.asked, chRight: r.chRight, chMiss: r.chMiss, miss: r.miss, past: r.past, n: Math.min(r.n, PER - 1) } : null;
+function carryOn(k) { Object.assign(R, k, { stars: k.chRight, gh: Math.max(.5, GHP - 2 * k.chRight) }); R.lag = R.gh; DG.bump = R.gh <= GHP / 2; }
 // Grumble's health
 function wound(n, last) {
   R.gh = Math.max(last ? 0 : .5, R.gh - n); DG.bump = R.gh <= GHP / 2;
@@ -740,7 +743,7 @@ function hit(e) {
   if (R.live && P.known[LIVEFOR[e.type]]) { delete P.known[LIVEFOR[e.type]]; save(); }
   const soft = R.story && R.ch === 0 && R.hearts <= 2; // chapter 1: only a wrong answer can take the last two hearts
   R.guard = !R.safe && !soft && R.armour > 0; if (!R.guard) HA.red = RED; R.trip = .7; R.inv = 1.5; e.gone = .01; Sound.fx('hit'); if (!calmMotion) shake = .6; burst(e.x, 1, 0, ['#fff', '#ffe14d', '#c9d3e6'], 16, 6); R.sp *= .6; R.secs = Math.max(0, R.secs - 6);
-  if (R.safe || soft) hint(e.type === 'foe' || e.type === 'crate' ? 'No heart lost. ' + useSword : e.type === 'ball' ? 'No heart lost. ' + useShield : 'No heart lost. Try the next one!', 1.4); else if (R.armour > 0) { R.armour--; hint('Magic armour saved you!', 1.2); } else { R.hearts--; if (e.type === 'foe' || e.type === 'crate') hint(useSword, 1.4); if (e.type === 'ball') hint(useShield, 1.4); if (R.hearts <= 0) R.over = 1.6; } hud();
+  if (R.safe || soft) hint(e.type === 'foe' || e.type === 'crate' ? 'No heart lost. ' + useSword : e.type === 'ball' ? 'No heart lost. ' + useShield : 'No heart lost. Try the next one!', 1.4); else if (R.armour > 0) { R.armour--; hint('Magic armour saved you!', 1.2); } else { R.hearts--; R.bumps++; if (e.type === 'foe' || e.type === 'crate') hint(useSword, 1.4); if (e.type === 'ball') hint(useShield, 1.4); if (R.hearts <= 0) R.over = 1.6; } hud();
 }
 function smash(e) {
   const foe = e.type === 'foe'; if (foe) redden(e.m, true); e.gone = .01; R.slain++; addCoins(3); R.score += 20; if (hero.userData.laser) boom(e.x, 1.1, e.m.position.z + .4, foe ? 1.8 : 1.5, e.w); else Sound.fx(foe ? 'bonk' : 'crack'); stop = Math.max(stop, calmMotion ? 0 : .035); burst(e.x, 1, e.m.position.z, foe ? ['#23a890', '#a8f0d2', '#fff'] : ['#b87742', '#ffc928', '#7a4a26'], 18, 7);
@@ -873,7 +876,7 @@ function runStep(dt) {
   $('shieldBtn').classList.toggle('now', R.coach ? R.coach === 'shield' : fire && HA.block <= 0); $('swordBtn').classList.toggle('now', R.coach ? R.coach === 'sword' : foeNear && !fire);
   // Questions
   gates.position.z = -left; gates.position.y = Math.max(0, -left) * 6;
-  if (R.phase === 'run' && left <= ASKD) { if (R.n + 1 < PER || !R.story) R.next = segment(); ask(); }
+  if (R.phase === 'run' && left <= ASKD) { if (R.safe || R.n + 1 < PER || !R.story) R.next = segment(); ask(); }
   else if (R.phase === 'ask') {
     const k = Math.max(0, R.q / R.qt); $('tbar').style.transform = `scaleX(${k})`; $('quiz').classList.toggle('low', k < .35);
     const t = Math.ceil(R.q); if (t < R.tick && !R.dash) { R.tick = t; if (t > 0) Sound.fx('tick'); }
@@ -919,11 +922,11 @@ function lastHeart() {
 function gameOver() {
   if (TURNS.over()) return Sound.fx('over');
   if (MP.out()) { Sound.fx('over'); postScore(); results('Good run, knight!', '', -1, R.right, R.asked, R.coins, R.miss, 'Back to the server', () => MP.back()); return MP.draw(); }
-  P.coached = 0; save(); // no hearts left: the next run shows the tutorial again
+  if (R.bumps > 2) P.coached = 0; save(); // obstacles took three hearts or more: the next run shows the tutorial again
   Sound.fx('over'); postScore(); const best = DB.scores.filter(s => s.id === DB.cur && s.std === R.std)[0], top = best && Math.round(R.score) >= best.score && R.right > 0;
-  results(top ? 'New best score!' : 'Good try, knight!', R.story ? 'Wizard Moss can teach you this chapter again. Or run now!' : 'Rest a little, then run again.', -1, R.right, R.asked, R.coins, R.miss, 'Try again', R.story ? (ch => () => { newRunQuick(ch); })(R.ch) : () => newRun(false, Math.floor(Math.random() * 5)));
+  results(top ? 'New best score!' : 'Good try, knight!', R.story ? 'Wizard Moss can teach you this chapter again. Or run now!' : 'Rest a little, then run again.', -1, R.right, R.asked, R.coins, R.miss, 'Try again', R.story ? ((ch, keep) => () => { newRunQuick(ch, keep); })(R.ch, keepOf(R)) : () => newRun(false, Math.floor(Math.random() * 5)));
 }
-$('rLearn').onclick = () => startLesson(R.ch);
+$('rLearn').onclick = () => startLesson(R.ch, keepOf(R));
 $('rMenu').onclick = () => { postScore(); toMenu(); };
 function pause() { if (mode !== 'run') return; mode = 'pause'; $('stillOn').hidden = !(R.road && MP.on); Sound.calm(true); Sound.hush(); show('hud', 'pause'); $('goOn').focus({ preventScroll: true }); }
 $('pauseBtn').onclick = pause; $('goOn').onclick = () => { mode = 'run'; Sound.calm(R.phase === 'ask'); show('hud'); $('goOn').blur(); }; $('quit').onclick = () => { postScore(); toMenu(); };
