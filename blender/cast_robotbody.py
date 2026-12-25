@@ -21,7 +21,7 @@ def rb_body():
     def trunk(a, y, o=0):
         w, f, b = [H_cr(c, y) for c in CO]; e = .74; s, c = math.sin(a), math.cos(a); return V((math.copysign(abs(s) ** e, s) * (w + o), y, math.copysign(abs(c) ** e, c) * ((f if c > 0 else b) + o)))
     ys = [1.195, 1.203, 1.215, 1.235, 1.27, 1.32, 1.37, 1.42, 1.47, 1.51, 1.545, 1.572, 1.59, 1.602, 1.605]
-    sh = H_grid(lambda u, v: trunk(u * 2 * pi, ys[int(round(v * 14))]), 28, 14, cu=True, ref=lambda c: V((0, c.y, 0))); T = H_tree(sh.copy()); B.add(sh, TEAL, 'chest', 50, hard=0)
+    sh = H_grid(lambda u, v: trunk(u * 2 * pi, ys[int(round(v * 14))]), 24, 14, cu=True, ref=lambda c: V((0, c.y, 0))); T = H_tree(sh.copy()); B.add(sh, TEAL, 'chest', 50, hard=0)
     fr = lambda x, y, o=0: H_on(T, x, y)[0] + V((0, 0, o)); bk = lambda x, y, o=0: H_on(T, x, y, back=True)[0] - V((0, 0, o))
     # white chest plate: a dark gap, an orange frame and the plate, one on top of the other
     O0 = [(-.150, 1.548), (-.178, 1.48), (-.172, 1.40), (-.118, 1.315), (-.055, 1.268), (.055, 1.268), (.118, 1.315), (.172, 1.40), (.178, 1.48), (.150, 1.548), (.062, 1.562), (-.062, 1.562)]
@@ -47,13 +47,13 @@ def rb_body():
     def tass(n, k, s, face, w, l, flare, at, spread=1.16):
         M = Matrix.Translation(B.J[n + k]) @ Matrix.Rotation(s * face, 4, 'Y') @ Matrix.Rotation(-flare, 4, 'X'); R = .22; bend = lambda x, y, z: V((math.sin(x / R) * (R + z), y, math.cos(x / R) * (R + z) - R))
         def pl(y0, y1, o, c, rad=.012, sk=0):
-            g = lambda y: w * .5 * H_mix(1, spread, -y / l) - sk; P = mt_ring([(-g(y0), y0), (-g(y1), y1), (g(y1), y1), (g(y0), y0)], rad, 3); q = []
-            for i in range(len(P)): a, b = P[i], P[(i + 1) % len(P)]; m = 5 if abs(a[0] - b[0]) > .06 else 1; q += [(H_mix(a[0], b[0], j / m), H_mix(a[1], b[1], j / m)) for j in range(m)]
-            return mt_plate(lambda x, y, z: bend(x, y, z + o), q, c, .010, .0045, rings=(.7, .35))
+            g = lambda y: w * .5 * H_mix(1, spread, -y / l) - sk; P = mt_ring([(-g(y0), y0), (-g(y1), y1), (g(y1), y1), (g(y0), y0)], rad, 2); q = []
+            for i in range(len(P)): a, b = P[i], P[(i + 1) % len(P)]; m = 4 if abs(a[0] - b[0]) > .06 else 1; q += [(H_mix(a[0], b[0], j / m), H_mix(a[1], b[1], j / m)) for j in range(m)]
+            return mt_plate(lambda x, y, z: bend(x, y, z + o), q, c, .010, .0045, rings=(.5,) if o == 0 else ())
         B.add(pl(-.004, -l, 0, .014), TEAL, n + k, 40, M); B.add(pl(-l * .78, -l * 1.02, .0075, .012, .008, -.003), ORA, n + k, 40, M); B.add(pl(-l * .40, -l * .54, .009, .008, .004, w * .30), LIT if n == 'tb' else INK, n + k, 40, M)
         B.add(mt_path([V((x, 0, bend(x, 0, .0).z + .002)) for x in (-w * .42, 0, w * .42)], .0095, 6, 8), JNT, n + k, 60, M)
         for x in (-w * .33, w * .33): q = bend(x, -l * .17, .014); B.add(fr_on(fr_lathe_z([(0, .007), (.008, .006), (.0105, .002), (.011, -.004)], 6), q, (math.sin(x / R), 0, 1)), JNT, n + k, 25, M)
-    for s, k in ((-1, 'L'), (1, 'R')): tass('tf', k, s, .34, .138, .205, .26, 0); tass('ts', k, s, pi / 2, .168, .215, .30, 0); tass('tb', k, s, pi - .36, .142, .205, .26, 0)
+    for s, k in ((-1, 'L'), (1, 'R')): tass('tf', k, s, .34, .142, .245, .25, 0); tass('ts', k, s, pi / 2, .172, .250, .28, 0); tass('tb', k, s, pi - .36, .146, .245, .25, 0)
     # the pack on his back, with two small jets
     BP = mt_ring([(-.118, 1.52), (-.128, 1.36), (-.10, 1.300), (.10, 1.300), (.128, 1.36), (.118, 1.52)], .03, 3); flat = lambda z0: (lambda x, y, o=0: V((x, y, z0 - o - .02 * (1 - (x / .13) ** 2)))); PK = flat(-.150)
     B.add(mt_plate(PK, BP, .062, .03, .012), WHT, 'chest', 40); zz = PK(0, 1.4, .062).z
@@ -74,12 +74,12 @@ def rb_body():
         B.add(mt_lathe([(0, .140), (.024, .138), (.030, .126), (.046, .118), (.050, .096)], 18, .005), STL, cap, 40, MP)
         for i in range(6): a = i * pi / 3 + pi / 6; B.add(fr_on(fr_lathe_z([(0, .008), (.0085, .007), (.0115, .002), (.012, -.004)], 6), (math.sin(a) * .108, .046, math.cos(a) * .108), (math.sin(a), .42, math.cos(a))), JNT, cap, 25, MP)
         B.add(mt_lathe([(.036, -.044), (.064, -.050), (.070, -.066), (.066, -.140), (.056, -.150), (.034, -.150)], 20, .007), WHT, ua, 40, M); B.add(mt_lathe([(.060, -.118), (.0705, -.119), (.0695, -.135), (.060, -.136)], 20, .003), TEAL, ua, 40, M)
-        B.add(mt_lathe([(0, -.02), (.034, -.02), (.034, -L + .02), (0, -L + .02)], 12, .004), JNT, ua, 40, M)
-        for z in S2: B.add(mt_lathe([(0, -.14), (.0105, -.14), (.0105, -L + .02), (0, -L + .02)], 8, .002), CHR, ua, 40, M @ Ty(0, 0, z * .043)); B.add(mt_lathe([(0, -.14), (.0175, -.14), (.0175, -.178), (0, -.178)], 10, .003), STL, ua, 40, M @ Ty(0, 0, z * .043))
+        B.add(mt_lathe([(0, -.02), (.041, -.02), (.041, -L + .02), (0, -L + .02)], 12, .004), JNT, ua, 40, M)
+        for z in S2: B.add(mt_lathe([(0, -.14), (.013, -.14), (.013, -L + .02), (0, -L + .02)], 8, .002), CHR, ua, 40, M @ Ty(0, 0, z * .046)); B.add(mt_lathe([(0, -.14), (.021, -.14), (.021, -.182), (0, -.178)], 10, .003), STL, ua, 40, M @ Ty(0, 0, z * .046))
         # the elbow: a hinge across the arm. The forearm turns round it
-        B.add(mt_lathe([(0, -.050), (.043, -.050), (.043, .050), (0, .050)], 18, .006, axis='X'), JNT, ua, 40, M @ Ty(0, -L, 0))
-        for q in S2: B.add(mt_lathe([(0, .014), (.022, .014), (.026, .008), (.040, .006), (.043, -.006), (0, -.006)], 18, .003, axis='X'), ORA, fa, 40, MF @ Ty(q * .056, 0, 0) @ Matrix.Rotation(0 if q > 0 else pi, 4, 'Y')); B.add(mt_box(.012, .092, .050, .005, (q * .055, -.050, 0)), STL, fa, 40, MF)
-        B.add(mt_lathe([(.03, -.062), (.060, -.058), (.071, -.074), (.079, -.120), (.080, -.178), (.074, -.206), (.040, -.210)], 24, .009), WHT, fa, 40, MF); B.add(mt_lathe([(.076, -.128), (.0835, -.129), (.0835, -.143), (.076, -.144)], 24, .003), LIT, fa, 40, MF)
+        B.add(mt_lathe([(0, -.050), (.050, -.050), (.050, .050), (0, .050)], 18, .006, axis='X'), JNT, ua, 40, M @ Ty(0, -L, 0))
+        for q in S2: B.add(mt_lathe([(0, .014), (.025, .014), (.029, .008), (.045, .006), (.049, -.006), (0, -.006)], 18, .003, axis='X'), ORA, fa, 40, MF @ Ty(q * .056, 0, 0) @ Matrix.Rotation(0 if q > 0 else pi, 4, 'Y')); B.add(mt_box(.012, .092, .050, .005, (q * .055, -.050, 0)), STL, fa, 40, MF)
+        B.add(mt_lathe([(0, -.068), (.048, -.068), (.060, -.058), (.071, -.074), (.079, -.120), (.080, -.178), (.074, -.206), (.040, -.210)], 24, .009), WHT, fa, 40, MF); B.add(mt_lathe([(.076, -.128), (.0835, -.129), (.0835, -.143), (.076, -.144)], 24, .003), LIT, fa, 40, MF)
         B.add(mt_lathe([(.040, -.196), (.080, -.196), (.086, -.206), (.084, -.226), (.070, -.236), (.030, -.234)], 24, .006), ORA, fa, 40, MF)
         fo = lambda a, y, o=0: (lambda r: V((math.sin(a) * (r + o), y, math.cos(a) * (r + o))))(H_cr([(-.206, .074), (-.178, .080), (-.120, .079), (-.074, .071)], y)); gp = [(-.55, -.082), (.55, -.082), (.62, -.116), (-.62, -.116)]
         B.add(mt_plate(lambda x, y, o: fo(x + pi / 2, y, o), [(x, y) for x, y in mt_ring([(-.62, -.118), (-.5, -.080), (0, -.068), (.5, -.080), (.62, -.118)], [.006, .01, .02, .01, .006], 3)], .008, .006, .003, rings=(.6,)), TEAL, fa, 40, MF)
@@ -101,25 +101,25 @@ def rb_body():
         M, L = B.limb(th, sh_, s); MS, LS = B.limb(sh_, ft, s)
         B.add(mt_ball((0, 0, 0), .078, 14), JNT, th, 180, M, hard=0); B.add(mt_lathe([(.04, -.052), (.080, -.056), (.092, -.078), (.095, -.150), (.088, -.255), (.076, -.312), (.066, -.322), (.03, -.322)], 24, .010, (1, 1.04)), WHT, th, 40, M); B.add(mt_lathe([(.080, -.268), (.0905, -.269), (.0855, -.292), (.076, -.293)], 24, .004, (1, 1.04)), ORA, th, 40, M)
         tq = lambda a, y, o=0: (lambda r: V((math.sin(a) * (r + o), y, math.cos(a) * (r * 1.04 + o))))(H_cr([(-.255, .088), (-.150, .095), (-.078, .092)], y))
-        B.add(mt_plate(lambda x, y, o: tq(x, y, o), mt_ring([(-.62, -.150), (0, -.140), (.62, -.150), (.52, -.236), (0, -.252), (-.52, -.236)], [.02, .03, .02, .02, .03, .02], 3), .009, .006, .004, rings=(.6, .3)), TEAL, th, 40, M)
-        B.add(mt_lathe([(0, -.30), (.050, -.30), (.050, -L + .01), (0, -L + .01)], 14, .004), JNT, th, 40, M)
-        B.add(mt_lathe([(0, -.064), (.054, -.064), (.054, .064), (0, .064)], 20, .007, axis='X'), JNT, th, 40, M @ Ty(0, -L, 0))
-        for q in S2: B.add(mt_lathe([(0, .016), (.026, .016), (.031, .010), (.048, .008), (.052, -.008), (0, -.008)], 20, .004, axis='X'), ORA, sh_, 40, MS @ Ty(q * .070, 0, 0) @ Matrix.Rotation(0 if q > 0 else pi, 4, 'Y')); B.add(mt_box(.015, .105, .060, .006, (q * .069, -.058, 0)), STL, sh_, 40, MS)
-        kc = lambda a, v, o=0: (lambda t: V((math.sin(a) * math.cos(t) * (.066 + o), math.sin(t) * (.072 + o) + .002, math.cos(a) * math.cos(t) * (.070 + o) + .006)))(v)
-        B.add(mt_plate(kc, mt_ring([(-.74, -.62), (.74, -.62), (.80, .30), (.42, .84), (-.42, .84), (-.80, .30)], .22, 3), .012, .008, .005, rings=(.75, .5, .25)), TEAL, {th: .45, sh_: .55}, 50, MS)
+        B.add(mt_plate(lambda x, y, o: tq(x, y, o), mt_ring([(-.62, -.150), (0, -.140), (.62, -.150), (.52, -.236), (0, -.252), (-.52, -.236)], [.02, .03, .02, .02, .03, .02], 3), .009, .006, .004, rings=(.66, .33), fine=.25), TEAL, th, 60, M, hard=0)
+        B.add(mt_lathe([(0, -.30), (.060, -.30), (.060, -L + .01), (0, -L + .01)], 14, .004), JNT, th, 40, M)
+        B.add(mt_lathe([(0, -.064), (.064, -.064), (.064, .064), (0, .064)], 20, .007, axis='X'), JNT, th, 40, M @ Ty(0, -L, 0))
+        for q in S2: B.add(mt_lathe([(0, .016), (.031, .016), (.036, .010), (.056, .008), (.060, -.008), (0, -.008)], 20, .004, axis='X'), ORA, sh_, 40, MS @ Ty(q * .070, 0, 0) @ Matrix.Rotation(0 if q > 0 else pi, 4, 'Y')); B.add(mt_box(.015, .105, .060, .006, (q * .069, -.058, 0)), STL, sh_, 40, MS)
+        kc = lambda a, v, o=0: (lambda t: V((math.sin(a) * math.cos(t) * (.074 + o), math.sin(t) * (.084 + o) + .002, math.cos(a) * math.cos(t) * (.076 + o) + .008)))(v)
+        B.add(mt_plate(kc, mt_ring([(-.74, -.62), (.74, -.62), (.80, .30), (.42, .84), (-.42, .84), (-.80, .30)], .22, 3), .013, .008, .005, rings=(.72, .4), fine=.4), TEAL, {th: .45, sh_: .55}, 60, MS, hard=0)
         # shin: a bell of white metal with a teal shield in front, wide over the foot
         BL = [(-.075, .066), (-.12, .078), (-.20, .086), (-.28, .098), (-.35, .112), (-.375, .115)]
-        B.add(mt_lathe([(.04, -.070), (.064, -.070), (.076, -.10), (.086, -.20), (.099, -.29), (.113, -.352), (.112, -.372), (.09, -.374), (.06, -.33)], 26, .010, (1, 1.05)), WHT, sh_, 40, MS); B.add(mt_lathe([(.100, -.352), (.1205, -.353), (.1245, -.368), (.1205, -.386), (.100, -.386)], 26, .006, (1, 1.05)), ORA, sh_, 40, MS)
+        B.add(mt_lathe([(0, -.082), (.052, -.082), (.064, -.070), (.076, -.10), (.086, -.20), (.099, -.29), (.113, -.352), (.112, -.372), (.09, -.374), (.06, -.33)], 26, .010, (1, 1.05)), WHT, sh_, 40, MS); B.add(mt_lathe([(.100, -.352), (.1205, -.353), (.1245, -.368), (.1205, -.386), (.100, -.386)], 26, .006, (1, 1.05)), ORA, sh_, 40, MS)
         sq = lambda a, y, o=0: (lambda r: V((math.sin(a) * (r + o), y, math.cos(a) * (r * 1.05 + o))))(H_cr([(-q, w) for q, w in [(.37, .1125), (.29, .099), (.20, .086), (.10, .076)]], y)); ol = mt_ring([(-.72, -.122), (0, -.096), (.72, -.122), (.66, -.30), (0, -.336), (-.66, -.30)], [.03, .04, .03, .04, .05, .04], 3)
-        B.add(mt_plate(sq, ol, .010, .006, .005, rings=(.75, .5, .25)), TEAL, sh_, 40, MS); B.add(mt_path([sq(a, y, .010) for a, y in ((-.22, -.292), (0, -.306), (.22, -.292))], .0060, 6, 6), LIT, sh_, 180, MS); B.add(mt_path([sq(a, y, .010) for a, y in ((-.26, -.150), (0, -.140), (.26, -.150))], .0036, 6, 5, up=(0, -.2, 0)), INK, sh_, 180, MS)
+        B.add(mt_plate(sq, ol, .010, .006, .005, rings=(.66, .33), fine=.3), TEAL, sh_, 60, MS, hard=0); B.add(mt_path([sq(a, y, .010) for a, y in ((-.22, -.292), (0, -.306), (.22, -.292))], .0060, 6, 6), LIT, sh_, 180, MS); B.add(mt_path([sq(a, y, .010) for a, y in ((-.26, -.150), (0, -.140), (.26, -.150))], .0036, 6, 5, up=(0, -.2, 0)), INK, sh_, 180, MS)
         for q in S2: B.add(mt_lathe([(0, -.05), (.012, -.05), (.012, -.27), (0, -.27)], 8, .002), CHR, sh_, 40, MS @ Ty(q * .034, -.02, -.088) @ Rx(-.02)); B.add(mt_lathe([(0, -.13), (.021, -.13), (.021, -.29), (0, -.29)], 10, .004), STL, sh_, 40, MS @ Ty(q * .034, -.02, -.090) @ Rx(-.02))
         # ---------- boots: a round teal shoe, an orange toe cap, a dark sole ----------
         ax, az = B.J[ft].x, B.J[ft].z; B.add(mt_ball((ax, .150, az), .062, 14), JNT, ft, 180, hard=0)
-        ZS = [(-.142, .030, .060), (-.130, .056, .092), (-.10, .076, .124), (-.05, .086, .142), (.0, .089, .136), (.06, .093, .112), (.12, .095, .098), (.17, .088, .086), (.205, .066, .068), (.222, .030, .045)]; wd, hg = (lambda z: H_cr([(q[0], q[1]) for q in ZS], z)), (lambda z: H_cr([(q[0], q[2]) for q in ZS], z)); fx = ax + s * .004
+        ZS = [(-.142, .030, .060), (-.130, .056, .092), (-.10, .076, .124), (-.05, .086, .142), (.0, .089, .136), (.06, .093, .112), (.12, .095, .098), (.17, .088, .086), (.205, .066, .066), (.219, .036, .046), (.226, .004, .030)]; wd, hg = (lambda z: H_cr([(q[0], q[1]) for q in ZS], z)), (lambda z: H_cr([(q[0], q[2]) for q in ZS], z)); fx = ax + s * .004
         def shoe(z0, z1, o, zs=None):
             def f(u, v): z = zs[int(round(v * (len(zs) - 1)))] if zs else H_mix(z0, z1, v); a = H_mix(-pi / 2, pi / 2, u); e = .66; return V((fx + math.copysign(abs(math.sin(a)) ** e, a) * (wd(z) + o) + s * .012 * H_st(0, .2, z), .026 + math.cos(a) ** e * (hg(z) - .026 + o), z))
             return f
-        rf = lambda c: V((fx, .03, c.z)); B.add(H_grid(shoe(0, 0, 0, [-.142, -.137, -.125, -.10, -.06, -.02, .03, .08, .115]), 14, 8, ref=rf), TEAL, ft, 60, hard=0); B.add(H_grid(shoe(0, 0, .006, [.098, .10, .12, .15, .178, .198, .212, .222]), 14, 7, ref=rf), ORA, ft, 60, hard=0)
+        rf = lambda c: V((fx, .03, c.z)); B.add(H_grid(shoe(0, 0, 0, [-.142, -.137, -.125, -.10, -.06, -.02, .03, .08, .115]), 14, 8, ref=rf), TEAL, ft, 60, hard=0); B.add(H_grid(shoe(0, 0, .006, [.098, .10, .12, .15, .178, .200, .214, .226]), 14, 7, ref=rf), ORA, ft, 60, hard=0)
         B.add(mt_path([shoe(.098, .099, .006)(i / 10, 0) for i in range(11)], .0050, 14, 5, up=rf), INK, ft, 180); B.add(mt_path([shoe(-.02, 0, .003)(i / 10, 0) for i in range(11)], .0066, 14, 6), LIT, ft, 180)
         def sole(u, v): a = u * 2 * pi; z = .040 + math.cos(a) * .186; q = (0, .003, .008, .0, .0)[int(round(v * 4))]; return V((fx + math.copysign(1, math.sin(a)) * (wd(z) + q) * min(1, abs(math.sin(a)) * 3) * (1 if v < .99 else 0) + s * .012 * H_st(0, .2, z), (.0, .004, .020, .032, .032)[int(round(v * 4))], z + math.cos(a) * q if v < .99 else .040))
         B.add(H_grid(lambda u, v: sole(u, 1 - v), 30, 4, cu=True, ref=(fx, .015, .05)), INK, ft, 50)
@@ -127,15 +127,15 @@ def rb_body():
 
 
 def rb_head():  # drawn at the old size (1 wide); cast/robot.js shows it at 0.6
-    H = []; add = lambda bm, c, sh=40: H.append((bm, c, sh)); C = V((0, .43, -.02))
-    shell = fr_at(fr_robo(1.0, .84, .84, 3.7, 9), 0, .43, -.02); HT = fr_tree(shell.copy()); add(shell, WHT, 180)
+    H = []; add = lambda bm, c, sh=58: H.append((bm, c, sh)); C = V((0, .43, -.02))
+    shell = fr_at(fr_robo(1.0, .84, .84, 3.7, 8), 0, .43, -.02); HT = fr_tree(shell.copy()); add(shell, WHT, 180)
     rr = lambda w, h, x=0, y=0, n=40, e=4.4: [(x + math.copysign(abs(math.cos(a)) ** (2 / e), math.cos(a)) * w / 2, y + math.copysign(abs(math.sin(a)) ** (2 / e), math.sin(a)) * h / 2) for a in [i * 2 * pi / n for i in range(n)]]
     scr = lambda x, y, o=0: V((x, y, .424 - .05 * (abs(x) / .4) ** 2.4 - .02 * (abs(y - .465) / .28) ** 3 + o)); front = lambda x, y, o=0: fr_front(HT, x, y)[0] + V((0, 0, o)); back = lambda x, y, o=0: H_on(HT, x, y, back=True)[0] - V((0, 0, o))
-    rows = [[scr(C.x + x * k, .465 + (y - .465) * k) for x, y in rr(.82, .57, 0, .465)] for k in (1, .85, .65, .4, .2, .01)]; add(fr_grid(rows, True, lambda c: V((0, 0, 1)), end=-1), '#0f2138|gloss', 180)
-    prof = [(.050, -.05), (.052, .010), (.040, .026), (.014, .030), (-.004, .020), (-.010, -.006)]; O = rr(.83, .58, 0, .465, 48)  # the frame of the screen
+    rows = [[scr(C.x + x * k, .465 + (y - .465) * k) for x, y in rr(.82, .57, 0, .465)] for k in (1, .75, .4, .01)]; add(fr_grid(rows, True, lambda c: V((0, 0, 1)), end=-1), '#0f2138|gloss', 180)
+    prof = [(.050, -.05), (.052, .010), (.040, .026), (.014, .030), (-.004, .020), (-.010, -.006)]; O = rr(0.83, .58, 0, .465, 36)  # the frame of the screen
     def frame(u, v):
-        i = int(round(u * 48)) % 48; a, b = V(O[i - 1]), V(O[(i + 1) % 48]); t = (b - a).normalized(); n = V((t.y, -t.x)); q = prof[int(round(v * 5))]; p = V(O[i]) + n * q[0]; z = scr(O[i][0], O[i][1]).z; return V((p.x, p.y, z + q[1]))
-    add(H_grid(frame, 48, 5, cu=True, ref=(0, .465, .3), out=True), INK, 50); add(mt_path([front(x, y) for x, y in rr(.955, .705, 0, .465, 40)], .013, 44, 6, True, up=(0, .465, 0)), ORA, 180)
+        i = int(round(u * 36)) % 36; a, b = V(O[i - 1]), V(O[(i + 1) % 36]); t = (b - a).normalized(); n = V((t.y, -t.x)); q = prof[int(round(v * 5))]; p = V(O[i]) + n * q[0]; z = scr(O[i][0], O[i][1]).z; return V((p.x, p.y, z + q[1]))
+    add(H_grid(frame, 36, 5, cu=True, ref=(0, .465, .3), out=True), INK, 50); add(mt_path([front(x, y) for x, y in rr(.955, .705, 0, .465, 40)], .013, 44, 6, True, up=(0, .465, 0)), ORA, 180)
     add(mt_plate(front, mt_ring([(-.10, .062), (.10, .062), (.085, .098), (-.085, .098)], .012), .012, .01, .004, (.5,)), LIT)
     for s in S2:
         for x, y in ((.335, .105), (.18, .075)): p, n = fr_front(HT, s * x, y); add(fr_on(fr_lathe_z([(0, .014), (.015, .013), (.019, .004), (.020, -.008)], 6), p, n), JNT, 25)
@@ -145,7 +145,7 @@ def rb_head():  # drawn at the old size (1 wide); cast/robot.js shows it at 0.6
         seam = [fr_ball(HT, (s * .72, t, z), C)[0] for t, z in ((.95, .34), (.95, .0), (.95, -.35), (.72, -.8))]; add(mt_path(seam, .006, 16, 5, up=C), INK, 180)
         seam = [fr_hit(HT, s * a, y, (0, -.02))[0] for a, y in ((2.12, .70), (2.12, .5), (2.12, .3), (2.10, .12))]; add(mt_path(seam, .006, 12, 5, up=lambda p: V((0, p.y, 0))), INK, 180)
         for i in range(3): add(mt_path([fr_hit(HT, s * a, .135 + i * .036, (0, -.02))[0] for a in (1.42, 1.58, 1.74)], .008, 6, 5, up=lambda p: V((0, p.y, 0))), INK, 180)
-    arc = [fr_ball(HT, (0, math.cos(a), math.sin(a)), C) for a in [.98 - i * .17 for i in range(15)]]; add(fr_ribbon([(*(p + n * .004), .088, .024) for p, n in arc], [(-1, -.3), (-1, .6), (-.86, 1), (.86, 1), (1, .6), (1, -.3)], lambda c: c - C, 1), ORA, 40); add(fr_ribbon([(*(p + n * .024), .022, .010) for p, n in arc[2:6]], STRAP, lambda c: c - C, 1), INK); add(fr_ribbon([(*(p + n * .024), .022, .010) for p, n in arc[9:13]], STRAP, lambda c: c - C, 1), INK)
+    arc = [fr_ball(HT, (0, math.cos(a), math.sin(a)), C) for a in [.98 - i * .17 for i in range(15)]]; add(fr_ribbon([(*(p + n * .004), .088, .024) for p, n in arc], [(-1, -.3), (-.9, 1), (.9, 1), (1, -.3)], lambda c: c - C, 1), ORA, 40); add(fr_ribbon([(*(p + n * .024), .022, .010) for p, n in arc[2:6]], STRAP, lambda c: c - C, 1), INK); add(fr_ribbon([(*(p + n * .024), .022, .010) for p, n in arc[9:13]], STRAP, lambda c: c - C, 1), INK)
     hp = rr(.56, .33, 0, .285, 36, 4); add(mt_path([back(x, y) for x, y in rr(.63, .40, 0, .285, 36, 4)], .0065, 40, 5, True, up=(0, .285, 0)), INK, 180); add(mt_plate(back, hp, .030, .02, .010, (.7, .4)), TEAL); zb = back(0, .285).z - .03
     add(mt_slab(rr(.34, .155, 0, 0, 24, 6), .014, .004), INK); H[-1][0].transform(Matrix.Translation((0, .315, zb + .012)) @ Matrix.Rotation(pi, 4, 'Y'))
     for i in range(4): add(mt_box(.29, .017, .030, .005, (0, .2635 + i * .034, zb - .012), rot=Matrix.Rotation(.5, 3, 'X')), STL)

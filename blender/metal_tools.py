@@ -30,9 +30,10 @@ def mt_round(pts, r, n=3):  # round the corners of an outline or a profile. r: o
     out = []; m = len(pts)
     for i, p in enumerate(pts):
         q = r[i] if isinstance(r, (list, tuple)) else r
-        if q <= 0 or i in (0, m - 1): out.append(tuple(p)); continue
-        P, A, B = Vector(p), Vector(pts[i - 1]), Vector(pts[i + 1]); a = min(q, (A - P).length * .48); b = min(q, (B - P).length * .48); a0 = P + (A - P).normalized() * a; b0 = P + (B - P).normalized() * b
-        for k in range(n): t = k / (n - 1); out.append(tuple(a0 * (1 - t) ** 2 + P * 2 * t * (1 - t) + b0 * t * t))
+        P, A, B = Vector(p), Vector(pts[i - 1]), Vector(pts[(i + 1) % m])
+        if q <= 0 or i in (0, m - 1) or (P - A).length < 1e-6 or (B - P).length < 1e-6 or (P - A).angle(B - P) < .6: out.append(tuple(p)); continue
+        a = min(q, (A - P).length * .48); b = min(q, (B - P).length * .48); a0 = P + (A - P).normalized() * a; b0 = P + (B - P).normalized() * b
+        for k in range(n) if n > 1 else [.5]: t = k / (n - 1) if n > 1 else .5; out.append(tuple(a0 * (1 - t) ** 2 + P * 2 * t * (1 - t) + b0 * t * t))
     return out
 
 
@@ -40,9 +41,9 @@ def mt_ring(pts, r, n=3):  # the same for a closed outline
     m = len(pts); q = [pts[-1]] + list(pts) + [pts[0]]; R = r if isinstance(r, (list, tuple)) else [r] * m; return mt_round(q, [0, *R, 0], n)[1:-1]
 
 
-LEAN = .6  # how many sides round parts have
+LEAN = .52  # how many sides round parts have
 def mt_lathe(prof, n=20, r=.006, sc=(1, 1), axis='Y', k=2):  # a turned part with round edges. prof: (radius, height) from one end to the other
-    bm = fr_lathe(mt_round(prof, r, k), max(6, round(n * LEAN)), sc)
+    bm = fr_lathe(mt_round(prof, r if r > .0032 else 0, k), max(6, round(n * LEAN)), sc)
     if axis == 'X': bm.transform(Matrix.Rotation(-pi / 2, 4, 'Z'))
     if axis == 'Z': bm.transform(Matrix.Rotation(pi / 2, 4, 'X'))
     return bm
@@ -54,7 +55,11 @@ def mt_slab(pts, d, bev=.006, dome=0, seg=1):  # a plate: outline (x, y), thickn
     return bm
 
 
-def mt_plate(at, pts, off, sink=.02, bev=.006, rings=(.8, .5, .2)):  # a plate that lies on a body. at(x, y, o): the place on the body with distance o. pts: closed outline
+def mt_plate(at, pts, off, sink=.02, bev=.006, rings=(.8, .5, .2), fine=0):  # a plate that lies on a body. at(x, y, o): the place on the body with distance o. pts: closed outline
+    if fine:  # fine: the longest step along the outline
+        q = []
+        for i, p in enumerate(pts): n = max(1, math.ceil((Vector(pts[(i + 1) % len(pts)]) - Vector(p)).length / fine)); q += [tuple(Vector(p).lerp(Vector(pts[(i + 1) % len(pts)]), j / n)) for j in range(n)]
+        pts = q
     C = Vector((sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))); size = min((Vector(p) - C).length for p in pts)
     lev = [(0, -sink), (0, off - bev), (bev, off)] + [(None, off, k) for k in rings] + [(None, off, .02)]
     def put(p, l):
@@ -63,7 +68,7 @@ def mt_plate(at, pts, off, sink=.02, bev=.006, rings=(.8, .5, .2)):  # a plate t
 
 
 def mt_path(pts, r, n=16, seg=6, closed=False, up=None): return H_tube([tuple(p) for p in pts], r, max(3, round(n * LEAN)), 5 if seg == 6 else seg, closed=closed, up=up)
-mt_ball = lambda c, r, n=12, sq=(1, 1, 1): H_ball(*c, r * sq[0], r * sq[1], r * sq[2], n, max(5, int(n * .6)))
+mt_ball = lambda c, r, n=12, sq=(1, 1, 1): H_ball(*c, r * sq[0], r * sq[1], r * sq[2], max(8, int(n * .8)), max(5, int(n * .5)))
 
 
 # ---------- The body: parts, each with the bones it follows ----------
@@ -74,6 +79,7 @@ class Body:
         if isinstance(bm, H_It): it = bm
         else: it = H_It(bm, col, sharp)
         if M is not None: it.move(M)
+        if 30 <= it.sharp < 58: it.sharp = 58  # a chamfer (45 degrees) flows into both sides: soft light on the edge and half the points
         it.hard = hard; it.ao = ao; s.I.append((it, w)); return it
     def weights(s, w, p):
         w = w(p) if callable(w) else w; w = {w: 1} if isinstance(w, str) else w; o = np.zeros(len(s.N))
@@ -88,6 +94,9 @@ class Body:
         for it, w in s.I: k = (it.col if isinstance(it.col, str) else '?', w if isinstance(w, str) else '*'); o[k] = o.get(k, 0) + sum(len(f.verts) - 2 for f in it.bm.faces)
         return sorted(((v, *k) for k, v in o.items()), reverse=True)[:22]
     def write(s, who, name, pieces, same=(), S=16000, reach=.16, dark=.5):
+        G = {}
+        for it, w in s.I: G.setdefault(w if isinstance(w, str) else 'chest+arm' if 0 else id(it), []).append(it.bm)
+        print('hidden faces taken out:', mt_hidden(G.values())); s.I = [(it, w) for it, w in s.I if it.bm.faces]
         allV, allF, ms = [], [], []
         for it, w in s.I:
             bmesh.ops.triangulate(it.bm, faces=it.bm.faces); it.bm.normal_update(); me = bpy.data.meshes.new('m'); it.bm.to_mesh(me); it.bm.free(); o = len(allV); allV += [v.co.copy() for v in me.vertices]; allF += [tuple(o + i for i in f.vertices) for f in me.polygons]; ms.append((it, w, me))
@@ -124,13 +133,32 @@ class Body:
         print(who, len(t) // 1024, 'KB; body', tris, 'triangles; pieces', n, sum(n.values())); return tris
 
 
+def mt_hidden(groups):  # takes out the faces that nobody can ever see, because parts of the same bone lie over them. groups: lists of bmesh
+    D = [Vector((math.cos(i * 2.399963) * math.sqrt(1 - y * y), math.sin(i * 2.399963) * math.sqrt(1 - y * y), y)) for i in range(34) for y in [1 - (i + .5) / 34 * .96]]; gone = 0
+    for g in groups:
+        VV, FF = [], []
+        for bm in g: bmesh.ops.triangulate(bm, faces=bm.faces); bm.normal_update(); bm.verts.index_update(); o = len(VV); VV += [v.co.copy() for v in bm.verts]; FF += [tuple(o + v.index for v in f.verts) for f in bm.faces]
+        t = BVHTree.FromPolygons(VV, FF)
+        for bm in g:
+            bad = []
+            for f in bm.faces:
+                if f.normal.length < .5 or f.calc_area() < 1e-10: bad.append(f); continue
+                q = f.normal.to_track_quat('Z', 'Y'); c = f.calc_center_median(); see = False
+                for p in [c] + [c.lerp(v.co, .85) for v in f.verts]:
+                    if any(t.ray_cast(p + f.normal * .0006, q @ d, .6)[0] is None for d in D): see = True; break
+                if not see: bad.append(f)
+            gone += len(bad)
+            if bad: bmesh.ops.delete(bm, geom=bad, context='FACES')
+    return gone
+
+
 # A piece made of (shape, colour, sharp) with the same kind of normals as the body
 def mt_piece(name, items, ao=.45, reach=.3):
     l = []
     for q in items:
         if isinstance(q, H_It): l.append(q); continue
-        l.append(H_It(q[0], q[1], q[2] if len(q) > 2 else 32))
-    H_make(name, l, ao=ao, reach=reach); return OUT[name]
+        l.append(H_It(q[0], q[1], q[2] if len(q) > 2 else 58))
+    mt_hidden([[i.bm for i in l]]); l = [i for i in l if i.bm.faces]; H_make(name, l, ao=ao, reach=reach); return OUT[name]
 
 
 # ---------- A robot hand. Place: the wrist is 0, x = the back of the hand, y = up to the arm, z = the side of the thumb. The grip of a sword goes through (0, -.07) along z. ----------
