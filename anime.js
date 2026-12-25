@@ -111,6 +111,7 @@ function poseBody(u) {
   for (const [k, to, d] of [['clF', fore, -1], ['clB', aft, 1]]) { const w = Math.min(.75 + .5 * mw, Math.max(0, to - .1) * (d > 0 ? .6 : 1)) + .03 * Math.sin(T * 2.1 + d) * still + .05 * go; r.l[k] = r.l[k] === undefined || w > r.l[k] ? w : r.l[k] + (w - r.l[k]) * Math.min(1, dt * 9); b[k].quaternion.setFromAxisAngle(AXX, d * r.l[k]); }
   if (u.cape) flowCape(u, r, dt);
   headLife(u, r, dt);
+  handLife(u, r, dt);
 }
 const HANDY = new THREE.Vector3(), HQ = new THREE.Quaternion();
 // ---------- Sir Leo's moves: jump, land, slide, cut, block, trip, change of lane ----------
@@ -291,4 +292,17 @@ function leoArm(u, name, s) {
   const id = name + s; if (id in armDone) return armDone[id]; const g = LEOPOSE[name] && LEOPOSE[name][s]; if (!g) return armDone[id] = null;
   const at = u.bones.at, L = (a, b) => Math.hypot(...at[a].map((v, i) => v - at[b][i])), l1 = L('ua' + s, 'fa' + s), l2 = L('fa' + s, 'ha' + s) + .07, m = s === 'L' ? -1 : 1, t = new THREE.Vector3(g[0] * m, g[1], g[2]), d = Math.min(t.length(), l1 + l2 - .01), e = Math.PI - Math.acos(Math.max(-1, (l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2)));
   const base = (a, b) => { const x = a.clone().normalize(), y = b.clone().addScaledVector(x, -b.dot(x)).normalize(); return new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)); }, q = base(t, new THREE.Vector3(g[3] * m, g[4], g[5])).multiply(base(new THREE.Vector3(0, -l1 - l2 * Math.cos(e), l2 * Math.sin(e)), DOWN).transpose()), r = new THREE.Euler().setFromRotationMatrix(q); return armDone[id] = [r.x, r.y, r.z, e];
+}
+
+// ---------- The free hand and the side skirt: joints that only the model knows (blender/cast_leobody.py) ----------
+// u.handL = 'fist' | 'loose' | 'open' | 'point' chooses the left hand. Without it: a fist on the move, loose when he stands, open when that hand talks.
+// How far each joint bends: first finger [root, middle, tip], the other three [root, middle, tip], and the thumb: 0 = open, 1 = against the first finger
+const HANDL = { fist: [1.5, 1.55, .9, 1.52, 1.55, .9, 1], loose: [.42, .62, .35, .62, .75, .42, .4], open: [.05, .14, .1, .18, .24, .14, 0], point: [.02, .05, .03, 1.52, 1.55, .9, 1] }, HANDOF = { pointL: 'point', upL: 'point', think: 'loose', hips: 'loose', a_proud: 'loose' };
+for (const s of 'LR') BONEUP['sk' + s] = 'hips'; for (const n of ['ix', 'fg']) { BONEUP[n + 'AL'] = 'haL'; BONEUP[n + 'BL'] = n + 'AL'; BONEUP[n + 'CL'] = n + 'BL'; } BONEUP.tmAL = 'haL'; BONEUP.tmBL = 'tmAL';
+function handLife(u, r, dt) {
+  const b = r.b, at = r.at, name = GESTURES[u.hold] ? u.hold : u.now, talk = u.mime && u.mime.t === T && u.mime.w.L > .4; if (!b.skL || !b.fgAL) return;
+  for (const s of 'LR') { const p = at['sh' + s], o = at['th' + s]; bV.set(p[0] - o[0], p[1] - o[1], p[2] - o[2]); const x0 = Math.atan2(bV.x, -bV.y), z0 = Math.atan2(bV.z, -bV.y); bV.applyQuaternion(b['th' + s].quaternion); const a = Math.atan2(bV.z, Math.hypot(bV.x, bV.y) * (bV.y > 0 ? -1 : 1)) - z0; b['sk' + s].quaternion.setFromEuler(bE.set(-a * (a > 0 ? 1 : .8), 0, (Math.asin(Math.max(-1, Math.min(1, bV.x / bV.length()))) - x0) * .9, 'ZXY')); }
+  const f = r.fin || (r.fin = (() => { const d = new THREE.Vector3(...at.haL).sub(new THREE.Vector3(...at.faL)).normalize(), z = new THREE.Vector3(0, 0, 1).addScaledVector(d, -d.z).normalize(), x = d.clone().cross(z); if (x.x > 0) x.negate(); const v = (i, j, k) => new THREE.Vector3().addScaledVector(x, i).addScaledVector(d, -j).addScaledVector(z, k).normalize(), q = (p, o) => new THREE.Quaternion().setFromUnitVectors(p, o); const A = q(v(-.028, -.042, .034), v(-.030, -.040, .040)); return { z, w: HANDL.fist.slice(), A, B: A.clone().invert().multiply(q(v(-.006, -.036, .006), v(-.020, -.030, -.003))) }; })());
+  const to = HANDL[u.handL] || HANDL[(u.gk || 0) > .1 || r.m.on ? 'fist' : talk ? HANDOF[name] || 'open' : r.l.still > .5 ? 'loose' : 'fist'], k = Math.min(1, dt * 12), w = f.w; for (let i = 0; i < 7; i++) w[i] += (to[i] - w[i]) * k;
+  ['ixAL', 'ixBL', 'ixCL', 'fgAL', 'fgBL', 'fgCL'].forEach((n, i) => b[n].quaternion.setFromAxisAngle(f.z, w[i])); b.tmAL.quaternion.identity().slerp(f.A, w[6]); b.tmBL.quaternion.identity().slerp(f.B, w[6]);
 }
