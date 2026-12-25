@@ -237,6 +237,8 @@ def wlow(t):  # jump over it. A light band on the rail makes it easy to see.
         if t == 2: P += [P_(fr_at(fr_robo(w, .12, .22, 3, 3), x, .79, .02), '#f4f8fc|snow') for x, w in ((-.28, .42), (.3, .5), (-.95, .34), (.95, .34))]
         if t == 1: P += [P_(fr_at(fr_robo(w, .07, .2, 3, 2), x, .78, .02), '#6f9a3c|none') for x, w in ((-.3, .3), (.28, .36))] + wleaves(-.95, .08, .14, .15, 3) + wleaves(.95, .08, .14, .13, 3)
         if t == 0: P += wleaves(-.95, .08, .14, .15, 3, dots=('#f2f0ea|none',)) + wleaves(.97, .08, .12, .14, 3, dots=('#f4d03c|none',))
+    # The same yellow sign on all five: a big arrow up says JUMP, as the arrow down on the banner says slide
+    P += [wb(1.6, .66, .05, 0, .57, .17, '#23284a|paint'), wb(1.48, .54, .05, 0, .57, .19, '#ffc928|paint'), P_(fr_at(ar_panel([(-.1, -.23), (.1, -.23), (.1, .0), (.3, .0), (0, .25), (-.3, .0), (-.1, .0)], .03, .008), 0, .56, .215), '#23284a|paint')]
     piece('low%d' % t, P, floor=True, reach=.4)
 
 
@@ -347,7 +349,10 @@ def wsnow():
     for s in S2:
         p, n = f(s * .27, 1.98); P += [P_(fr_on(fr_lathe_z([(0, .05), (.07, .04), (.1, 0)], 12), p, n), '#1c2a44|gloss'), P_(fr_on(fr_lathe_z([(0, .03), (.03, 0)], 7), p + n * .045 + V3((.03, .035, 0)), n), '#ffffff|glow'), P_(fr_ribbon([(*(f(s * x, y)[0] + V3((0, 0, .01))), w, .05) for x, y, w in ((.15, 2.14, .02), (.28, 2.2, .055), (.42, 2.13, .02))], fr_circ(6), lambda c: V3((0, 0, 1)), 2), '#dfe9f4|snow'), P_(fr_on(fr_lathe_z([(0, .012), (.1, .008), (.12, -.01)], 12), *f(s * .43, 1.78)), '#e9b7bd|none')]
         for i in range(3): x = s * (.82 + i * .15); P.append(P_(fr_at(fr_lathe([(.045, 0), (.03, -.1), (0, -.26 + .04 * i)], 6), x, .38, .42 - i * .06), '#a9d8ee|crystal'))
-    P.append(P_(fr_tube([f(x, y)[0] + V3((0, 0, .004)) for x, y in ((-.33, 1.76), (-.2, 1.66), (0, 1.62), (.2, 1.66), (.33, 1.76))], .032, 6, 4), '#4a6288|none')); piece('wall2', P, floor=True, reach=.35, ao=.55)
+    P.append(P_(fr_tube([f(x, y)[0] + V3((0, 0, .004)) for x, y in ((-.33, 1.76), (-.2, 1.66), (0, 1.62), (.2, 1.66), (.33, 1.76))], .032, 6, 4), '#4a6288|none'))
+    # A red scarf and a hat, so that he stands out from the snow
+    RE = '#c22a2a|cloth'; P += [P_(fr_ribbon([(*(f(x, 1.5 - .1 * (1 - (x / .62) ** 2))[0] + V3((0, 0, .03))), .1, .06) for x in (-.62, -.4, -.14, .14, .4, .62)], fr_circ(6), lambda c: V3((0, 1, 0)), 1), RE), P_(fr_ribbon([(*(f(.3, y)[0] + V3((0, 0, .05))), .13, .035) for y in (1.44, 1.2, .92)], [(-1, -1), (1, -1), (1, 1), (-1, 1)], lambda c: V3((0, 0, 1)), 1), RE)]
+    P += [P_(fr_at(fr_lathe(pr, 12), -.05, 2.33, .03, -.05, 0, .1), c) for pr, c in (([(.5, 0), (.52, .04), (.33, .07), (.35, .5), (0, .52)], '#26242c|cloth'), ([(.34, .08), (.36, .09), (.36, .2), (.34, .21)], RE))]; piece('wall2', P, floor=True, reach=.35, ao=.55)
 
 
 # ---------- Desert ----------
@@ -387,7 +392,7 @@ def wdesert():
     cut = lambda pts, r=.024: P_(fr_tube([fr_front(T, x, y)[0] + V3((0, 0, .003)) for x, y in pts], r, 5, 1), '#96683a|sandstone'); box = lambda x, y, a, b: [(x - a, y - b), (x + a, y - b), (x + a, y + b), (x - a, y + b), (x - a, y - b)]
     P += [cut(box(0, 1.28, .22, .2)), cut(box(0, 1.28, .11, .1)), cut([(-.46, .62), (-.42, 1.8)]), cut([(.46, .62), (.42, 1.8)]), cut([(-.3, .95), (0, .72), (.3, .95)]), cut([(-.3, .82), (0, .6), (.3, .82)])]
     P += [P_(fr_on(fr_lathe_z([(0, .1), (.08, .08), (.13, 0)], 10), *fr_front(T, 0, 1.75)), '#e0322f|crystal'), P_(fr_on(fr_lathe_z([(.13, 0), (.14, .05), (.18, .04), (.2, 0)], 14), *fr_front(T, 0, 1.75)), '#e8b53a|metal')] + [P_(fr_on(fr_lathe_z([(0, .07), (.06, .05), (.09, 0)], 8), *fr_front(T, s * .3, 1.62)), '#23b5aa|crystal') for s in S2]
-    P += [wrock(.16, s * .95, .08, .85, SA, 0, .12) for s in S2]; piece('wall3', P, floor=True, reach=.35)
+    P += [wrock(.16, s * .95, .08, .85, SA, 0, .12) for s in S2] + [wb(1.28, .2, 1.1, 0, 1.96, 0, '#1b9c96|paint'), wb(1.44, .16, 1.24, 0, .6, 0, '#1b9c96|paint')]; piece('wall3', P, floor=True, reach=.35)
 
 
 # ---------- Dragon castle ----------
