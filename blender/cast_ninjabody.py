@@ -37,23 +37,23 @@ def NJ_build():
     def fold(a, y, s): t = H_st(1.52, 1.15, y); return .0085 * t * (.5 + .5 * math.sin(a * 9 + (y - 1.15) * 16 * math.copysign(1, math.sin(a)) + s)) ** 2 + .006 * H_G(y - 1.215, .035) * (.6 + .4 * math.sin(a * 5 + s)) + .004 * nj_noise(a * 1.5, y * 6, s)
     for s, o in ((-1, .008), (1, .017)):
         def side(u, v, o=o, s=s): y = H_mix(1.10, 1.635, v); a = s * H_mix(ed(y), pi + .06, u ** .92); return trunk(a, y, (o + fold(a, y, s)) if 0 < u else o - .006)
-        add(H_It(H_grid(side, 34, 16, ref=yax), N, 70), tw)
+        add(H_It(H_grid(side, 26, 13, ref=yax), N, 70), tw)
         add(H_It(H_grid(lambda u, v, o=o, s=s: (lambda y: trunk(s * (ed(y) + .02 + u * .19), y, o + (.0, .012, .012, 0.0)[int(round(u * 3))] + fold(s * ed(y), y, s) * .6))(H_mix(1.10, 1.64, v)), 3, 14, ref=yax), L, 60), tw)
     # two red ropes: over each shoulder, crossed on the chest and on the back
     for s in (-1, 1):
         for back in (0, 1):
             q = [(.86, 1.605), (.60, 1.54), (.30, 1.455), (0, 1.37), (-.34, 1.285), (-.72, 1.20), (-.98, 1.15)]; q = [((pi - a if back else a) * s, y + .03 * back) for a, y in q]
             for tw0 in (0, pi):  # two strands
-                n = 30; P = []
-                for i in range(n + 1): t = i / n; a, y = [H_cr([(k / 6, c[m]) for k, c in enumerate(q)], t) for m in (0, 1)]; ph = t * 40 + tw0; o = .034 + (.010 if s > 0 else 0) * H_G(t - .5, .12) + .0068 * math.cos(ph) + (.012 if not back else .006); p = trunk(a, y, o); P.append(p + Vector((0, .0068 * math.sin(ph), 0)))
-                cord(P, .0088, R, n, tw, 5, up=lambda p: Vector((0, p.y, 0)))
+                n = 20; P = []
+                for i in range(n + 1): t = i / n; a, y = [H_cr([(k / 6, c[m]) for k, c in enumerate(q)], t) for m in (0, 1)]; ph = t * 26 + tw0; o = .034 + (.010 if s > 0 else 0) * H_G(t - .5, .12) + .0068 * math.cos(ph) + (.012 if not back else .006); p = trunk(a, y, o); P.append(p + Vector((0, .0068 * math.sin(ph), 0)))
+                cord(P, .0098, R, n, tw, 4, up=lambda p: Vector((0, p.y, 0)))
     c0 = trunk(0, 1.37, .058); add(H_It(H_ball(*c0, .026, .024, .018, 10, 6), R, 180), tw)  # the knot on the chest
     for a in (.7, -.7, 2.45, -2.45): d = Vector((math.sin(a), math.cos(a), 0)); cord([c0 + d * .016 + Vector((0, 0, .004)), c0 + d * .030 + Vector((0, 0, .010)), c0 + d * .040], [.010, .0115, .008], R, 4, tw, 6)
     # the sash: three turns of cloth
     BK = one('hips'); swell = lambda v: math.sin(v * pi) ** .6
     def sash(k, a, v, o=0): y = 1.052 + k * .040 + v * .062 + .010 * math.sin(a + k * 2.2); return trunk(a, y, .016 + .005 * (k % 2) + .015 * swell(v) + .0035 * math.sin(v * 9 + a * 3 + k) * swell(v) + o)
     sw = lambda p: (lambda t: (1 - t) * E[0] + t * E[1])(H_st(1.10, 1.19, p.y))
-    for k in range(3): add(H_It(H_grid(lambda u, v, k=k: sash(k, u * 2 * pi, v), 32, 5, cu=True, ref=yax), RD if k == 1 else R, 180), sw)
+    for k in range(3): add(H_It(H_grid(lambda u, v, k=k: sash(k, u * 2 * pi, v), 28, 4, cu=True, ref=yax), RD if k == 1 else R, 180), sw)
     KA = -.52; K0 = sash(1, KA, .5, .012); kd = Vector((math.sin(KA), 0, math.cos(KA))); ks = Vector((math.cos(KA), 0, -math.sin(KA)))
     def knot(u, v): a = u * 2 * pi; m = math.sin(v * pi) ** .7; k = 1 + .14 * abs(math.sin(a * 2.5 + v)) ** .7; return K0 + kd * (.004 + .034 * m * math.cos(a) * k) + ks * (.030 * m * math.sin(a) * k) + Vector((0, .044 * math.cos(v * pi), 0))
     add(H_It(H_grid(knot, 16, 8, cu=True), R, 180), BK)
@@ -85,13 +85,13 @@ def NJ_build():
         def slw(p, k=k, sh=sh, el=el, uax=uax, fax=fax): t = H_st(-.05, .07, (p - sh).dot(uax)); e = H_st(-.055, .055, (p - el).dot((uax + fax).normalized())); return ((1 - t) * E[ix['chest']] * .5 + (.5 + .5 * t) * E[ix['ua' + k]]) * (1 - e) + e * E[ix['fa' + k]]
         fo = lambda a, t: .0075 * math.sin(t * 15 + a * 2 + s) * H_st(.45, .8, t) * (.5 + .5 * math.cos(a + .6)) + .006 * math.sin(a * 4 + t * 5) * H_st(.2, .7, t)
         slv = bent(sh, el, wr, [(0, .084, .078, .068, .070), (.3, .082, .074, .068, .072), (.6, .080, .078, .070, .070), (.85, .080, .088, .074, .072), (1.05, .080, .096, .078, .074), (1.2, .078, .086, .076, .070), (1.3, .062, .070, .062, .058)], fo)
-        add(H_It(H_grid(lambda u, v: slv(u * 2 * pi, H_mix(0, 1.3, v)), 16, 20, cu=True, ref=slv.axis), N, 180), slw); add(H_It(H_ball(*el, .064, .068, .066, 10, 6), N, 180), mixw('ua' + k, 'fa' + k, .5))
+        add(H_It(H_grid(lambda u, v: slv(u * 2 * pi, H_mix(0, 1.3, v)), 14, 16, cu=True, ref=slv.axis), N, 180), slw); add(H_It(H_ball(*el, .064, .068, .066, 10, 6), N, 180), mixw('ua' + k, 'fa' + k, .5))
         # bandages: one strip that goes round and round. Every turn lies a little over the one below
         def wraps(f, t0, t1, turns, nv, nu, w, cols, o=.0, lift=.0075, slope=.03):
             def q(u, v): a = u * 2 * pi; g = (v * turns + u) % 1; return f(a, H_mix(t0, t1, v), o + lift * (1 - g) ** .7 + .0022 * math.sin(a * 3 + v * turns * 5))
             add(H_It(H_grid(q, nu, nv, cu=True, ref=f.axis), lambda c: cols[int(abs(nj_noise(c.x * 9, c.y * 14, c.z * 9 + s)) * 3.2) % 2], 26), w)
         fore = limb(el, wr, [(.1, .062, .070, .064, .060), (.32, .066, .076, .070, .062), (.55, .058, .068, .060, .053), (.8, .048, .055, .048, .044), (1.02, .046, .050, .044, .043)])
-        wraps(fore, .24, .97, 6.5, 30, 14, FA, (BD, BD2))
+        wraps(fore, .24, .97, 5.5, 24, 12, FA, (BD, BD2))
         for t, r in ((.27, .0085), (.93, .0070)): cord([fore(i * pi / 6, t + .012 * math.sin(i * pi / 6), .009) for i in range(12)], r, R, 22, FA, 5, True, fore.axis)
         # shoulder: three lacquered plates, laced with red silk
         c = sh + Vector((s * .008, -.018, 0)); M = Matrix.Rotation(-s * .80, 3, 'Z')
@@ -106,9 +106,9 @@ def NJ_build():
         def trw(p, k=k, kn=kn, hx=hx, ax=(tax + sax).normalized(), tax=tax): e = H_st(-.075, .075, (p - kn).dot(ax)); t = H_st(-.09, .10, (p - hx).dot(tax)); return ((1 - t) * E[0] * .6 + (.4 + .6 * t) * E[ix['th' + k]]) * (1 - e) + e * E[ix['sh' + k]]
         ft = lambda a, t: (.012 * math.sin(a * 5 + t * 4 + s) * H_st(.1, .5, t) + .010 * math.sin(t * 17 + a * 1.5 + s) * H_st(.55, .95, t)) * (1 - .5 * H_st(1.15, 1.3, t))
         tro = bent(hx, kn, an, [(0, .112, .112, .100, .100), (.25, .118, .120, .108, .098), (.5, .116, .118, .110, .094), (.75, .112, .114, .108, .090), (1.0, .108, .110, .104, .088), (1.15, .108, .116, .104, .090), (1.27, .094, .112, .094, .082), (1.33, .070, .092, .076, .066)], ft)
-        add(H_It(H_grid(lambda u, v: tro(u * 2 * pi, H_mix(0, 1.33, v)), 20, 20, cu=True, ref=tro.axis), N, 180), trw); add(H_It(H_ball(*kn, .088, .092, .092, 10, 6), N, 180), mixw('th' + k, 'sh' + k, .5))
+        add(H_It(H_grid(lambda u, v: tro(u * 2 * pi, H_mix(0, 1.33, v)), 18, 16, cu=True, ref=tro.axis), N, 180), trw); add(H_It(H_ball(*kn, .088, .092, .092, 10, 6), N, 180), mixw('th' + k, 'sh' + k, .5))
         shin = limb(kn, an, [(.2, .066, .096, .078, .066), (.36, .066, .102, .080, .066), (.55, .060, .090, .070, .058), (.78, .054, .068, .056, .048), (1.0, .056, .062, .054, .050)])
-        wraps(shin, .25, .86, 6.5, 32, 16, SH, (BD, BD2), .004, .0085)
+        wraps(shin, .25, .86, 5.5, 24, 14, SH, (BD, BD2), .004, .0085)
         for q in (0, pi): cord([shin(q + s * t * 7.6, H_mix(.30, .80, t), .0145) for t in [i / 14 for i in range(15)]], .0068, R, 30, SH, 5, up=shin.axis)  # the red cord, crossed
         cord([shin(i * pi / 6, .285, .014) for i in range(12)], .0090, R, 22, SH, 5, True, shin.axis)
         # split-toe boots: a soft foot, the big toe on its own, a thin dark sole
@@ -136,7 +136,7 @@ def NJ_build():
         if s > 0:
             for z, r, q in ((.050, .0166, 1), (.0170, .0174, 1.04), (-.0165, .0170, 1.01), (-.0475, .0152, .92)):
                 pts = [at(x * q, y * q, z * (1 - .08 * i)) for i, (x, y) in enumerate(((.036, .010), (.047, -.022), (.030, -.050), (-.010, -.055), (-.041, -.036), (-.042, -.006), (-.024, .010)))]
-                add(H_It(H_tube([tuple(p) for p in pts], [r * .9, r * 1.14, r * 1.02, r * 1.05, r, r * .97, r * .6], 12, 8, mat=lambda t: int(t > .30)), [D_, SK], 180), HA)
+                add(H_It(H_tube([tuple(p) for p in pts], [r * .9, r * 1.14, r * 1.02, r * 1.05, r, r * .97, r * .6], 10, 7, mat=lambda t: int(t > .30)), [D_, SK], 180), HA)
             add(H_It(H_tube([tuple(at(*q)) for q in ((.004, .052, .034), (-.022, .036, .060), (-.045, .010, .064), (-.060, -.012, .044), (-.060, -.024, .018))], [.022, .0212, .0185, .0170, .011], 10, 8, mat=lambda t: int(t > .42)), [D_, SK], 180), HA)
         else:
             KX, KY, SEG = .020, -.020, (.041, .028, .023); J3 = [(KX, KY), (KX, KY - SEG[0]), (KX, KY - SEG[0] - SEG[1])]
@@ -165,7 +165,7 @@ def NJ_build():
     # ---------- the cowl: loose cloth round the neck ----------
     nk = Vector((0, 1.655, -.012)); SP = [(0, .100, .050), (.12, .128, .074), (.30, .150, .060), (.52, .172, .020), (.75, .184, -.030), (.92, .170, -.062), (1, .140, -.064)]
     def cowl(u, v): a = u * 2 * pi; r, y = H_cr([(q[0], q[1]) for q in SP], v), H_cr([(q[0], q[2]) for q in SP], v); ph = 2.3 * v + .8 * math.sin(a + .6) * .5 + .12 * math.sin(3 * a + 4 * v); h = abs(math.sin(pi * ph)) ** .7; q = r + .026 * H_st(0, .12, v) * (1 - H_st(.9, 1, v)) * h; c = math.cos(a); return nk + Vector((math.sin(a) * q * 1.08, y - .040 * c * H_st(0, .7, v), c * q * (.98 if c > 0 else .92)))
-    add(H_It(H_grid(cowl, 40, 14, cu=True, ref=lambda c: nk + Vector((c.x, 0, c.z - nk.z)).normalized() * .05), L, 180), one('chest'))
+    add(H_It(H_grid(cowl, 34, 12, cu=True, ref=lambda c: nk + Vector((c.x, 0, c.z - nk.z)).normalized() * .05), L, 180), one('chest'))
     # ---------- the sword case on his back: from the sword shoulder down to the other hip. One bone, so that it can swing ----------
     A, B = Vector((.262, 1.640, -.190)), Vector((-.285, .930, -.262)); ax = (B - A).normalized(); side = ax.cross(Vector((0, 0, 1))).normalized(); XJ['sca'] = A + (B - A) * .22; UPS['sca'] = 'chest'
     sp = lambda t, sd=0: A + (B - A) * t + side * (sd + .030 * math.sin(t * pi)) ; nrm = side.cross(ax).normalized(); SC = lambda p: xb('sca')
@@ -174,7 +174,7 @@ def NJ_build():
     def ring(t0, t1, g, col): add(H_It(H_grid(lambda u, v: (lambda a, t, k: sp(t) + side * math.cos(a) * (.030 + k) + nrm * math.sin(a) * (.021 + k))(u * 2 * pi, H_mix(t0, t1, (0, 0, 1, 1)[int(round(v * 3))]), (-.004, g, g, -.004)[int(round(v * 3))]), 12, 3, cu=True, ref=lambda c: sp((t0 + t1) / 2)), col, 40), SC)
     for q in ((-.006, .050, .008, GO), (.185, .215, .007, GO), (.955, 1.012, .007, GO)): ring(*q)
     add(H_It(H_grid(lambda u, v: sp(.002) + side * math.cos(u * 2 * pi) * .024 * v + nrm * math.sin(u * 2 * pi) * .015 * v, 10, 1, cu=True, ref=A + ax), '#0c0d18|plain', 180), SC)  # the dark mouth
-    cord([sp(.235 + i * .0075) + side * math.cos(i * 1.05) * .036 + nrm * math.sin(i * 1.05) * .027 for i in range(19)], .0075, R, 54, SC, 4)
+    cord([sp(.235 + i * .0075) + side * math.cos(i * 1.05) * .036 + nrm * math.sin(i * 1.05) * .027 for i in range(19)], .0075, R, 40, SC, 4)
     for sg in (1, -1): cord([sp(.38) + nrm * .02 * sg, sp(.40) + side * .045 + nrm * .02 * sg, sp(.47) + side * (.055 + .012 * sg), sp(.53) + side * (.040 + .03 * sg)], [.0075, .007, .0065, .0085], R, 9, SC, 5)
     # ---------- the head. In units of the painted face: chin 0, top of the skull 1, then .5 of that and .06 higher (look in cast/ninja.js) ----------
     HU = lambda p: Vector((p[0] * .5, p[1] * .5 + .06, p[2] * .5)); ZC = -.10
@@ -194,7 +194,7 @@ def NJ_build():
         ph = u * 2 * pi; d0 = rimd(ph); t = v ** .9; an0 = d0.angle(Bd); ax0 = d0.cross(Bd).normalized(); d = Matrix.Rotation(an0 * t, 3, ax0) @ d0; p = ray(d)
         f = .5 + .5 * math.sin(ph * 5 + 6 * v + 1.4 * nj_noise(ph, v * 3, 2)); k = .010 + .016 * f ** 2 * H_st(.05, .35, v) * (1 - .5 * H_st(.8, 1, v)) + .012 * nj_noise(d.x * 2.4, d.y * 2.4, d.z * 2.4 + 5) + .030 * H_G(d.y - .72, .3) * H_st(.2, -.5, d.z)  # a loose bulge at the back
         return p + d * (k + o)
-    H0 = [H_It(H_grid(lambda u, v: HU(hood(u, v)), 44, 18, cu=True, ref=HU(C0)), N, 180)]
+    H0 = [H_It(H_grid(lambda u, v: HU(hood(u, v)), 40, 15, cu=True, ref=HU(C0)), N, 180)]
     lip = lambda u, v: HU((lambda ph, j: ray(rimd(ph, (1.0, .985, .955, .945)[j])) + rimd(ph) * (.012, .034, .030, -.045)[j])(u * 2 * pi, int(round(v * 3)))); H0.append(H_It(H_grid(lip, 44, 3, cu=True, ref=lambda c: c + (HU(C0) - c) * .2), L, 100))  # its hem
     H0.append(H_It(H_tube([tuple(HU(ray(d, .020))) for d in [Vector((0, math.sin(q), math.cos(q) - 0)).normalized() for q in [H_mix(.95, 3.0, i / 9) for i in range(10)]]], .0085, 20, 5, up=HU(C0)), L, 180))  # the seam over the top
     # the headband, the plate and the knot
@@ -209,7 +209,7 @@ def NJ_build():
     H0.append(H_star(.036, .0125, .010, R.replace('silk', 'paint'), 4).move(Matrix.Translation(pc) @ nn.to_track_quat('Z', 'Y').to_matrix().to_4x4())); H0 += [H_rivet(PL(s * .36, 0, .018), PL(s * .36, 0, .3) - PL(s * .36, 0, 0), .0075, GO) for s in S2]
     KB = HU(shellp(pi, by(pi), .066)); H0.append(H_It(H_ball(*KB, .034, .038, .028, 12, 7), R, 180))
     for s in S2: H0.append(H_It(H_tube([tuple(KB + Vector(q)) for q in ((0, 0, -.006), (s * .040, .030, -.022), (s * .086, .022, -.012), (s * .060, -.014, -.022), (0, -.004, -.008))], [.012, .021, .022, .019, .010], 11, 7, .55, up=KB + Vector((0, 0, .3))), R, 180))
-    H_make('helm_ninja_0', [H_It(i.bm.copy(), i.col, i.sharp, i.shade) for i in H0], ao=.5, reach=.18); H_make('helm_ninja_1', H0, ao=.5, reach=.18)
+    H_make('helm_ninja_0', H0, ao=.5, reach=.18)
     # the mask: it lies on his nose and goes under the hood. anime.js moves its points when he speaks
     top = lambda x: .300 + .060 * H_G(x, .085) + .055 * H_st(.10, .42, abs(x))
     def mask(u, v):
@@ -268,7 +268,7 @@ def NJ_write(I, bones, joints, ups, NB):
     for c, (vv, ii, _) in parts.items():
         assert len(vv) < 65536; q = np.array([[round(x * 255) for x in v[3][1]] for v in vv]); q[:, 0] += 255 - q.sum(1); tris += len(ii) // 3
         out.append([c, b64(np.round(np.array([v[0][:] for v in vv]) * S).astype('<i2')), b64(np.round(np.array([v[1][:] for v in vv]) * 127).clip(-127, 127).astype('i1')), b64(np.round(np.array([v[2] for v in vv]) * 255).astype('u1')), b64(np.array([v[3][0] for v in vv]).astype('u1')), b64(q.astype('u1')), b64(np.array(ii).astype('<u2'))])
-    names = ['helm_ninja_0', 'helm_ninja_1', 'mask_ninja', 'tails_ninja', 'sword_ninja', 'shield_ninja']; pieces = {n: OUT[n] for n in names}
-    s = '// Shadow Ninja\'s body: bones, clothes and his own pieces. The bones are from a CC0 model by the VRoid Project. Made by blender/cast_ninjabody.py. Do not edit by hand.\nanimeBodyData(' + json.dumps(dict(s=S, bones=bones, up=ups, joints=[[round(float(x), 4) for x in j] for j in joints], parts=out, pieces=pieces), separators=(',', ':')) + ", 'ninja');\n"
+    names = ['helm_ninja_0', 'mask_ninja', 'tails_ninja', 'sword_ninja', 'shield_ninja']; pieces = {n: OUT[n] for n in names}
+    s = '// Shadow Ninja\'s body: bones, clothes and his own pieces. The bones are from a CC0 model by the VRoid Project. Made by blender/cast_ninjabody.py. Do not edit by hand.\nanimeBodyData(' + json.dumps(dict(s=S, bones=bones, up=ups, joints=[[round(float(x), 4) for x in j] for j in joints], parts=out, pieces=pieces), separators=(',', ':')) + ", 'ninja');\nBODIES.ninja.d.pieces.helm_ninja_1 = BODIES.ninja.d.pieces.helm_ninja_0; castPieces('ninja'); // the same hood under a hat\n"
     open(os.path.join(HERE, '..', 'real', 'ninja_body.js'), 'w', newline='').write(s); print('real/ninja_body.js', len(s) // 1024, 'KB', tris, 'triangles', {n: STATS.get(n) for n in names})
 NJ_build()
