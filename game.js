@@ -365,19 +365,20 @@ $('sendBtn').onclick = () => navigator.share({ title: 'Grammar Knight', text: IN
 async function copyText(text, page) { try { await navigator.clipboard.writeText(text); return true; } catch (e) { const t = document.createElement('textarea'); t.value = text; page.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok; } }
 $('copyBtn').onclick = async () => { $('shareNote').textContent = await copyText(LINK, $('share')) ? 'Link copied!' : 'Press and hold the link to copy it.'; };
 
-// Leaderboard: the best run of each player
+// Leaderboard: the best run of each player. Right answers count first, then points.
+const byRight = (a, b) => b.right - a.right || b.score - a.score;
 let bTab = 1;
 function drawBoard() {
   $('boardTabs').innerHTML = ['Everyone', 'Standard 1', 'Standard 2', 'Standard 3'].map(x => `<button>${x}</button>`).join(''); setPressed($('boardTabs'), bTab);
   [...$('boardTabs').children].forEach((b, i) => b.onclick = () => { bTab = i; drawBoard(); });
-  const best = {}; DB.scores.filter(s => !bTab || s.std === bTab).forEach(s => { if (!best[s.id] || s.score > best[s.id].score) best[s.id] = s; });
-  const top = Object.values(best).sort((a, b) => b.score - a.score).slice(0, 10); $('noRanks').hidden = top.length > 0;
-  $('ranks').innerHTML = top.map((s, i) => `<li class="${s.id === DB.cur ? 'me' : ''}"><span class="r">${i + 1}</span><img alt="" src="${charThumb(s.char)}"><span><b>${esc(s.name)}</b><small>Standard ${+s.std}, ${+s.right} right answers</small></span><span class="s">${+s.score}</span></li>`).join('');
+  const best = {}; DB.scores.filter(s => !bTab || s.std === bTab).forEach(s => { if (!best[s.id] || byRight(s, best[s.id]) < 0) best[s.id] = s; });
+  const top = Object.values(best).sort(byRight).slice(0, 10); $('noRanks').hidden = top.length > 0;
+  $('ranks').innerHTML = top.map((s, i) => `<li class="${s.id === DB.cur ? 'me' : ''}"><span class="r">${i + 1}</span><img alt="" src="${charThumb(s.char)}"><span><b>${esc(s.name)}</b><small>Standard ${+s.std}, ${+s.score} points</small></span><span class="s">${+s.right}<small>right</small></span></li>`).join('');
 }
 function postScore() {
-  if (!R || R.posted || R.score <= 0) return; R.posted = true;
+  if (!R || R.posted || R.score <= 0 || !R.right) return; R.posted = true;
   DB.scores.push({ id: DB.cur, name: P.name, char: P.eq.char, std: R.std, score: Math.round(R.score), right: R.right });
-  const seen = {}; DB.scores = DB.scores.sort((a, b) => b.score - a.score).filter(s => !seen[s.id + s.std] && (seen[s.id + s.std] = 1)).slice(0, 300); save(); // the best run of each player
+  const seen = {}, one = k => s => !seen[k + s.id + s.std] && (seen[k + s.id + s.std] = 1), most = DB.scores.sort((a, b) => b.score - a.score).filter(one('p')), keep = new Set([...most, ...DB.scores.sort(byRight).filter(one('r'))]); DB.scores = DB.scores.filter(s => keep.has(s)).slice(0, 600); save(); // of each player: the run with the most right answers and the run with the most points
 }
 
 // ---------- Story ----------
@@ -923,7 +924,7 @@ function gameOver() {
   if (TURNS.over()) return Sound.fx('over');
   if (MP.out()) { Sound.fx('over'); postScore(); results('Good run, knight!', '', -1, R.right, R.asked, R.coins, R.miss, 'Back to the server', () => MP.back()); return MP.draw(); }
   if (R.bumps > 2) P.coached = 0; save(); // obstacles took three hearts or more: the next run shows the tutorial again
-  Sound.fx('over'); postScore(); const best = DB.scores.filter(s => s.id === DB.cur && s.std === R.std)[0], top = best && Math.round(R.score) >= best.score && R.right > 0;
+  Sound.fx('over'); postScore(); const best = DB.scores.filter(s => s.id === DB.cur && s.std === R.std).sort((a, b) => b.score - a.score)[0], top = best && Math.round(R.score) >= best.score && R.right > 0;
   results(top ? 'New best score!' : 'Good try, knight!', R.story ? 'Wizard Moss can teach you this chapter again. Or run now!' : 'Rest a little, then run again.', -1, R.right, R.asked, R.coins, R.miss, 'Try again', R.story ? ((ch, keep) => () => { newRunQuick(ch, keep); })(R.ch, keepOf(R)) : () => newRun(false, Math.floor(Math.random() * 5)));
 }
 $('rLearn').onclick = () => startLesson(R.ch, keepOf(R));
