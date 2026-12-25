@@ -240,7 +240,7 @@ function setCam(mode) {
   if (mode === 'room') { const n = innerWidth <= 640 && tall < 1; camP.set(0, 2, n ? 14.5 : Math.max(9.5, 7.4 * innerHeight / (innerWidth * .46 - 12))); /* four knights fit beside the page */ camL.set(0, 1.3, 0); shift(n ? 0 : -.27, n ? -.3 : 0); }
   if (mode === 'scene') { camP.set(0, 2.7, tall < .8 ? 14 : tall < 1.3 ? 10.5 : 9); camL.set(0, 1.9, 0); shift(0, tall < .8 ? -.08 : -.13); }
   if (mode === 'lesson') { const n = tall < 1.1; camP.set(0, 2.3, n ? 13 : tall < 1.6 ? 9.6 : 7.8); camL.set(0, 1.6, 0); shift(n ? 0 : tall < 1.6 ? .27 : .25, n ? .035 : -.12); }
-  if (mode === 'win') { const n = tall < 1; camP.set(0, 1.9, n ? 11.5 : 7.4); camL.set(0, 1.3, 0); shift(n ? 0 : tall > 1.9 ? -.28 : -.26, n ? -.3 : .02); } // the winner stands above the card, or beside it
+  if (mode === 'win') { const n = tall < 1; camP.set(0, 1.9, n ? 11.5 : 7.4); camL.set(0, 1.3, 0); shift(n ? 0 : tall > 1.9 ? -.28 : -.26, n ? -.275 : .02); } // the winner stands above the card, or beside it
   if (mode === 'run') { camP.set(0, 4.7, 7.4); camL.set(0, 1.5, -6); shift(0, 0); }
   camera.updateProjectionMatrix(); camNow.copy(camP); lookNow.copy(camL);
 }
@@ -914,7 +914,7 @@ function results(title, text, stars, right, asked, coins, miss, next, fn) {
 function winner() {
   hero.position.set(0, 0, 0); hero.rotation.set(0, 0, 0); hero.visible = true; hero.children[1].scale.setScalar(1.3); redden(hero, false); gates.visible = false; $('hint').hidden = true;
   for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (e.type !== 'deco' || Math.abs(e.x) < 10 && Math.abs(R.d - e.w) < 14 && R.d - e.w > -3) drop(i); }
-  if (R.party) { hero.position.x = .75; princess.visible = true; princess.position.set(-.75, 0, -.2); princess.rotation.set(0, .1, 0); princess.scale.setScalar(1); feel(princess, 'joy'); } // the end of the story: Aria is with him
+  if (R.party) { hero.position.x = .75; princess.visible = true; princess.position.set(-.75, 0, -.2); princess.rotation.set(0, .1, 0); princess.scale.setScalar(1); princess.userData.mark = null; princess.userData.pace = 0; feel(princess, 'joy'); } // the end of the story: Aria is with him
   setCam('win'); for (let i = 0; i < 24; i++) bit(rnd(-1.6, 1.6), rnd(3, 4.4), rnd(-.8, .8), rnd(-1.2, 1.2), rnd(.5, 3), 0, pick(['#ffe14d', '#ffd23f', '#fff7c2']), rnd(.1, .2), rnd(1.4, 2.4), 3);
 }
 function chapterDone() {
