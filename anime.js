@@ -238,14 +238,14 @@ function headLife(u, r, dt) {
 // ---------- Standing and talking: Sir Leo's own arm poses (act.js, perform) ----------
 // Which leg carries him: 1 = the left, -1 = the right. He stands on one leg for some seconds, then moves over to the other.
 function weightOn(u) { return .22 + .78 * Math.tanh(3.2 * Math.sin(T * .43 + 1.2) + 1.1 * Math.sin(T * .27)); }
-// When his left hand comes to the middle, the shield stays on his forearm, near the elbow, and does not cover him.
+// When his left hand comes to the middle, the shield stays on his forearm, near the elbow, and does not cover him: it swings back, so that the talking hand is seen from the side too.
 const sB = new THREE.Vector3(), sC = new THREE.Vector3();
-function shieldBack(b, v, k) { onBone(b.haL, sB.set(0, -.07, 0)); onBone(b.uaL, sC.set(0, 0, 0)); const q = k * clamp01((sB.x - sC.x + .08) / .16 + clamp01((sB.y - sC.y + .1) / .3) * .5); if (q > 0) { onBone(b.faL, sC.set(0, 0, 0)); v.x += (sC.x - sB.x + .05) * q; v.y += (sC.y - sB.y - .18) * q; v.z += (sC.z - sB.z - .02) * q; } }
+function shieldBack(b, v, k) { onBone(b.haL, sB.set(0, -.07, 0)); onBone(b.uaL, sC.set(0, 0, 0)); const q = k * clamp01((sB.x - sC.x + .08) / .16 + clamp01((sB.y - sC.y + .1) / .3) * .5); if (q > 0) { onBone(b.faL, sC.set(0, 0, 0)); v.x += (sC.x - sB.x - .02) * q; v.y += (sC.y - sB.y - .24) * q; v.z += (sC.z - sB.z - .2) * q; } }
 // Where each hand goes, measured from its shoulder: [out, up, forward]; then where the elbow points: [out, up, forward]; aim: where the blade points.
 // A hand that is not named here hangs at his side. h, b: head and lean, instead of the ones in GESTURES.
 const LEOPOSE = {
-  chest: { L: [-.2, -.2, .24, .8, -.7, -.2], h: [.03, .05, .05] }, open: { L: [.16, -.24, .36, .5, -1, -.5], R: [.13, -.46, .24, .6, -.6, -.6] }, offer: { L: [.02, -.2, .42, .5, -1, -.3], h: [.03, 0, -.05] }, firm: { L: [-.02, -.12, .33, .6, -1, -.2], h: [-.03, 0, 0] },
-  wide: { L: [.38, -.2, .28, .5, -1, -.5], R: [.36, -.26, .26, .5, -1, -.5], aim: [.62, .6, .4] }, shrug: { L: [.24, -.3, .28, .5, -1, -.6], R: [.2, -.4, .26, .6, -1, -.6], aim: [.62, -.3, .6] }, think: { L: [-.19, .15, .25, .55, -1, .1], h: [.05, -.14, .1] },
+  chest: { L: [-.2, -.2, .24, .8, -.7, -.2], h: [.03, .05, .05] }, open: { L: [.05, -.24, .38, .5, -1, -.5], R: [.13, -.46, .24, .6, -.6, -.6] }, offer: { L: [.02, -.2, .42, .5, -1, -.3], h: [.03, 0, -.05] }, firm: { L: [-.02, -.12, .33, .6, -1, -.2], h: [-.03, 0, 0] },
+  wide: { L: [.38, -.2, .28, .5, -1, -.5], R: [.36, -.26, .26, .5, -1, -.5], aim: [.62, .6, .4] }, shrug: { L: [.24, -.3, .28, .5, -1, -.6], R: [.2, -.4, .26, .6, -1, -.6], aim: [.62, -.3, .6] }, think: { L: [-.19, .115, .25, .55, -1, .1], h: [.05, -.14, .1] },
   clasp: { L: [-.19, -.32, .27, .9, -.5, -.3], h: [.05, 0, .08] }, hips: { L: [.0, -.43, .1, 1, .1, -.5], b: [-.05, 0, 0] }, hug: { L: [-.27, -.2, .24, .7, -1, 0], R: [-.16, -.31, .26, .7, -1, -.1], aim: [.55, -.5, .6] },
   point: { R: [-.02, -.02, .6, .4, -1, 0], aim: [.05, .08, 1] }, pointL: { L: [-.04, -.02, .6, .4, -1, 0] }, up: { R: [.16, .5, .2, 1, -.2, .2], aim: [.3, .95, .1] }, upL: { L: [.14, .26, .3, .5, -1, .1] },
   back: { L: [.06, -.14, .38, .5, -1, -.2], R: [.12, -.24, .34, .6, -1, -.4], aim: [.4, .75, .5] }, a_proud: { L: [.0, -.43, .1, 1, .1, -.5], R: [.16, .5, .2, 1, -.2, .2], aim: [.3, .95, .1] }, a_reach: { L: [-.06, .02, .58, .4, -1, 0] }, a_ow: { L: [.0, .28, .28, .6, -.8, .4], R: [.06, .24, .3, .6, -.8, .4], aim: [.35, .9, -.2] }
