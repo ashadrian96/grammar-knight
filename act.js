@@ -35,7 +35,7 @@ function partOf(p, robot, dragon) {
   if (/^(6e1f2c|ff7f8f|e2557b|f2799a)$/.test(p.c) || p.c === 'dfe3f2' || p.c === '2a2c3d' && p.y < .32 || p.c === '5b3417') return 'mouth';
   return 'rest';
 }
-const MOUTHS = { p_face: [0, .19, .435], face_leo: [0, .2, .425], face_gold: [0, .185, .43], face_rosa: [0, .19, .435], face_wizard: [0, .06, .5], face_panda: [0, .255, .5], face_robot: [0, .29, .43], g_eyes: [0, .04, .98] };
+const MOUTHS = { p_face: [0, .19, .435], face_leo: [0, .158, .335, .58], face_gold: [0, .185, .43], face_rosa: [0, .19, .435], face_wizard: [0, .06, .5], face_panda: [0, .255, .5], face_robot: [0, .29, .43], g_eyes: [0, .04, .98] };
 function faceRig(name, pal, mat = toon) {
   const id = name.replace(/_\d$/, ''), dragon = name === 'g_eyes', robot = id === 'face_robot', f = { g: new THREE.Group(), dragon, open: 0, lid: 1, to: 0, blink: rnd01(1, 3), look: [0, 0], mood: 'calm', v: { ...MOODS.calm } }, sets = {};
   const all = faceParts[name] = faceParts[name] || loose(name); all.forEach(p => { const s = partOf(p, robot, dragon); (sets[s] = sets[s] || []).push(p); });
@@ -43,8 +43,8 @@ function faceRig(name, pal, mat = toon) {
   for (const s in sets) { const [ox, oy] = s === 'rest' ? [0, 0] : s === 'iris' && sets.eyes ? mid(sets.eyes) : mid(sets[s]), m = f[s] = new THREE.Mesh(partGeo(sets[s], pal, s === 'eyes' || s === 'iris' ? 0 : ox, oy), mat); m.position.set(s === 'eyes' || s === 'iris' ? 0 : ox, oy, 0); m.userData.at = m.position.clone(); f.g.add(m); }
   // The open mouth for talking, and closed eyes (happy or asleep).
   const at = MOUTHS[id] || (dragon && MOUTHS.g_eyes), S = dragon ? 2.3 : 1;
-  if (at) { f.say = new THREE.Mesh(bake(robot ? [[G.sph, '#6bffe0', 0, 0, 0, .24, .18, .05], [G.sph, '#17304f', 0, 0, .012, .17, .11, .05]] : [[G.sph, '#5c1626', 0, 0, 0, .2 * S, .19 * S, .07 * S], [G.sph, '#ff7f8f', 0, -.05 * S, .014 * S, .12 * S, .07 * S, .06 * S], ...(dragon ? [] : [[G.sph, '#ffffff', 0, .062, .008, .14, .035, .06]])], false), mat); f.say.position.set(...at); f.say.visible = false; f.g.add(f.say); }
-  const e = sets.eyes ? Math.max(...sets.eyes.map(p => p.x)) : .17, ey = f.eyes ? f.eyes.position.y : .43, eagle = id === 'face_artiea', ez = dragon ? .66 : robot ? .43 : eagle ? .4 : .44, ec = robot ? '#6bffe0' : dragon ? '#2a1150' : '#2b1a2e', k = dragon ? 1.9 : 1;
+  if (at) { f.say = new THREE.Mesh(bake(robot ? [[G.sph, '#6bffe0', 0, 0, 0, .24, .18, .05], [G.sph, '#17304f', 0, 0, .012, .17, .11, .05]] : [[G.sph, '#5c1626', 0, 0, 0, .2 * S, .19 * S, .07 * S], [G.sph, '#ff7f8f', 0, -.05 * S, .014 * S, .12 * S, .07 * S, .06 * S], ...(dragon ? [] : [[G.sph, '#ffffff', 0, .062, .008, .14, .035, .06]])], false), mat); f.say.position.set(at[0], at[1], at[2]); f.big = at[3] || 1; f.say.visible = false; f.g.add(f.say); }
+  const e = sets.eyes ? Math.max(...sets.eyes.map(p => p.x)) : .17, ey = f.eyes ? f.eyes.position.y : .43, eagle = id === 'face_artiea', ez = dragon ? .66 : robot ? .43 : eagle ? .4 : id === 'face_leo' ? .335 : .44, ec = robot ? '#6bffe0' : dragon ? '#2a1150' : '#2b1a2e', k = dragon ? 1.9 : 1;
   f.shut = new THREE.Mesh(bake([-1, 1].map(s => [G.smile, ec, s * e, 0, 0, .19 * k, .13 * k, .28 * k, -.05, s * (eagle ? .62 : .34), 0]), false), mat); f.shut.position.set(0, ey - .02 * k, ez); f.shut.visible = false; f.g.add(f.shut); f.ey = ey; f.k = k;
   return f;
 }
@@ -74,7 +74,7 @@ function moveFace(f, dt, talk = 0) {
   if (f.iris) { f.iris.visible = !closed && f.lid > .12; f.iris.scale.set(1, Math.min(f.lid, 1.05), 1); const s = v.iris; f.iris.position.set(f.look[0] * .035 * G2, f.iris.userData.at.y + f.look[1] * .03 * G2, s < .9 ? -.004 : 0); }
   for (const [b, s] of [[f.browL, 1], [f.browR, -1]]) if (b) { b.position.y = b.userData.at.y + (v.by + talk * .018) * G2; b.rotation.z = -v.bt * s * (f.dragon ? (v.bt < 0 ? 1.9 : .8) : 1); }
   const to = Math.max(v.o, talk); f.open += (to - f.open) * Math.min(1, dt * (to > f.open ? 34 : 20)); const o = f.open;
-  if (f.say) { f.say.visible = o > .12; f.say.scale.set(.72 + o * .38 + (v.sx - 1) * .5, .2 + o * .95, 1); if (f.mouth && !/dfe3f2/.test(f.mc)) f.mouth.visible = o <= .12; }
+  if (f.say) { f.say.visible = o > .12; f.say.scale.set((.72 + o * .38 + (v.sx - 1) * .5) * f.big, (.2 + o * .95) * f.big, 1); if (f.mouth && !/dfe3f2/.test(f.mc)) f.mouth.visible = o <= .12; }
   if (f.jaw) { f.jaw.rotation.x = o * .3; f.jaw.position.y = f.jaw.userData.at.y - o * .015; }
   if (f.mouth) { if (f.mc) f.mouth.position.y = f.mouth.userData.at.y + o * .035; else f.mouth.scale.set(v.sx, v.sy, 1); }
 }

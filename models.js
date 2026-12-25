@@ -185,6 +185,9 @@ const by = (list, id) => list.find(x => x.id === id) || list[0];
 // The capes are cloth from Blender (cape_red, cape_leaf ...). How far behind the shoulders each character wears one.
 const CAPEFIT = { leo: -.04, rosa: -.03, gold: -.08, panda: -.1, ninja: -.05, wizard: -.12, robot: -.1 };
 
+// How big a head is on its body (1: as it was built in Blender)
+const HEADFIT = { leo: .88 };
+
 // Built facing +z. userData holds the parts that move.
 function buildHero(charId, eq = {}) {
   const c = by(CHARS, charId), hat = by(HATS, eq.hat), cape = by(CAPES, eq.cape), root = new THREE.Group(), g = new THREE.Group();
@@ -194,7 +197,7 @@ function buildHero(charId, eq = {}) {
   u.body = limb([[own('h_body', c.id), pal], ...(c.robe && !MESHES['h_body_' + c.id] ? [['h_robe', pal]] : [])], 0, .66, 0);
   u.aL = limb([[own('h_arm', c.id), pal]], -.5, 1.27, 0); u.aR = limb([[own('h_arm', c.id), pal]], .5, 1.27, 0);
   u.head = limb([[`head_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal], ...(hat.id === 'none' ? [] : [['hat_' + hat.id, pal, 0, ...hatFit(c.id, hat.id)]])], 0, 1.38, 0);
-  u.face = faceRig(`face_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal); u.head.add(u.face.g); // eyes, brows and mouth move (act.js)
+  u.face = faceRig(`face_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal); u.head.add(u.face.g); u.head.scale.setScalar(HEADFIT[c.id] || 1); // eyes, brows and mouth move (act.js)
   u.laser = c.laser ? 1 : 0; u.sword = c.laser ? laserHand(u) : limb([[own(c.staff ? 'staff' : 'sword', c.id), pal]], 0, -.47, .05); u.aR.add(u.sword); u.staff = !!c.staff; u.aim = AIM[c.staff ? 'staff' : 'rest'].slice();
   u.shield = c.laser ? digitalShield() : limb([[own('shield', c.id), pal]]); u.aL.rotation.z = -.2; u.aR.rotation.z = u.staff ? .5 : .2; grip(u, u.aim);
   // The arms hang in their own group. The other heroes hold the sword in the left hand; for Artiea the group is turned over, so his laser is in his right hand.
