@@ -57,9 +57,9 @@ function plant(n) {
 }
 function dressDown() { greenBox.visible = LIGHT < 2; greens.forEach(g => { if (g) g.grass.visible = RICH; }); }
 // The first step for a slow device: no real shadows and no grass. Everything else stays.
-function lessRich() { RICH = false; sun.castShadow = false; nearShadows(); blobMat.opacity = .3; dressDown(); }
+function lessRich() { RICH = false; sun.castShadow = false; nearShadows(); blobMat.opacity = .72; dressDown(); }
 
-function moreRich() { RICH = true; sun.castShadow = true; blobMat.opacity = .17; dressDown(); }
+function moreRich() { RICH = true; sun.castShadow = true; blobMat.opacity = .34; dressDown(); }
 
 // ---------- Painted ground and road ----------
 const GROUND = 19, PX = POCKET ? 512 : 1024;

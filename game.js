@@ -39,7 +39,7 @@ let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: $('view'), anti
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, .1, 320);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x88aa66, LAMP.hemi), sun = new THREE.DirectionalLight(0xffffff, LAMP.sun);
-scene.add(hemi, sun); sunShadows(sun, scene); sun.castShadow = true; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; blobMat.opacity = .17; scene.add(greenBox, glows);
+scene.add(hemi, sun); sunShadows(sun, scene); sun.castShadow = true; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; blobMat.opacity = .34; scene.add(greenBox, glows);
 scene.fog = new THREE.Fog(0xffffff, 60, 160);
 
 const canvasTex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; };
@@ -132,7 +132,7 @@ const FAR = 30, farOf = (kind, z) => MESHES[kind + '~'] && (LIGHT || z < -FAR) ?
 function spawn(kind, w, x, y = 0, o = {}) {
   let m = (pools[kind] = pools[kind] || []).pop();
   if (!m) { m = new THREE.Mesh(geoOf(kind), matOf(kind)); if (kind !== 'ball') { solid(m); if (CARDS[kind]) m.customDepthMaterial = m.material.depth; if (/^d0_[45]/.test(kind)) m.castShadow = false; } if (o.shadow) m.add(blob(o.shadow)); scene.add(m); } else m.geometry = geoOf(kind);
-  m.visible = true; m.position.set(x, y, -999); m.rotation.set(0, o.ry || 0, 0); m.scale.setScalar(o.s || 1);
+  if (m.children[0]) m.children[0].visible = true; m.visible = true; m.position.set(x, y, -999); m.rotation.set(0, o.ry || 0, 0); m.scale.setScalar(o.s || 1);
   const e = { kind, m, w, x, y, type: o.type || 'deco', k: o.k, gone: 0 }; live.push(e); return e;
 }function drop(i) { const e = live[i]; redden(e.m, false); e.m.visible = false; pools[e.kind].push(e.m); live[i] = live[live.length - 1]; live.pop(); }
 function clearAll() { bits.forEach(b => { if (b.t > 0) b.t = .001; }); while (live.length) drop(live.length - 1); decoW = -14; }
@@ -543,13 +543,13 @@ function starShot(x, y, z, land, cols) { if (hero.userData.laser && !cols) retur
 function moveShots(dt) {
   for (let i = shots.length - 1; i >= 0; i--) {
     const s = shots[i], b = dragon.position, k = Math.min(1, s.t += dt * 2.1), e = k * k; if (!dragon.visible) { shots.splice(i, 1); continue; }
-    for (let j = 0; j < 2; j++) bit(lerp(s.x, b.x, e) + rnd(-.1, .1), lerp(s.y, b.y + 2, e) + Math.sin(k * 3.14) * 1.4, lerp(s.z, b.z + 1.4, e), rnd(-.6, .6), rnd(-.6, .6), 0, pick(s.cols), j ? .3 : .7, .32, 0);
+    for (let j = 0; j < 2; j++) bit(lerp(s.x, b.x, e) + rnd(-.1, .1), lerp(s.y, b.y + 2 * dragon.scale.x, e) + Math.sin(k * 3.14) * 1.4, lerp(s.z, b.z + 1.4, e), rnd(-.6, .6), rnd(-.6, .6), 0, pick(s.cols), j ? .3 : .7, .32, 0);
     if (k >= 1) { shots.splice(i, 1); s.land(); }
   }
 }
 function hurtDragon(big, cols = ['#ffe14d', '#ff8a3c', '#ffffff']) {
   const p = dragon.position; DG.hurt = big ? HURT : .7; DG.red = RED; stop = calmMotion ? 0 : big ? .1 : .05; if (!calmMotion) shake = big ? .55 : .3;
-  Sound.fx('thud'); Sound.clip(big && S ? 'Ouch!' : pick(['Ouch!', 'Argh! My head!', 'Not again!'])); burst(p.x, p.y + 2.2, p.z + 1.6, cols, big ? 44 : 20, big ? 9 : 6);
+  Sound.fx('thud'); Sound.clip(big && S ? 'Ouch!' : pick(['Ouch!', 'Argh! My head!', 'Not again!'])); burst(p.x, p.y + 2.2 * dragon.scale.x, p.z + 1.6, cols, big ? 44 : 20, big ? 9 : 6);
   for (let i = 0; i < 6; i++) bit(p.x + rnd(-1, 1), p.y + rnd(1, 3), p.z + 1, rnd(-3, 3), rnd(2, 5), rnd(0, 3), '#b48cf0', .26, 1.1, 9);
 }
 function poseDragon(dt) {
@@ -845,7 +845,7 @@ function runStep(dt) {
   const reach = 3.2 + R.sp * .15, gun = hero.userData.laser ? aimGun(reach * 2.2) : null; let fire = false, foeNear = false;
   for (let i = live.length - 1; i >= 0; i--) {
     const e = live[i], z = R.d - e.w, dx = Math.abs(e.x - R.x); if (e.type === 'deco') continue;
-    if (e.gone) { e.gone += dt; e.y += dt * 14; e.x += dt * (e.x >= R.x ? 11 : -11); e.w += dt * 14; e.m.rotation.x += dt * 11; e.m.rotation.z += dt * 7; if (e.gone > .8) drop(i); continue; }
+    if (e.gone) { if (e.m.children[0]) e.m.children[0].visible = false; /* his shadow does not fly away with him */ e.gone += dt; e.y += dt * 14; e.x += dt * (e.x >= R.x ? 11 : -11); e.w += dt * 14; e.m.rotation.x += dt * 11; e.m.rotation.z += dt * 7; if (e.gone > .8) drop(i); continue; }
     if (e.type === 'coin') {
       e.m.rotation.y = T * 3.4 + e.w * .25;
       if (R.pow.magnet > 0 && z > -11 && z < 1) { e.x = lerp(e.x, R.x, dt * 11); e.y = lerp(e.y, R.y + 1, dt * 11); }
@@ -891,8 +891,8 @@ function runStep(dt) {
   if (R.over > 0) { R.over -= dt; hero.visible = true; u.g.rotation.x = -.5; u.g.position.y = 0; if (R.over <= 0) return lastHeart(); }
   // Grumble flies ahead
   const du = dragon.userData, quiz = R.phase !== 'run', wide = innerWidth > innerHeight, tired = 1 - R.gh / GHP, f = Math.sin(T * (10 - tired * 4)); R.spit -= s;
-  R.dx = lerp(R.dx, quiz ? (wide ? 5.4 : 2.7) : Math.sin(T * .7) * 3.4, dt * 3); R.dy = lerp(R.dy, R.flee > .9 ? 16 : quiz ? 0 : 4.3 - tired * 1.2, dt * (R.flee > .9 ? .9 : 3)); if (R.flee) R.flee += dt; if (DG.ko > 0) { DG.ko += dt * 9; R.dy -= dt * Math.max(0, DG.ko - 16) * .8; }
-  dragon.position.set(R.dx, R.dy + Math.sin(T * 1.8) * (quiz ? .12 : .5), lerp(dragon.position.z, R.flee > .9 ? -130 : quiz ? -11.5 : -15, dt * (R.flee > .9 ? 1.1 : 3))); dragon.scale.setScalar(lerp(dragon.scale.x, quiz ? .92 : 1.15, dt * 3)); dragon.rotation.set(0, R.flee > .9 ? Math.PI * Math.min(1, (R.flee - .9) * 2) : DG.ko > 0 ? T * 9 : Math.sin(T * .7) * .3 - (quiz && wide ? .35 : 0), Math.sin(T * 1.3) * .16 * tired);
+  R.dx = lerp(R.dx, quiz ? 5.4 : Math.sin(T * .7) * 3.4, dt * 3); R.dy = lerp(R.dy, R.flee > .9 ? 16 : quiz ? 0 : 4.3 - tired * 1.2, dt * (R.flee > .9 ? .9 : 3)); if (R.flee) R.flee += dt; if (DG.ko > 0) { DG.ko += dt * 9; R.dy -= dt * Math.max(0, DG.ko - 16) * .8; }
+  dragon.position.set(R.dx, R.dy + Math.sin(T * 1.8) * (quiz ? .12 : .5), lerp(dragon.position.z, R.flee > .9 ? -130 : quiz ? wide ? -11.5 : -14 : -15, dt * (R.flee > .9 ? 1.1 : 3))); dragon.scale.setScalar(lerp(dragon.scale.x, quiz ? wide ? .92 : .7 /* beside the right gate, not in front of it */ : 1.15, dt * 3)); dragon.rotation.set(0, R.flee > .9 ? Math.PI * Math.min(1, (R.flee - .9) * 2) : DG.ko > 0 ? T * 9 : Math.sin(T * .7) * .3 - (quiz && wide ? .35 : 0), Math.sin(T * 1.3) * .16 * tired);
   du.g.scale.set(1, 1, 1); du.g.rotation.set(0, 0, 0); du.wL.rotation.y = f * .8; du.wR.rotation.y = -f * .8; du.shadow.visible = false; const dv = Sound.voice(); du.face.mood = R.over > 0 || R.phase === 'told' && $('quiz').className === 'bad' ? 'joy' : R.phase === 'ask' ? (R.q < 2 ? 'scared' : 'smug') : R.gh < GHP * .35 ? 'scared' : R.spit > 0 ? 'wow' : 'angry'; moveFace(du.face, dt, dv.who === 'Grumble' ? dv.level : R.spit > 0 ? 1 : 0); du.head.rotation.set(R.spit > 0 ? .5 : Math.sin(T * 3) * .1, 0, 0); du.aL.rotation.set(R.spit > 0 ? -1.6 : -.3, 0, -.2); du.aR.rotation.set(R.spit > 0 ? -1.6 : -.3, 0, .2);
   hud();
 }

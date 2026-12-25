@@ -88,7 +88,9 @@ const toon = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.Do
 const world = new THREE.MeshStandardMaterial({ vertexColors: true }); // scenery
 const ink = new THREE.MeshBasicMaterial({ color: 0x1c2350, side: THREE.BackSide, visible: false }); // the old cartoon outline: off
 ink.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * 0.028;'); };
-const blobMat = new THREE.MeshBasicMaterial({ color: 0x10142e, transparent: true, opacity: .3, depthWrite: false });
+// A round picture that is full in the middle and fades to nothing: for soft shadows and sparks. mid: how far the full part reaches.
+const softPic = (mid, S = 64) => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = S; const q = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2); for (let i = 0; i <= 8; i++) { const k = i / 8, v = Math.min(1, Math.max(0, (1 - k) / (1 - mid))); q.addColorStop(k, `rgba(255,255,255,${(v * v * (3 - 2 * v)).toFixed(3)})`); } x.fillStyle = q; x.fillRect(0, 0, S, S); return new THREE.CanvasTexture(c); };
+const blobMat = new THREE.MeshBasicMaterial({ color: 0x10142e, map: softPic(.1), transparent: true, opacity: .72, depthWrite: false });
 const blobGeo = new THREE.CircleGeometry(.5, 20); blobGeo.rotateX(-Math.PI / 2);
 
 function limb(parts, x = 0, y = 0, z = 0, outline = true, mat = toon) {
