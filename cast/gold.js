@@ -3,7 +3,7 @@ ROLES.gold = {
   look: { size: .54, y: .06, z: 0, eyes: .9 }, freeHair: true,
   rig: { leg: [.15, 1.02], body: 1.05, arm: [.335, 1.565], hand: .65, head: 1.665, cape: [1.6, -.17, .92], shield: .8, slide: -.1 },
   feet: [[-.125, -.02, -.34], [.165, .07, .46]], clear: { leg: .2, torso: [[1.4, .34], [1.1, .34]], head: [.38, .5] }, belly: [[1.12, .02, .36]], back: [-.03, -.1, -.47], strap: .03,
-  mix: { calm: { MTH_Fun: 1.25, BRW_Fun: .4, BRW_Surprised: .3, EYE_Surprised: .15 }, happy: { MTH_Fun: 1.5, MTH_Joy: .25, BRW_Fun: .4, BRW_Surprised: .35, EYE_Surprised: .2 }, joy: { MTH_Joy: 1.1, EYE_Joy: 1, BRW_Fun: .8, BRW_Surprised: .9 } },
+  mix: { calm: { MTH_Fun: 1.5, BRW_Fun: .5, BRW_Surprised: .4, EYE_Surprised: .15 }, happy: { MTH_Fun: 1.5, MTH_Joy: .25, BRW_Fun: .4, BRW_Surprised: .35, EYE_Surprised: .2 }, joy: { MTH_Joy: 1.1, EYE_Joy: 1, BRW_Fun: .8, BRW_Surprised: .9 } },
   // A king: big slow gestures from the chest, a fist on his heart, an open hand for his people
   poses: {
     chest: { L: [-.25, -.22, .33, .9, -.5, -.2], h: [-.03, .05, .04] }, open: { L: [.16, -.22, .40, .6, -1, -.5], R: [.17, -.46, .24, .6, -.6, -.6], aim: [.35, -.35, .9], h: [-.04, 0, 0] }, offer: { L: [.08, -.12, .47, .6, -1, -.3], h: [.02, 0, -.05] },

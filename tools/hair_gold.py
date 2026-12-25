@@ -14,9 +14,9 @@ for q in (1, -1):
 for k, (y0, y1, o, w, m) in enumerate(((.62, .02, .03, .085, 9), (.5, -.10, .05, .08, 8), (.78, .22, .075, .085, 8))):  # the back: waves that turn out at the neck
     for i in range(m): a = math.pi + (i / (m - 1) - .5) * (2.1 - .12 * k); s = 1 if i % 2 else -1; blade([az(a, y0, o - .03), az(a + .05 * s, y0 * .65 + y1 * .35, o + .05), az(a - .05 * s, y0 * .25 + y1 * .75, o), az(a + .06 * s, y1 - .02, o + .17)], w, .4, U4(), 6)
 # ----- beard -----
-TOP = lambda a: float(np.interp(abs(a), [0, .22, .42, .62, .9, 1.2, 1.45, 1.6], [.070, .088, .160, .235, .285, .36, .47, .56])); LOW = lambda a: float(np.interp(abs(a), [0, .4, .8, 1.15, 1.4, 1.6], [-.33, -.29, -.17, .00, .19, .34]))
+TOP = lambda a: float(np.interp(abs(a), [0, .22, .42, .62, .9, 1.2, 1.45, 1.6], [.070, .088, .160, .235, .285, .36, .47, .56])); LOW = lambda a: float(np.interp(abs(a), [0, .4, .8, 1.15, 1.4, 1.6], [-.38, -.34, -.21, .00, .19, .34]))
 def bd(a, y, o=0):  # a place on the beard. o: outward
-    r = jr(a, y) + .10 * math.sin(math.pi * min(1, max(0, (TOP(a) - y) / .24)) * .5) * (1 - .45 * abs(a) / 1.5); r *= 1 - .30 * float(st(-.02, -.44, y)); r = r + o; return np.array([math.sin(a) * r, y, -.05 + math.cos(a) * r])
+    r = jr(a, y) + .128 * math.sin(math.pi * min(1, max(0, (TOP(a) - y) / .24)) * .5) * (1 - .45 * abs(a) / 1.5); r *= 1 - .30 * float(st(-.02, -.44, y)); r = r + o; return np.array([math.sin(a) * r, y, -.05 + math.cos(a) * r])
 MB = (0, .16, -.06); sheet(lambda s, v: bd((s * 2 - 1) * 1.55, TOP((s * 2 - 1) * 1.55) + (LOW((s * 2 - 1) * 1.55) + .05 - TOP((s * 2 - 1) * 1.55)) * v, -.012 if v > 0 else -.03), 28, 6, 'beard', mid=MB)
 for k, (m, y0, y1, w, o) in enumerate(((11, .40, 1.16, .090, .010), (10, .14, .84, .086, .034), (11, .0, .50, .066, .040))):
     for i in range(m):
