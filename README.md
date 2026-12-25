@@ -95,5 +95,4 @@ Colour marks in sentences: `[who]` blue, `~verb~` orange, `{when}` purple, `^wro
 - `blender/cast_heroes.py` (Leo, Rosa, Aurum), `cast_friends.py` (Bao, Ninja, Wizard/Moss, Robo, hats, capes) `cast_school.py` (Artiea) and `cast_creatures.py` (Grumble, Aria, monsters) are run by `build_models.py`. Quick build of one file: `CAST=heroes python3 build_models.py` (Artiea needs two: `CAST=friends,school`). Artiea's shield of light and wings are in `models.js`, his laser is in `laser.js`.
 - `blender/cast_world.py`: houses, towers, pyramids, gates, fences, banners and everything else on the road that is not a photo. Quick build: `CAST=friends,school,world`. A name that ends in `~` is the simple copy, for far away and for slow devices (`FAR` in `game.js`).
 - A quick build leaves the other models out of `meshes.js`, so run the full build before you publish.
-- Leo's head is sculpted in `H_sculpt` (skull, jaw, chin, nose, eye sockets), in a semi-realistic anime style. `HEADFIT` in `models.js` is its size on the body.
 - Their materials (steel, hair, fur, velvet, skin, eyes...) are in the `CAST` table in `real.js`. A colour can name one: `'#8a5a34|leather'`.

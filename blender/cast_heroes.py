@@ -222,35 +222,6 @@ def H_skull(S):
     return H_grid(f, S.get('nu', 40), S.get('nv', 19), cu=True, ref=C)
 
 
-# A real head: a skull, a jaw, cheekbones, a brow, a nose and a chin, melted together like clay. Every number is a place or a size in the head.
-def H_sculpt(S):
-    C = Vector((0, .37, .02)); D0 = Vector((0, -.1, 1)).normalized(); X = Vector((1, 0, 0)); Y = X.cross(D0) * -1; Y = Y if Y.y > 0 else -Y; ex, ey = S['eye']; my, ny = S['my'], S['ny']; far = S.get('far', 2.75)
-    def egg(p, c, r): q = p - Vector(c); a = Vector((q.x / r[0], q.y / r[1], q.z / r[2])); b = Vector((q.x / r[0] ** 2, q.y / r[1] ** 2, q.z / r[2] ** 2)); k = a.length; return k * (k - 1) / max(b.length, 1e-6)
-    def rod(p, a, b, ra, rb): a, b = Vector(a), Vector(b); t = H_cl((p - a).dot(b - a) / (b - a).length_squared); return (p - a - (b - a) * t).length - H_mix(ra, rb, t)
-    def melt(a, b, k): h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k * .25
-    def cut(a, b, k): return -melt(-a, b, k)
-    def solid(p):
-        q = Vector((abs(p.x), p.y, p.z))
-        d = egg(q, (0, .52, -.06), (.35, .345, .4))                                 # skull
-        d = melt(d, egg(q, (0, .355, .07), (.298, .27, .285)), .12)                 # the face in front of it: soft, full cheeks
-        d = melt(d, rod(q, (.2, .225, .0), (.022, .058, .245), .07, .04), .13)      # the jaw runs down to a small chin, like a V
-        d = melt(d, egg(q, (0, .052, .262), (.05, .046, .05)), .06)                 # chin
-        d = melt(d, rod(q, (.05, ey + .15, .3), (.2, ey + .14, .235), .02, .016), .07) # a soft brow
-        d = cut(d, egg(q, (ex + .006, ey - .005, .425), (.115, .105, .1)), .07)     # shallow eye sockets
-        d = melt(d, rod(q, (0, ey + .03, .325), (0, ny + .012, .372), .012, .018), .05) # nose: a fine bridge and a small tip
-        d = melt(d, egg(q, (0, ny, .376), (.02, .017, .022)), .025)
-        d = melt(d, egg(q, (0, my, .312), (.05, .036, .022)), .05)                  # the mouth comes forward a little
-        return cut(d, egg(q, (0, my - .05, .358), (.04, .012, .02)), .035)          # the hollow over the chin
-    def f(u, v):
-        th = far * (v * .55 + .45 * v ** 2.1) if v else 0; a = u * 2 * pi; d = D0 * math.cos(th) + (X * math.sin(a) + Y * math.cos(a)) * math.sin(th); lo, hi = .05, .75
-        for _ in range(22):
-            m = (lo + hi) / 2
-            if solid(C + d * m) < 0: lo = m
-            else: hi = m
-        return C + d * lo
-    return H_grid(f, S.get('nu', 60), S.get('nv', 34), cu=True, ref=C)
-
-
 def H_blush(tree, skin, red, x=.262, y=.272, w=.1, h=.075, k=.6, n=5, seg=14, mirror=True):  # red cheeks: soft rings that lie on the skin
     f = lambda u, v: H_on(tree, x + math.sin(u * 2 * pi) * w * v, y + math.cos(u * 2 * pi) * h * v + .1 * math.sin(u * 2 * pi) * w * v, .0022 * (1 - v ** 4) + .0002)[0]
     o = [H_It(H_grid(f, seg, n, cu=True, ref=(0, .4, 0), mat=lambda u, v: int(v * n)), [H_hex(skin, red, k * (1 - H_st(0, 1, (i + .5) / n))) + '|skin' for i in range(n)], 180)]
@@ -259,7 +230,7 @@ def H_blush(tree, skin, red, x=.262, y=.272, w=.1, h=.075, k=.6, n=5, seg=14, mi
 
 def H_skin(S, skin, red):
     ex, ey = S.get('eye', (.172, .43))
-    return H_It((H_sculpt if S.get('sculpt') else H_skull)(S), skin + '|skin', 180, lambda p: 1 - (p.z > .1) * .2 * H_G(math.hypot(abs(p.x) - ex, (p.y - ey - .02) * .9), .12))
+    return H_It(H_skull(S), skin + '|skin', 180, lambda p: 1 - (p.z > .1) * .2 * H_G(math.hypot(abs(p.x) - ex, (p.y - ey - .02) * .9), .12))
 
 
 def H_ear(S, skin, red, x=.445, y=.37, z=-.02, k=1):
@@ -275,26 +246,23 @@ def H_ear(S, skin, red, x=.445, y=.37, z=-.02, k=1):
 def H_eyes(tree, S, iris, lash=0, line='#2b1a2e', im=1, lw=1):
     # One curved eyeball front, and on it a dark ring, the iris with a lighter lower half, the pupil and lights.
     c0, c1, c2 = {'blue': ('#1f4f9c', '#4a86d8', '#5b8fd0'), 'brown': ('#17132b', '#54300f', '#8a5328')}[iris]; ex, ey = S.get('eye', (.172, .43)); k = S.get('ek', 1); turn = .3; out = []; skin = []
-    ctr = H_on(tree, ex, ey)[0]; W, HT, HB = .115 * k, .115 * k * S.get('eh', 1), .113 * k * S.get('el', 1); cz = ctr.z + .032
+    ctr = H_on(tree, ex, ey)[0]; W, HT, HB = .115 * k, .115 * k, .113 * k; cz = ctr.z + .032
     def rim(a):  # outline of the open eye. a = 0 is up. The outer corner (x > 0) lies a little higher.
         s, c = math.sin(a), math.cos(a); e = 2 / 2.25
-        return math.copysign(abs(s) ** e, s) * W, math.copysign(abs(c) ** e, c) * (HT if c > 0 else HB) + S.get('slant', .1) * s * W
+        return math.copysign(abs(s) ** e, s) * W, math.copysign(abs(c) ** e, c) * (HT if c > 0 else HB) + .1 * s * W
     dome = lambda x, y, R, z: z - (x * x + y * y) / (2 * R)
     def put(x, y, z, s=1): c, n = math.cos(turn), math.sin(turn); return Vector(((ex + x * c + z * n), ey + y, cz - x * n + z * c))
-    def inside(x, y):  # anime eyes: the lids lie over the edge of the iris
-        if not S.get('lids'): return y
-        q = max(0, 1 - abs(x / W) ** 2.25) ** (1 / 2.25); return max(-HB * q * .97 + S.get('slant', .1) * x, min(HT * q * .97 + S.get('slant', .1) * x, y))
     def patch(f, n, m, col, shade=None): return H_It(H_grid(f, n, m, cu=True, ref=(ex * .8, ey, 0)), col, 180, shade)
     lidshade = lambda p: 1 - .5 * H_st(ey + HT * .28, ey + HT * 1.0, p.y)
     def white(u, v): x, y = rim(u * 2 * pi); q = min(1, v * 1.25) if v < 1 else 1; return put(x * q, y * q, dome(x * q, y * q, .25, .0) - (.05 if v == 1 else 0))
     out.append(patch(white, 20, 5, '#fffdf8', lidshade))
     ix, iy, iz = -.01, .0, .011
     def disc(r0, r1, z, R=.55, sx=1, dy=0, dx=0):
-        def f(u, v): a = u * 2 * pi; r = H_mix(r0, r1, v) * k * im; x, y = math.sin(a) * r * sx, math.cos(a) * r; yy = inside(ix + dx + x, iy + dy + y); return put(ix + dx + x, yy, dome(x + dx, yy - iy, R, z))
+        def f(u, v): a = u * 2 * pi; r = H_mix(r0, r1, v) * k * im; x, y = math.sin(a) * r * sx, math.cos(a) * r; return put(ix + dx + x, iy + dy + y, dome(x + dx, y + dy, R, z))
         return f
     ish = lambda p: 1 - .42 * H_st(ey - .01, ey + .085, p.y)
     out.append(patch(disc(.0, .096, iz), 20, 2, c0, ish)); out.append(patch(disc(.0, .083, iz + .003), 20, 2, c1, ish))
-    def glow(u, v): a = H_mix(-1.3, 1.3, u) + pi; r = H_mix(.054 if iris == 'brown' else .046, .075, v) * k * im; x, y = math.sin(a) * r, math.cos(a) * r; y = inside(ix + x, iy + y) - iy; return put(ix + x, iy + y, dome(x, y, .55, iz + .0055))
+    def glow(u, v): a = H_mix(-1.3, 1.3, u) + pi; r = H_mix(.054 if iris == 'brown' else .046, .075, v) * k * im; x, y = math.sin(a) * r, math.cos(a) * r; return put(ix + x, iy + y, dome(x, y, .55, iz + .0055))
     out.append(H_It(H_grid(glow, 12, 1, ref=(ex * .8, ey, 0)), c2, 180)); out.append(patch(disc(.0, .047, iz + .008, .55, .95), 14, 1, '#17132b'))
     out.append(patch(disc(.0, .0245, iz + .012, .55, .9, .04, .028), 10, 1, '#ffffff')); out.append(patch(disc(.0, .012, iz + .012, .55, 1, -.038, -.028), 8, 1, '#ffffff'))
     # upper lash line: thick in the middle, a small point at the outer corner
@@ -320,11 +288,6 @@ def H_brows(tree, col, P, r, hair=5, mirror=True):  # P: points (x, y) from the 
         t = i / hair; a = Vector(H_path(q, 20)[int(t * 14)]); b = Vector(H_path(q, 20)[min(20, int(t * 14) + 7)]); w = H_cr([(j / (len(r) - 1), v) for j, v in enumerate(r)], t)
         o.append(H_It(H_tube([a + Vector((0, -w * .3, .004)), (a + b) / 2 + Vector((0, w * .55, .01)), b + Vector((0, w * .5, .002))], [w * .3, w * .42, .001], 4, 4, .7, up=(0, .4, 0)), col, 180))
     return H_two(o) if mirror else o
-
-
-def H_smile(tree, y, w, up=.016, r=.0052):  # a small closed smile, and the shadow under the lower lip
-    line = [tuple(H_on(tree, w * q, y + up * abs(q) ** 2.2, .0015)[0]) for q in (-1, -.8, -.5, -.2, 0, .2, .5, .8, 1)]
-    return [H_It(H_tube(line, [.0015, r, r * .8, r * .7, r * .8, r, .0015], 16, 5, .7, up=(0, .4, 0)), '#6e1f2c', 180), H_It(H_tube([tuple(H_on(tree, x, y - .017 - .002 * (1 - abs(x) / .03), .0)[0]) for x in (-.03, -.015, 0, .015, .03)], [.001, .005, .0065, .005, .001], 8, 5, .6, up=(0, .4, 0)), '#d98a72|skin', 180)]
 
 
 def H_grin(tree, y=.2, w=.108, up=.028, deep=.085, off=.004, lip='#c4604f'):  # an open smile with teeth and a tongue
@@ -533,21 +496,21 @@ H_BLUE, H_DBLUE = '#1f4cb8|velvet', '#18388a|velvet'
 
 
 def H_leo_head():
-    S = dict(sculpt=1, eye=(.15, .4), ek=.9, eh=.74, el=.76, lids=1, slant=.17, my=.158, ny=.268); skin, red = '#e9b183', '#e2644f'
-    face = H_skin(S, skin, red); T = H_tree(face.bm); eyes, lids = H_eyes(T, S, 'blue', im=1, lw=1.25)
-    A = [face, H_It(H_tube([(0, .16, -.03), (0, .02, -.035), (0, -.13, -.04)], [.135, .118, .13], 5, 16), skin + '|skin', 180), *[H_It(b, face.col, 180) for l in lids for b in (l, H_It(l.copy(), '').flip().bm)], *H_ear(S, skin, red, .345, .39, -.045, .82)]
-    F = [*eyes, *H_brows(T, '#6b3a1c', [(.052, .552), (.11, .574), (.172, .575), (.238, .543)], [.009, .015, .0125, .002], 3), *H_smile(T, .16, .052)]
-    hair = H_hair('#6b3a1e', '#43230f', '#8f552c', 11)
+    S = dict(jaw=.14, chin=.032, cheek=.034, nose=(.066, .04), my=.195, mw=.1); skin, red = '#e9b183', '#e2644f'
+    face = H_skin(S, skin, red); T = H_tree(face.bm); eyes, lids = H_eyes(T, S, 'blue', lw=.72)
+    A = [face, *[H_It(b, face.col, 180) for l in lids for b in (l, H_It(l.copy(), '').flip().bm)], *H_ear(S, skin, red)]
+    F = [*eyes, *H_brows(T, '#6b3a1c', [(.078, .636), (.135, .659), (.205, .658), (.28, .615)], [.015, .024, .021, .004]), *H_grin(T)]; A += H_blush(T, skin, red) + H_blush(T, skin, red, 0, .325, .06, .045, .35, 4, 12, False)
+    hair = H_hair('#6b3a1e', '#3d2010', '#9a5c30')
     H = []
-    for x, dx, dy, w in ((-.24, -.05, -.4, .06), (-.175, -.09, -.31, .062), (-.1, -.1, -.24, .062), (-.03, -.07, -.3, .058), (.02, .05, -.33, .05), (.085, .1, -.235, .062), (.16, .1, -.3, .062), (.235, .055, -.41, .058), (-.065, .06, -.2, .045), (.05, .02, -.19, .042), (.13, -.03, -.22, .04)):
-        def p(q, c=Vector((0, .42, -.035))): h = H_on(T, *q)[0]; d = h - c; m = math.sqrt((d.x / .43) ** 2 + (d.y / .53) ** 2 + (d.z / .5) ** 2); return tuple(c + d * min(1, .92 / m) if h.y > .71 else h)
+    for x, dx, dy, w in ((-.29, -.07, -.27, .07), (-.2, -.13, -.235, .078), (-.1, -.17, -.185, .08), (.03, .15, -.165, .08), (.13, .17, -.215, .08), (.25, .11, -.265, .07), (-.04, .09, -.18, .055), (.06, .03, -.165, .045), (-.02, -.09, -.165, .05)):
+        def p(q, c=Vector((0, .42, -.035))): h = H_on(T, *q)[0]; d = h - c; m = math.sqrt((d.x / .532) ** 2 + (d.y / .55) ** 2 + (d.z / .545) ** 2); return tuple(c + d * min(1, .92 / m) if h.y > .71 else h)
         H.append(H_lock([p((x, .8, .03)), p((x + dx * .3, .79 + dy * .15, .055)), p((x + dx * .75, .79 + dy * .62, .055)), p((x + dx * 1.2, .79 + dy, .032))], w, hair, 6, .42, seg=5))
     for s in S2:
-        for a, b in ((.325, .0), (.3, .055)): H.append(H_lock([(s * (a + .02), .62, .1 + b), (s * (a + .04), .48, .115 + b), (s * (a + .03), .34, .12 + b), (s * (a - .02), .19 + b, .15 + b)], .036, hair, 8, .5))
+        for a, b in ((.41, .0), (.385, .06)): H.append(H_lock([(s * (a + .035), .6, .16 + b), (s * (a + .05), .5, .165 + b), (s * (a + .035), .4, .17 + b), (s * (a + .005), .32, .2 + b)], .036, hair, 6, .5))
     # the helmet
     tm = lambda a: H_cr([(0, .94), (.55, .97), (1.05, 1.2), (1.4, 1.38), (1.68, 1.52), (1.95, 2.02), (2.3, 2.3), (pi, 2.38)], abs(a))
     k = lambda a, t: 1 - .085 * H_G(t - 1.95, .28) * H_st(1.5, 2.2, abs(a)) + .15 * H_st(2.0, 2.4, t) - .012 * H_G(((abs(a) / pi * 7) % 1) - .5, .2) * H_st(.45, .8, t) * H_st(1.6, 1.3, t) * H_st(1.2, 1.5, abs(a))
-    c, r = (0, .42, -.035), (.43, .53, .5); shell, f = H_shell(c, r, tm, 48, 11, k); HT = H_tree(shell); n = 16
+    c, r = (0, .42, -.035), (.532, .55, .545); shell, f = H_shell(c, r, tm, 48, 11, k); HT = H_tree(shell); n = 16
     B = [H_It(shell, H_STEEL, 50)]; at = lambda a, t, o=0: (lambda p: p + (p - Vector(c)).normalized() * o)(Vector(c) + Vector((r[0] * math.sin(t) * math.sin(a), r[1] * math.cos(t), r[2] * math.sin(t) * math.cos(a))) * k(a, t))
     B.append(H_edge(lambda u: at(H_mix(-pi, pi, u), tm(H_mix(-pi, pi, u)), .004), 40, .022, H_GOLD, 5, True, up=c))
     # a thin engraved line beside the edge, and two bands of the neck guard at the back
@@ -572,7 +535,6 @@ def H_leo_visor():
         o.append(H_It(H_grid(lambda u, v: at(s * H_mix(.12, .82, u), H_mix(.66, .8, v) + .03 * math.sin(u * pi) * (v - .5), .0165), 8, 1, ref=C), dark, 180))
         for i in range(4): p = at(s * (.2 + i * .15), .27, .003); o.append(H_It(H_ball(*p, .013, .013, .013, 6, 4), dark, 180))
         p = Vector((s * .565, .475, -.02)); o.append(H_It(H_grid(lambda u, v: p + Vector((s * (.0, .032, .04, .046)[int(round(v * 3))], math.cos(u * 2 * pi) * (.075, .072, .05, .0)[int(round(v * 3))], math.sin(u * 2 * pi) * (.075, .072, .05, .0)[int(round(v * 3))])), 12, 3, cu=True, ref=(0, .475, -.02)), H_GOLD, 40)); o.append(H_It(H_ball(s * .612, .475, -.02, .022, .026, .026, 8, 5), H_STEEL, 180))
-    for i in o: i.move(Matrix.Translation((0, .44, -.03)) @ Matrix.Diagonal((.81, .955, .915, 1)) @ Matrix.Translation((0, -.455, .02)))
     return o
 
 
