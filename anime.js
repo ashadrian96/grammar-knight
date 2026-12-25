@@ -235,7 +235,7 @@ function strapShield(u, palm, m, stand, gk) {
   o.rotation.set(0, turn, 0); o.position.set(palm.x + Math.sin(turn) * .23 + .115, palm.y + .03, palm.z + Math.cos(turn) * .23); if (stand > .01) shieldBack(u.bones.b, o.position, 1); if (stand < .999) { o.position.lerp(sP, 1 - stand); o.quaternion.slerp(sQ, 1 - stand); }
   // When he stands or talks, the shield hangs on his back and his left hand is free. In a run, or when he blocks, it is on his arm.
   const r = u.bones, arm = gk > .04 || (u.act && T - u.act.t < .1) || u.shieldOut ? 0 : 1; r.sling = r.sling === undefined ? arm : r.sling + Math.max(-r.dt * 4.5, Math.min(r.dt * 3, arm - r.sling)); if (r.sling <= 0) return;
-  const w = r.sling * r.sling * (3 - 2 * r.sling), way = Math.sin(w * Math.PI); onBone(r.b.chest, sP.set(-.03, -.1, -.35)); sN.set(0, .17, -1).applyQuaternion(sQ.copy(qCH).invert()).normalize(); aY.set(-.3, 1, 0).applyQuaternion(sQ); aY.addScaledVector(sN, -aY.dot(sN)).normalize(); aX.crossVectors(aY, sN);
+  const w = r.sling * r.sling * (3 - 2 * r.sling), way = Math.sin(w * Math.PI); onBone(r.b.chest, sP.set(...(r.C.sling || [-.03, -.1, -.35]))); sN.set(0, .17, -1).applyQuaternion(sQ.copy(qCH).invert()).normalize(); aY.set(-.3, 1, 0).applyQuaternion(sQ); aY.addScaledVector(sN, -aY.dot(sN)).normalize(); aX.crossVectors(aY, sN);
   sQ.setFromRotationMatrix(aM.makeBasis(aX, aY, sN)); o.position.lerp(sP, w); o.position.x -= .42 * way; o.position.y += .12 * way; o.quaternion.slerp(sQ, w);
 }
 // ---------- The cape: cloth with five bones from top to bottom. A wave runs down it, and the bottom follows late ----------

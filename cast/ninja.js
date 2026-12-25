@@ -14,7 +14,7 @@ function moveChain(c, dt, wind, keep, seed = 0) {
   F.up.copy(F.q); for (let i = 0; i < c.bones.length; i++) { F.d.copy(c.p[i]).sub(i ? c.p[i - 1] : at).normalize(); F.r.setFromUnitVectors(F.w.copy(c.dir).applyQuaternion(F.q), F.d).multiply(F.q); c.bones[i].quaternion.copy(F.up.invert()).multiply(F.r); F.up.copy(F.r); }
 }
 // ---------- His mask and the two ends of the headband (made once for each ninja) ----------
-const NTAIL = [[[-.014, .387, -.363], [-.2991, -.8574, -.4187], .5], [[.014, .387, -.363], [.2991, -.8574, -.4187], .4]]; // printed by blender/cast_ninjabody.py: root, direction, length
+const NTAIL = [[[-.014, .387, -.363], [-.2991, -.8574, -.4187], .74], [[.014, .387, -.363], [.2991, -.8574, -.4187], .6]]; // printed by blender/cast_ninjabody.py: root, direction, length
 function ninjaParts(u, r) {
   const o = r.nj = { say: 0, sc: [0, 0], sv: [0, 0], vy: 0, y: 0 }, mask = o.mask = limb([['mask_ninja']]), g = mask.geometry, a = g.attributes.position; a.usage = THREE.DynamicDrawUsage; o.rest = a.array.slice(); mask.frustumCulled = false; u.head.add(mask); if (u.face.hair) u.face.hair.visible = false;
   const G = limb([['tails_ninja']]).geometry, P = G.attributes.position, N = 5, si = new Uint8Array(P.count * 4), sw = new Float32Array(P.count * 4), bones = [], inv = [], d = new THREE.Vector3(); o.tails = [];
@@ -32,10 +32,10 @@ function moveMask(o, f, dt) {
 }
 const nW = new THREE.Vector3(), nK = new THREE.Vector3(), nI = new THREE.Matrix4(), nS = new THREE.Vector3();
 ROLES.ninja = {
-  look: { size: .5, y: .06, z: 0, eyes: 1.25 }, quick: 1.9, feet: [[-.17, -.13, -.42], [.17, .14, .30]], thumb: 1.92,
-  rig: { leg: [.13, 1.0453], body: 1.05, arm: [.2552, 1.5739], hand: .64, head: 1.655, cape: [1.62, -.245, .72], shield: .74, slide: -.12 },
+  look: { size: .5, y: .06, z: 0, eyes: 1.25 }, quick: 1.9, sling: [-.03, -.1, -.415], feet: [[-.17, -.13, -.42], [.17, .14, .30]], thumb: 1.92,
+  rig: { leg: [.13, 1.0453], body: 1.05, arm: [.2552, 1.5739], hand: .64, head: 1.655, cape: [1.62, -.215, .74], shield: .74, slide: -.12 },
   // No mouth to see: the brows and the eyes do all of it
-  mix: { calm: { BRW_Angry: .35, EYE_Surprised: .1 }, happy: { BRW_Fun: .9, BRW_Surprised: .25, EYE_Surprised: .3, EYE_Joy: .22 }, joy: { EYE_Joy: 1, BRW_Fun: 1, BRW_Surprised: 1.1 }, brave: { BRW_Angry: 1.3, EYE_Angry: .5 }, angry: { BRW_Angry: 2, EYE_Angry: 1.15 }, scared: { BRW_Sorrow: 1.9, EYE_Surprised: 1.3 }, sad: { BRW_Sorrow: 1.9, EYE_Sorrow: .75 }, wow: { BRW_Surprised: 1.7, EYE_Surprised: 1.4 }, think: { BRW_Surprised: .9, EYE_Sorrow: .35 }, smug: { EYE_Sorrow: .55, BRW_Angry: .9, BRW_Fun: .4 }, shy: { BRW_Sorrow: 1.4, EYE_Sorrow: .5 }, cold: { BRW_Sorrow: 1.5, EYE_Sorrow: .6 }, hurt: { EYE_Joy: 1, BRW_Sorrow: 1.7 }, asleep: { EYE_Close: 1 } },
+  mix: { calm: { BRW_Fun: .5, EYE_Surprised: .15 }, happy: { BRW_Fun: .9, BRW_Surprised: .25, EYE_Surprised: .3, EYE_Joy: .22 }, joy: { EYE_Joy: 1, BRW_Fun: 1, BRW_Surprised: 1.1 }, brave: { BRW_Angry: 1.3, EYE_Angry: .5 }, angry: { BRW_Angry: 2, EYE_Angry: 1.15 }, scared: { BRW_Sorrow: 1.9, EYE_Surprised: 1.3 }, sad: { BRW_Sorrow: 1.9, EYE_Sorrow: .75 }, wow: { BRW_Surprised: 1.7, EYE_Surprised: 1.4 }, think: { BRW_Surprised: .9, EYE_Sorrow: .35 }, smug: { EYE_Sorrow: .5, BRW_Angry: .8, BRW_Surprised: .5 }, shy: { BRW_Sorrow: 1.4, EYE_Sorrow: .5 }, cold: { BRW_Sorrow: 1.5, EYE_Sorrow: .6 }, hurt: { EYE_Joy: 1, BRW_Sorrow: 1.7 }, asleep: { EYE_Close: 1 } },
   // Ready, small and quick: the hands stay close to him, then dart out
   poses: { rest: { L: [.03, -.36, .30, 1, -.7, -.3], h: [.03, 0, 0] }, chest: { L: [-.20, -.16, .25, 1, -.5, -.1], h: [.04, .1, .08] }, open: { L: [.17, -.20, .34, .6, -1, -.4], h: [-.02, .08, .1] }, offer: { L: [.0, -.12, .47, .5, -1, -.2], b: [.08, 0, 0] }, firm: { L: [-.10, .04, .34, .9, -1, 0], h: [.05, 0, 0] },
     seal: { L: [-.235, -.05, .30, 1, -.6, 0], h: [.07, 0, 0] }, hush: { L: [-.225, .13, .24, .8, -1, .1], h: [.06, .14, .08], b: [.08, 0, 0] }, shrug: { L: [.24, -.18, .26, .5, -1, -.6], R: [.2, -.36, .26, .6, -1, -.6], aim: [.45, .05, .9], h: [.02, 0, .2] }, think: { L: [-.19, .10, .26, .7, -1, .1], h: [.05, -.16, .12] },
@@ -45,15 +45,15 @@ ROLES.ninja = {
   runArm: [[.42, -.62, -.62, .42, -.42, -.35, .78, .22, -.55], [.50, -.80, -.30, .42, -.45, .45, .80, .36, -.42]], runArmL: [[-.42, -.50, -.74, -.32, -.50, -.62], [-.46, -.74, -.42, -.34, -.55, -.10]],
   move(u, r, m, dt) {
     const run = m.run * (1 - m.w) * (1 - .6 * (u.gk || 0)), still = r.l.still || 0, step = Math.sin(T * 1.9), bob = still * (calmMotion ? .3 : 1);
-    m.h[0] += .20 * run + .05 * still; m.c[0] += .24 * run * (1 - .5 * m.cut) + .09 * still; m.low += .42 * run; m.y -= still * (.052 + .006 * step) ; m.c[1] += -.10 * still; m.h[1] += -.16 * still; m.z += .02 * bob * Math.sin(T * .8);
+    m.h[0] += .32 * run + .05 * still; m.c[0] += .36 * run * (1 - .5 * m.cut) + .09 * still; m.low += .55 * run; m.y -= still * (.052 + .006 * step) ; m.c[1] += -.10 * still; m.h[1] += -.16 * still; m.z += .02 * bob * Math.sin(T * .8);
   },
   after(u, r, dt) {
     const o = r.nj || ninjaParts(u, r), g = u.g, b = r.b, d = Math.min(dt, .05); g.updateMatrix(); o.g.multiplyMatrices(g.parent.matrixWorld, g.matrix); moveMask(o, u.face, d || 1);
     // The wind of the run comes from in front of him
-    const on = r.m.on, go = 1 - r.l.still; nW.set(0, 0, on ? -7.5 : -.6 * go).applyMatrix4(nI.extractRotation(g.parent.matrixWorld)); nW.x += .10 * Math.sin(T * .7); nW.z += .06 * Math.sin(T * .9);
+    const on = r.m.on, go = 1 - r.l.still; nW.set(0, 0, on ? -6.8 : -.6 * go).applyMatrix4(nI.extractRotation(g.parent.matrixWorld)); nW.x += .10 * Math.sin(T * .7); nW.z += .06 * Math.sin(T * .9);
     nI.copy(o.g).invert(); const hd = u.head.position, out = (p, x, y, z, s) => { nK.copy(p).applyMatrix4(nI); nS.set(nK.x - x, nK.y - y, nK.z - z); const l = nS.length(); if (l < s && l > 1e-4) { nK.addScaledVector(nS, s / l - 1); p.copy(nK.applyMatrix4(o.g)); } }, sling = r.sling || 0;
     o.tails.forEach((c, i) => moveChain(c, d, nW, p => { out(p, hd.x, hd.y + .30, hd.z - .04, .34); out(p, hd.x, hd.y - .22, hd.z - .10, .23 + .16 * sling); }, i * 2.1));
-    const lie = (r.l.clF || 0) * .95 + .10; moveChain(o.sash, d, nW, (p, i, at) => { nK.copy(p).applyMatrix4(nI); nS.copy(at).applyMatrix4(nI); const z = nS.z + (nS.y - nK.y) * Math.tan(Math.min(1.2, lie)); if (nK.z < z) { nK.z = z; p.copy(nK.applyMatrix4(o.g)); } }, 4);
+    const lie = (r.l.clF || 0) * .5 + .06; moveChain(o.sash, d, nW, (p, i, at) => { nK.copy(p).applyMatrix4(nI); nS.copy(at).applyMatrix4(nI); const z = nS.z + (nS.y - nK.y) * Math.tan(Math.min(1.2, lie)); if (nK.z < z) { nK.z = z; p.copy(nK.applyMatrix4(o.g)); } }, 4);
     // The sword case hangs on its rope: it knocks against his back a moment after every step
     const y = g.position.y + b.hips.position.y, vy = d ? Math.max(-6, Math.min(6, (y - o.y) / d)) : 0, dv = vy - o.vy; o.y = y; o.vy = vy; const to = [.05 * (u.lL.rotation.x - u.lR.rotation.x) * go + (g.rotation.z || 0) * -.5, 0]; for (let i = 0; i < 2; i++) { o.sv[i] += ((to[i] - o.sc[i]) * 160 - o.sv[i] * 9) * d + (i ? Math.max(-1, Math.min(1, dv)) * .10 : dv * .03); o.sc[i] = Math.max(i ? -.02 : -.14, Math.min(.12, o.sc[i] + o.sv[i] * d)); } b.sca.rotation.set(o.sc[1], 0, o.sc[0]);
   }

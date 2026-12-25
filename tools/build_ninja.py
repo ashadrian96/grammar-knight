@@ -37,7 +37,7 @@ def eyes(p):
         c = np.array([s * .178, .432]); d = p[:, :2] - c; w = np.exp(-(np.hypot(d[:, 0] / .19, d[:, 1] / .17)) ** 4); w = w * (p[:, 0] * s > 0); p[:, 0] += d[:, 0] * w * (LOOK['eyes'][0] - 1); p[:, 1] += d[:, 1] * w * (LOOK['eyes'][1] - 1) + s * d[:, 0] * w * LOOK['tilt']
     return p
 P[:843, 0] *= 1 + .09 * np.exp(-((P[:843, 1] - .05) / .07) ** 2) # a softer chin
-q = P[2020:2130]; q[:, 1] += LOOK['browUp'] - .022 * (1 - (np.abs(q[:, 0]) - .03) / .16).clip(0, 1) # quick, cheeky brows: lower at the nose
+q = P[2020:2130]; q[:, 1] += LOOK['browUp'] + .006 * (1 - (np.abs(q[:, 0]) - .03) / .16).clip(0, 1) # quick, friendly brows
 q = P[1490:1754]; cx = np.sign(q[:, :1]) * .1765; q[:, :1] = cx + (q[:, :1] - cx) * 1.07; q[:, 1] = .436 + (q[:, 1] - .4415) * 1.05 # bigger irises
 notMouth = np.ones(len(P), bool); notMouth[843:1360] = False; P0 = P.copy(); P[notMouth] = eyes(P0)[notMouth]
 isLine = np.zeros(len(P), bool); isLine[1754:2020] = True

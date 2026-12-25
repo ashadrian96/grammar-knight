@@ -4,7 +4,7 @@
 # Own bones: clF clB skL skR and the left hand as Sir Leo; sa sb sc sd = the ends of the sash; sca = the sword case. His head pieces: helm_ninja_0/1, mask_ninja, tails_ninja.
 import numpy as np
 from mathutils.geometry import barycentric_transform
-NJ = dict(N='#3b3f73|cloth', L='#565c9c|cloth', D='#23254a|cloth', R='#d2352f|silk', RD='#8f2327|silk', BD='#bfc3d6|cloth', BD2='#a3a8c2|cloth', BL='#20223a|paint', ST='#aab4c6|steel', GO='#d6ab4e|gold', SK='#f0bf96|skin', LEA='#2c2430|leather')
+NJ = dict(N='#2c2e55|velvet', L='#474c7e|velvet', D='#1c1e39|velvet', R='#d2352f|silk', RD='#8f2327|silk', BD='#bfc3d6|cloth', BD2='#868cac|cloth', BL='#20223a|paint', ST='#aab4c6|steel', GO='#d6ab4e|gold', SK='#f0bf96|skin', LEA='#2c2430|leather')
 def nj_noise(*p): return noise.noise(Vector(p))
 def NJ_build():
     N, L, D_, R, RD, BD, BD2, BL, ST, GO, SK, LEA = [NJ[k] for k in 'N L D R RD BD BD2 BL ST GO SK LEA'.split()]
@@ -31,13 +31,13 @@ def NJ_build():
         if c < 0: z += .010 * H_G(x, .03) * H_st(1.15, 1.3, y) * (1 - H_st(1.5, 1.6, y))  # the groove of the spine
         return Vector((x, y, z))
     yax = lambda c: Vector((0, c.y, 0))
-    add(H_It(H_grid(lambda u, v: trunk(u * 2 * pi, H_mix(.93, 1.655, v), -.004), 28, 16, cu=True, ref=yax), D_, 180), tw)
+    add(H_It(H_grid(lambda u, v: trunk(u * 2 * pi, H_mix(.93, 1.655, v), -.004), 22, 11, cu=True, ref=yax), D_, 180), tw)
     # the jacket: two sides that cross on the chest, with soft folds that run to the sash
     ed = lambda y: H_mix(-.62, .62, H_st(1.10, 1.62, y))
-    def fold(a, y, s): t = H_st(1.52, 1.15, y); return .0085 * t * (.5 + .5 * math.sin(a * 9 + (y - 1.15) * 16 * math.copysign(1, math.sin(a)) + s)) ** 2 + .006 * H_G(y - 1.215, .035) * (.6 + .4 * math.sin(a * 5 + s)) + .004 * nj_noise(a * 1.5, y * 6, s)
+    def fold(a, y, s): t = H_st(1.52, 1.15, y); return .015 * t * (.5 + .5 * math.sin(a * 9 + (y - 1.15) * 16 * math.copysign(1, math.sin(a)) + s)) ** 2 + .006 * H_G(y - 1.215, .035) * (.6 + .4 * math.sin(a * 5 + s)) + .004 * nj_noise(a * 1.5, y * 6, s)
     for s, o in ((-1, .008), (1, .017)):
         def side(u, v, o=o, s=s): y = H_mix(1.10, 1.635, v); a = s * H_mix(ed(y), pi + .06, u ** .92); return trunk(a, y, (o + fold(a, y, s)) if 0 < u else o - .006)
-        add(H_It(H_grid(side, 26, 13, ref=yax), N, 70), tw)
+        add(H_It(H_grid(side, 24, 12, ref=yax), N, 70), tw)
         add(H_It(H_grid(lambda u, v, o=o, s=s: (lambda y: trunk(s * (ed(y) + .02 + u * .19), y, o + (.0, .012, .012, 0.0)[int(round(u * 3))] + fold(s * ed(y), y, s) * .6))(H_mix(1.10, 1.64, v)), 3, 14, ref=yax), L, 60), tw)
     # two red ropes: over each shoulder, crossed on the chest and on the back
     for s in (-1, 1):
@@ -53,7 +53,7 @@ def NJ_build():
     BK = one('hips'); swell = lambda v: math.sin(v * pi) ** .6
     def sash(k, a, v, o=0): y = 1.052 + k * .040 + v * .062 + .010 * math.sin(a + k * 2.2); return trunk(a, y, .016 + .005 * (k % 2) + .015 * swell(v) + .0035 * math.sin(v * 9 + a * 3 + k) * swell(v) + o)
     sw = lambda p: (lambda t: (1 - t) * E[0] + t * E[1])(H_st(1.10, 1.19, p.y))
-    for k in range(3): add(H_It(H_grid(lambda u, v, k=k: sash(k, u * 2 * pi, v), 28, 4, cu=True, ref=yax), RD if k == 1 else R, 180), sw)
+    for k in range(3): add(H_It(H_grid(lambda u, v, k=k: sash(k, u * 2 * pi, v), 24, 4, cu=True, ref=yax), RD if k == 1 else R, 180), sw)
     KA = -.52; K0 = sash(1, KA, .5, .012); kd = Vector((math.sin(KA), 0, math.cos(KA))); ks = Vector((math.cos(KA), 0, -math.sin(KA)))
     def knot(u, v): a = u * 2 * pi; m = math.sin(v * pi) ** .7; k = 1 + .14 * abs(math.sin(a * 2.5 + v)) ** .7; return K0 + kd * (.004 + .034 * m * math.cos(a) * k) + ks * (.030 * m * math.sin(a) * k) + Vector((0, .044 * math.cos(v * pi), 0))
     add(H_It(H_grid(knot, 16, 8, cu=True), R, 180), BK)
@@ -83,44 +83,44 @@ def NJ_build():
         add(H_It(H_ball(*(sh + Vector((-s * .014, -.012, 0))), .078, .086, .088, 14, 8), N, 180), mixw('chest', 'ua' + k, .5))
         uax, fax = (el - sh).normalized(), (wr - el).normalized(); ual = (el - sh).length
         def slw(p, k=k, sh=sh, el=el, uax=uax, fax=fax): t = H_st(-.05, .07, (p - sh).dot(uax)); e = H_st(-.055, .055, (p - el).dot((uax + fax).normalized())); return ((1 - t) * E[ix['chest']] * .5 + (.5 + .5 * t) * E[ix['ua' + k]]) * (1 - e) + e * E[ix['fa' + k]]
-        fo = lambda a, t: .0075 * math.sin(t * 15 + a * 2 + s) * H_st(.45, .8, t) * (.5 + .5 * math.cos(a + .6)) + .006 * math.sin(a * 4 + t * 5) * H_st(.2, .7, t)
+        fo = lambda a, t: .012 * math.sin(t * 15 + a * 2 + s) * H_st(.45, .8, t) * (.5 + .5 * math.cos(a + .6)) + .006 * math.sin(a * 4 + t * 5) * H_st(.2, .7, t)
         slv = bent(sh, el, wr, [(0, .084, .078, .068, .070), (.3, .082, .074, .068, .072), (.6, .080, .078, .070, .070), (.85, .080, .088, .074, .072), (1.05, .080, .096, .078, .074), (1.2, .078, .086, .076, .070), (1.3, .062, .070, .062, .058)], fo)
-        add(H_It(H_grid(lambda u, v: slv(u * 2 * pi, H_mix(0, 1.3, v)), 14, 16, cu=True, ref=slv.axis), N, 180), slw); add(H_It(H_ball(*el, .064, .068, .066, 10, 6), N, 180), mixw('ua' + k, 'fa' + k, .5))
+        add(H_It(H_grid(lambda u, v: slv(u * 2 * pi, H_mix(0, 1.3, v)), 14, 16, cu=True, ref=slv.axis), N, 180), slw); add(H_It(H_ball(*el, .064, .068, .066, 8, 5), N, 180), mixw('ua' + k, 'fa' + k, .5))
         # bandages: one strip that goes round and round. Every turn lies a little over the one below
-        def wraps(f, t0, t1, turns, nv, nu, w, cols, o=.0, lift=.0075, slope=.03):
+        def wraps(f, t0, t1, turns, nv, nu, w, cols, o=.0, lift=.0115, slope=.03):
             def q(u, v): a = u * 2 * pi; g = (v * turns + u) % 1; return f(a, H_mix(t0, t1, v), o + lift * (1 - g) ** .7 + .0022 * math.sin(a * 3 + v * turns * 5))
-            add(H_It(H_grid(q, nu, nv, cu=True, ref=f.axis), lambda c: cols[int(abs(nj_noise(c.x * 9, c.y * 14, c.z * 9 + s)) * 3.2) % 2], 26), w)
+            add(H_It(H_grid(q, nu, nv, cu=True, ref=f.axis, mat=lambda u, v: int((v * turns + u) % 1 > .74)), list(cols), 26), w)
         fore = limb(el, wr, [(.1, .062, .070, .064, .060), (.32, .066, .076, .070, .062), (.55, .058, .068, .060, .053), (.8, .048, .055, .048, .044), (1.02, .046, .050, .044, .043)])
-        wraps(fore, .24, .97, 5.5, 24, 12, FA, (BD, BD2))
+        wraps(fore, .24, .97, 4, 20, 12, FA, (BD, BD2))
         for t, r in ((.27, .0085), (.93, .0070)): cord([fore(i * pi / 6, t + .012 * math.sin(i * pi / 6), .009) for i in range(12)], r, R, 22, FA, 5, True, fore.axis)
         # shoulder: three lacquered plates, laced with red silk
         c = sh + Vector((s * .008, -.018, 0)); M = Matrix.Rotation(-s * .80, 3, 'Z')
         for r, t0, t1, bn in ((.112, 1.22, 1.66, mixw('chest', 'ua' + k, .8)), (.124, .62, 1.28, mixw('chest', 'ua' + k, .6)), (.134, 0, .90, mixw('chest', 'ua' + k, .5))):
             rr = (r, r * 1.06, r * 1.06); bp = lambda a, v: .055 * H_st(.5, 1, v) + .014 * math.cos(a * 6) * H_st(.4, 1, v)
-            add(H_It(H_cap(c, rr, M, t0, t1, 0, 2 * pi, 24, 6 if t0 == 0 else 4, .010, bump=bp), BL, 50), bn)
+            add(H_It(H_cap(c, rr, M, t0, t1, 0, 2 * pi, 20, 5 if t0 == 0 else 3, .010, bump=bp), BL, 50), bn)
             rimp = lambda a, k2=1.0, t1=t1, rr=rr: c + M @ (Vector((rr[0] * math.sin(t1) * math.sin(a), rr[1] * math.cos(t1), rr[2] * math.sin(t1) * math.cos(a))) * (1.055 + .014 * math.cos(a * 6)) * k2)
-            cord([rimp(i * pi / 12) for i in range(24)], .0060, R, 24, bn, 5, True)
-        d = M @ Vector((0, 1, 0)); p = c + d * .143; add(H_It(H_ball(*p, .024, .014, .024, 10, 5, rz=-s * .8), GO, 180), mixw('chest', 'ua' + k, .5))
+            cord([rimp(i * pi / 12) for i in range(24)], .0060, R, 20, bn, 5, True)
+        d = M @ Vector((0, 1, 0)); add(H_rivet(c + d * .1425, d, .022, GO, .6, 10), mixw('chest', 'ua' + k, .5))
         # trousers: wide at the thigh, gathered under the knee
         hx = hip + Vector((-s * .012, .02, 0)); tax, sax = (kn - hx).normalized(), (an - kn).normalized()
         def trw(p, k=k, kn=kn, hx=hx, ax=(tax + sax).normalized(), tax=tax): e = H_st(-.075, .075, (p - kn).dot(ax)); t = H_st(-.09, .10, (p - hx).dot(tax)); return ((1 - t) * E[0] * .6 + (.4 + .6 * t) * E[ix['th' + k]]) * (1 - e) + e * E[ix['sh' + k]]
-        ft = lambda a, t: (.012 * math.sin(a * 5 + t * 4 + s) * H_st(.1, .5, t) + .010 * math.sin(t * 17 + a * 1.5 + s) * H_st(.55, .95, t)) * (1 - .5 * H_st(1.15, 1.3, t))
+        ft = lambda a, t: (.018 * math.sin(a * 5 + t * 4 + s) * H_st(.1, .5, t) + .015 * math.sin(t * 17 + a * 1.5 + s) * H_st(.55, .95, t)) * (1 - .5 * H_st(1.15, 1.3, t))
         tro = bent(hx, kn, an, [(0, .112, .112, .100, .100), (.25, .118, .120, .108, .098), (.5, .116, .118, .110, .094), (.75, .112, .114, .108, .090), (1.0, .108, .110, .104, .088), (1.15, .108, .116, .104, .090), (1.27, .094, .112, .094, .082), (1.33, .070, .092, .076, .066)], ft)
-        add(H_It(H_grid(lambda u, v: tro(u * 2 * pi, H_mix(0, 1.33, v)), 18, 16, cu=True, ref=tro.axis), N, 180), trw); add(H_It(H_ball(*kn, .088, .092, .092, 10, 6), N, 180), mixw('th' + k, 'sh' + k, .5))
+        add(H_It(H_grid(lambda u, v: tro(u * 2 * pi, H_mix(0, 1.33, v)), 16, 15, cu=True, ref=tro.axis), N, 180), trw); add(H_It(H_ball(*kn, .088, 0.092, .092, 8, 5), N, 180), mixw('th' + k, 'sh' + k, .5))
         shin = limb(kn, an, [(.2, .066, .096, .078, .066), (.36, .066, .102, .080, .066), (.55, .060, .090, .070, .058), (.78, .054, .068, .056, .048), (1.0, .056, .062, .054, .050)])
-        wraps(shin, .25, .86, 5.5, 24, 14, SH, (BD, BD2), .004, .0085)
-        for q in (0, pi): cord([shin(q + s * t * 7.6, H_mix(.30, .80, t), .0145) for t in [i / 14 for i in range(15)]], .0068, R, 30, SH, 5, up=shin.axis)  # the red cord, crossed
+        wraps(shin, .25, .86, 4, 20, 13, SH, (BD, BD2), .004, .0125)
+        for q in (0, pi): cord([shin(q + s * t * 7.6, H_mix(.30, .80, t), .0145) for t in [i / 14 for i in range(15)]], .0068, R, 24, SH, 4, up=shin.axis)  # the red cord, crossed
         cord([shin(i * pi / 6, .285, .014) for i in range(12)], .0090, R, 22, SH, 5, True, shin.axis)
         # split-toe boots: a soft foot, the big toe on its own, a thin dark sole
         fx = an.x + s * .012; Zs = [(-.128, .010, .05), (-.118, .034, .078), (-.095, .050, .112), (-.06, .058, .150), (-.02, .062, .165), (.03, .067, .142), (.08, .072, .110), (.12, .073, .092), (.15, .070, .082), (.17, .05, .06), (.18, .01, .03)]
         wd, hg = (lambda z: H_cr([(q[0], q[1]) for q in Zs], z)), (lambda z: H_cr([(q[0], q[2]) for q in Zs], z))
         def foot(u, v): z = H_mix(-.128, .18, v); a = H_mix(-pi / 2, pi / 2, u); e = .8; return Vector((fx + math.copysign(abs(math.sin(a)) ** e, a) * wd(z) + s * .014 * H_st(0, .2, z), .018 + math.cos(a) ** e * (hg(z) - .018) + .003 * math.sin(z * 90 + a) * H_G(z - .01, .05), z))
-        add(H_It(H_grid(foot, 14, 14, ref=lambda c: Vector((fx, .03, c.z))), D_, 180), FT)
+        add(H_It(H_grid(foot, 12, 10, ref=lambda c: Vector((fx, .03, c.z))), D_, 180), FT)
         for dx, w, ln, h in ((-s * .036, .0315, .245, .078), (s * .030, .043, .222, .074)):  # the toes
             def toe(u, v, dx=dx, w=w, ln=ln, h=h): z = H_mix(.05, ln, v); a = H_mix(-pi / 2, pi / 2, u); r = max(0, 1 - max(0, (v - .55) / .45) ** 2.6) ** .5; e = .85; return Vector((fx + s * .014 + dx + math.copysign(abs(math.sin(a)) ** e, a) * w * r, .018 + math.cos(a) ** e * (h - .018 + .010 * H_G(v - .6, .3)) * r, z))
-            add(H_It(H_grid(toe, 10, 9, ref=lambda c, dx=dx: Vector((fx + s * .014 + dx, .03, min(c.z, .2)))), D_, 180), FT)
+            add(H_It(H_grid(toe, 8, 7, ref=lambda c, dx=dx: Vector((fx + s * .014 + dx, .03, min(c.z, .2)))), D_, 180), FT)
         def sole(u, v): a = u * 2 * pi; z = .056 + math.cos(a) * .188; sn = math.sin(a); cl = .012 * H_G(a if a < pi else a - 2 * pi, .10); return Vector((fx + math.copysign(1, sn) * (wd(min(z, .15)) + .007) * min(1, abs(sn) * 2.2) * (1 if v < .99 else 0) + s * .014 * H_st(0, .2, z), (0, .024, .024)[int(round(v * 2))], (z - cl) if v < .99 else .056))
-        add(H_It(H_grid(sole, 28, 2, cu=True, ref=(fx, .01, .05)), BL, 60), FT)
+        add(H_It(H_grid(sole, 22, 2, cu=True, ref=(fx, .01, .05)), BL, 60), FT)
         boot = limb(kn, an, [(.74, .062, .078, .064, .056), (.85, .061, .072, .061, .055), (.95, .064, .070, .060, .056), (1.05, .070, .074, .062, .060), (1.2, .066, .076, .058, .056)])
         def btw(p, k=k, an=an, sax=sax): t = H_st(-.05, .035, (p - an).dot(sax)); return (1 - t) * E[ix['sh' + k]] + t * E[ix['ft' + k]]
         add(H_It(H_grid(lambda u, v: boot(u * 2 * pi, H_mix(.79, 1.16, v), .003 * math.sin(v * 14 + u * 6)), 16, 8, cu=True, ref=boot.axis), D_, 180), btw); cord([boot(i * pi / 6, .795, .001) for i in range(12)], .0075, L, 20, SH, 5, True, boot.axis)
@@ -144,9 +144,9 @@ def NJ_build():
                 for l, (x, y) in zip('ABC', J3): XJ[n + l] = at(x, y, .049 if n == 'ix' else -.014)
             for z, r, q, n in ((.049, .0162, .96, 'ix'), (.0165, .0170, 1.05, 'fg'), (-.016, .0165, 1.0, 'fg'), (-.047, .0147, .86, 'fg')):
                 def fw(p, n=n, G=G, d=d, J3=J3): y = -(p - G).dot(d); Lq = [H_st(j[1] + .013, j[1] - .013, y) for j in J3]; return E[ix['haL']] * (1 - Lq[0]) + xb(n + 'A') * (Lq[0] - Lq[1]) + xb(n + 'B') * (Lq[1] - Lq[2]) + xb(n + 'C') * Lq[2]
-                ys = [KY + .024, KY + .004, KY - .010, KY - .032, KY - .041, KY - .050, KY - .069, KY - .078, KY - .078 - .012 * q, KY - .082 - .019 * q]
-                pr = lambda t, r=r: r * H_cr([(0, .9), (.12, 1.14), (.30, 1.10), (.36, .97), (.48, 1.05), (.6, .96), (.78, 1.0), (.92, .86), (1, .45)], t)
-                add(H_It(H_tube([tuple(at(KX + (.003 if i < 2 else 0), y, z * (1 + .012 * max(0, i - 2)))) for i, y in enumerate(ys)], r, 16, 8, prof=pr, mat=lambda t: int(t > .33)), [D_, SK], 180), fw)
+                ys = [KY + .024, KY + .004, KY - .010, KY - .032, KY - .041, KY - .050, KY - .069, KY - .078, KY - .078 - .012 * q, KY - .083 - .021 * q]
+                pr = lambda t, r=r: r * H_cr([(0, .9), (.12, 1.14), (.30, 1.10), (.36, .97), (.48, 1.05), (.6, .96), (.78, 1.0), (.88, .93), (.96, .66), (1, .22)], t)
+                add(H_It(H_tube([tuple(at(KX + (.003 if i < 2 else 0), y, z * (1 + .012 * max(0, i - 2)))) for i, y in enumerate(ys)], r, 15, 7, prof=pr, mat=lambda t: int(t > .33)), [D_, SK], 180), fw)
             T0, T1 = (.002, .050, .034), (-.026, .008, .068); XJ['tmA'], XJ['tmB'] = at(*T0), at(*T1)
             def tw2(p, G=G, d=d): y = -(p - G).dot(d); t = H_st(.024, -.010, y); r0 = H_st(.052, .030, y); return E[ix['haL']] * (1 - r0) + xb('tmA') * r0 * (1 - t) + xb('tmB') * r0 * t
             add(H_It(H_tube([tuple(at(*q)) for q in (T0, (-.014, .032, .056), T1, (-.031, -.012, .072), (-.033, -.030, .074))], [.022, .0212, .0180, .0170, .009], 10, 8, mat=lambda t: int(t > .45)), [D_, SK], 180), tw2)
@@ -158,10 +158,10 @@ def NJ_build():
         return f
     def swing(p): t = H_st(1.035, .90, p.y) * (.95 if p.z > 0 else H_mix(.95, .6, H_st(0, -.1, p.z))); r = H_st(-.09, .09, p.x); return E[0] * (1 - t) + xb('skL') * t * (1 - r) + xb('skR') * t * r
     for s, seed in ((1, 0), (-1, pi)):
-        f = panel(s * .50, s * 2.64, 1.075, .775, .010, .075, .015, .012, seed, 10); add(H_It(H_grid(f, 24, 8, ref=yax, mat=lambda u, v: int(v > .87 or u < .04 or u > .96)), [L, R], 70), swing)
+        f = panel(s * .50, s * 2.64, 1.075, .775, .010, .075, .015, .012, seed, 10); add(H_It(H_grid(f, 22, 7, ref=yax, mat=lambda u, v: int(v > .87 or u < .04 or u > .96)), [L, R], 70), swing)
     for sgn, y1 in ((1, .70), (-1, .66)):
         j = 'clF' if sgn > 0 else 'clB'; hang = lambda p, j=j: (lambda t: (1 - t) * E[0] + t * xb(j))(H_st(1.06, .93, p.y)); a = 0 if sgn > 0 else pi
-        f = panel(a - .62, a + .62, 1.085, y1, .030, .060, .05, .010, 0, 8); add(H_It(H_grid(f, 16, 11, ref=yax, mat=lambda u, v: int(u < .07 or u > .93 or v > .915)), [N, R], 70), hang)
+        f = panel(a - .62, a + .62, 1.085, y1, .030, .060, .05, .010, 0, 8); add(H_It(H_grid(f, 14, 10, ref=yax, mat=lambda u, v: int(u < .07 or u > .93 or v > .915)), [N, R], 70), hang)
     # ---------- the cowl: loose cloth round the neck ----------
     nk = Vector((0, 1.655, -.012)); SP = [(0, .100, .050), (.12, .128, .074), (.30, .150, .060), (.52, .172, .020), (.75, .184, -.030), (.92, .170, -.062), (1, .140, -.064)]
     def cowl(u, v): a = u * 2 * pi; r, y = H_cr([(q[0], q[1]) for q in SP], v), H_cr([(q[0], q[2]) for q in SP], v); ph = 2.3 * v + .8 * math.sin(a + .6) * .5 + .12 * math.sin(3 * a + 4 * v); h = abs(math.sin(pi * ph)) ** .7; q = r + .026 * H_st(0, .12, v) * (1 - H_st(.9, 1, v)) * h; c = math.cos(a); return nk + Vector((math.sin(a) * q * 1.08, y - .040 * c * H_st(0, .7, v), c * q * (.98 if c > 0 else .92)))
@@ -192,15 +192,14 @@ def NJ_build():
     Bd = Vector((0, -.10, -1)).normalized()
     def hood(u, v, o=0):
         ph = u * 2 * pi; d0 = rimd(ph); t = v ** .9; an0 = d0.angle(Bd); ax0 = d0.cross(Bd).normalized(); d = Matrix.Rotation(an0 * t, 3, ax0) @ d0; p = ray(d)
-        f = .5 + .5 * math.sin(ph * 5 + 6 * v + 1.4 * nj_noise(ph, v * 3, 2)); k = .010 + .016 * f ** 2 * H_st(.05, .35, v) * (1 - .5 * H_st(.8, 1, v)) + .012 * nj_noise(d.x * 2.4, d.y * 2.4, d.z * 2.4 + 5) + .030 * H_G(d.y - .72, .3) * H_st(.2, -.5, d.z)  # a loose bulge at the back
+        f = .5 + .5 * math.sin(ph * 5 + 6 * v + 1.4 * nj_noise(ph, v * 3, 2)); k = .010 + .030 * f ** 2 * H_st(.05, .35, v) * (1 - .5 * H_st(.8, 1, v)) + .012 * nj_noise(d.x * 2.4, d.y * 2.4, d.z * 2.4 + 5) + .030 * H_G(d.y - .72, .3) * H_st(.2, -.5, d.z)  # a loose bulge at the back
         return p + d * (k + o)
-    H0 = [H_It(H_grid(lambda u, v: HU(hood(u, v)), 40, 15, cu=True, ref=HU(C0)), N, 180)]
-    lip = lambda u, v: HU((lambda ph, j: ray(rimd(ph, (1.0, .985, .955, .945)[j])) + rimd(ph) * (.012, .034, .030, -.045)[j])(u * 2 * pi, int(round(v * 3)))); H0.append(H_It(H_grid(lip, 44, 3, cu=True, ref=lambda c: c + (HU(C0) - c) * .2), L, 100))  # its hem
-    H0.append(H_It(H_tube([tuple(HU(ray(d, .020))) for d in [Vector((0, math.sin(q), math.cos(q) - 0)).normalized() for q in [H_mix(.95, 3.0, i / 9) for i in range(10)]]], .0085, 20, 5, up=HU(C0)), L, 180))  # the seam over the top
+    H0 = [H_It(H_grid(lambda u, v: HU(hood(u, v)), 36, 13, cu=True, ref=HU(C0)), N, 180)]
+    lip = lambda u, v: HU((lambda ph, j: ray(rimd(ph, (1.0, .985, .955, .945)[j])) + rimd(ph) * (.012, .034, .030, -.045)[j])(u * 2 * pi, int(round(v * 3)))); H0.append(H_It(H_grid(lip, 36, 3, cu=True, ref=lambda c: c + (HU(C0) - c) * .2), L, 100))  # its hem
     # the headband, the plate and the knot
     by = lambda a: .775 + .012 * math.cos(a) - .085 * H_st(.8, 3, abs(a)); nr = lambda a: (a + pi) % (2 * pi) - pi
     def band(u, v, o=0): a = nr(u * 2 * pi); h = .078 - .018 * H_st(1, 3, abs(a)); y = by(a) + h * (2 * v - 1); p = shellp(a, y); d = Vector((math.sin(a), .12, math.cos(a))); return p + d * (.040 + .010 * swell(v) + .006 * math.sin(v * 8 + a * 3) * H_st(.5, 1.4, abs(a)) - .030 * (v in (0, 1)) + o)
-    H0.append(H_It(H_grid(lambda u, v: HU(band(u, v)), 44, 6, cu=True, ref=lambda c: Vector((0, c.y, -.05))), R, 180))
+    H0.append(H_It(H_grid(lambda u, v: HU(band(u, v)), 36, 5, cu=True, ref=lambda c: Vector((0, c.y, -.05))), R, 180))
     PL = lambda x, y, o: (lambda a: HU(shellp(a, by(a) + y) + Vector((math.sin(a), .12, math.cos(a))) * (.054 + o)))(x)
     out = [(-.54, 0), (-.40, .078), (-.13, .078), (0, .112), (.13, .078), (.40, .078), (.54, 0), (.40, -.078), (.13, -.078), (0, -.100), (-.13, -.078), (-.40, -.078)]
     def plate(u, v): j = int(round(v * 4)); k, o = ((1.0, -.02), (1.0, .010), (.93, .018), (.5, .021), (0, .022))[j]; i = u * 12; q = out[int(i) % 12]; r = out[(int(i) + 1) % 12]; t = i - int(i); return PL(H_mix(q[0], r[0], t) * k, H_mix(q[1], r[1], t) * k, o)
@@ -215,17 +214,17 @@ def NJ_build():
     def mask(u, v):
         x = (2 * u - 1) * .47; y = H_mix(-.10, top(x), v); w, f, b = [H_cr(c, y) for c in SC3]; x2 = x * min(1, w / .47 * 1.0); z = ZC + (f - ZC) * math.sqrt(max(0, 1 - (x2 / (w + .001)) ** 2)); ax_ = abs(x)
         cr = lambda k, c, wd: k * H_G(y - c - .22 * ax_, wd) * H_st(.05, .16, ax_)
-        z += -.006 + .034 * H_G(x, .055) * H_G(y - .285, .10) + .010 * H_G(x, .10) * H_G(y - .15, .06) + cr(.011, .20, .016) + cr(.012, .115, .018) + cr(.010, .03, .018) - .010 * H_G(x, .12) * H_G(y - .215, .035)
+        z += -.006 + .046 * H_G(x, .050) * H_G(y - .285, .09) + .010 * H_G(x, .10) * H_G(y - .15, .06) + cr(.022, .205, .024) + cr(.024, .115, .027) + cr(.020, .025, .027) - .010 * H_G(x, .12) * H_G(y - .215, .035)
         return HU((x2, y, z - (.045 if v == 1 else 0)))
     rows = lambda v: mask
-    def maskv(u, v): j = int(round(v * 15)); return mask(u, 1 if j == 15 else min(.9999, j / 14))
-    H_make('mask_ninja', [H_It(H_grid(maskv, 30, 15, ref=HU((0, .2, -.2))), D_, 100), H_It(H_tube([tuple(Vector(mask(i / 24, .9999)) + Vector((0, 0, .001))) for i in range(25)], .0050, 30, 5, up=HU((0, .2, -.2))), N, 180)], ao=.35, reach=.15)
+    def maskv(u, v): j = int(round(v * 20)); return mask(u, 1 if j == 20 else min(.9999, j / 19))
+    H_make('mask_ninja', [H_It(H_grid(maskv, 24, 20, ref=HU((0, .2, -.2))), '#24264a|velvet', 100), H_It(H_tube([tuple(Vector(mask(i / 24, .9999)) + Vector((0, 0, .001))) for i in range(25)], .0050, 30, 5, up=HU((0, .2, -.2))), N, 180)], ao=.35, reach=.15)
     # the ends of the headband. Straight here; cast/ninja.js lets them fly (NTAIL there = these numbers)
     TL = []
-    for s, ln in ((-1, .50), (1, .40)):
+    for s, ln in ((-1, .74), (1, .60)):
         r0 = KB + Vector((s * .014, -.012, -.016)); dr = Vector((s * .30, -.86, -.42)).normalized(); wdv = dr.cross(Vector((0, .35, -1))).normalized(); no = wdv.cross(dr).normalized()
         def tl(u, v, r0=r0, dr=dr, wdv=wdv, no=no, ln=ln, s=s): x = 2 * u - 1; w = .016 + .022 * H_st(0, .35, v); return r0 + dr * (ln * v + .030 * x * s * H_st(.7, 1, v)) + wdv * (x * w) + no * (.006 * math.sin(x * 3.4 + v * 5 + s) * H_st(0, .2, v))
-        TL.append(H_It(H_grid(tl, 5, 15, ref=(0, .3, 0), mat=lambda u, v: int(v > .92)), [R, RD], 180)); print('NTAIL', [round(q, 4) for q in r0], [round(q, 4) for q in dr], ln)
+        TL.append(H_It(H_grid(tl, 4, 15, ref=(0, .3, 0), mat=lambda u, v: int(v > .92)), [R, RD], 180)); print('NTAIL', [round(q, 4) for q in r0], [round(q, 4) for q in dr], ln)
     H_make('tails_ninja', TL, ao=.2, reach=.1)
     # ---------- sword and shield ----------
     bl = [(0, .155), (.001, .35), (.008, .55), (.022, .75), (.046, .94), (.078, 1.10), (.112, 1.215)]; wb = (.034, .033, .032, .031, .028, .021, .0015)
@@ -233,11 +232,11 @@ def NJ_build():
     S_ = [H_It(H_grid(blade, 7, 18, cu=True, ref=lambda c: Vector((H_cr([(p[1], p[0]) for p in bl], c.y), c.y, 0))), '#eef3ff|steel', 22)]
     lat = lambda prof, col, kx=1, kz=.8, n=16, sh=40, e=1: H_It(H_grid(lambda u, v: (lambda r, y: Vector((math.sin(u * 2 * pi) * max(r, 1e-4) * kx, y, math.cos(u * 2 * pi) * max(r, 1e-4) * kz)))(*prof[int(round(v * (len(prof) - 1)))]), n, len(prof) - 1, cu=True), col, sh)
     S_ += [lat([(0, .122), (.066, .122), (.080, .128), (.082, .137), (.066, .144), (0, .144)], BL, 1.05, .82, 24), lat([(.070, .1215), (.088, .127), (.088, .139), (.070, .1445)], GO, 1.05, .82, 24, 60), lat([(0, .144), (.042, .144), (.039, .182), (0, .184)], GO, 1, .48), lat([(0, -.236), (.0360, -.236), (.0350, -.12), (.0345, 0), (.0375, .124), (0, .124)], RD.replace('silk', 'leather'), 1, .80, 14, 60), lat([(0, -.262), (.034, -.260), (.043, -.246), (.042, -.226), (.036, -.222), (0, -.222)], GO, 1, .82)]
-    for s in S2: S_.append(H_It(H_tube([(math.sin(s * i * .785 + .39) * .0385, -.215 + i * .0205, math.cos(s * i * .785 + .39) * .031) for i in range(17)], .0085, 48, 4), R, 180))
+    for s in S2: S_.append(H_It(H_tube([(math.sin(s * i * .785 + .39) * .0385, -.215 + i * .0205, math.cos(s * i * .785 + .39) * .031) for i in range(17)], .0085, 34, 4), R, 180))
     H_make('sword_ninja', S_, reach=.2)
     lx = lambda prof, col, n=32, sh=40: H_It(H_grid(lambda u, v: (lambda r, z: Vector((math.sin(u * 2 * pi) * max(r, 1e-4), math.cos(u * 2 * pi) * max(r, 1e-4), z)))(*prof[int(round(v * (len(prof) - 1)))]), n, len(prof) - 1, cu=True), col, sh)
     ringp = lambda r, z, n=16: [(math.sin(i * 2 * pi / n) * r, math.cos(i * 2 * pi / n) * r, z) for i in range(n)]
-    K_ = [lx([(0, .092), (.12, .085), (.27, .060), (.385, .022), (.42, .0), (.41, -.022), (.27, .028), (0, .052)], BL, 40, 50), H_It(H_tube(ringp(.420, -.004), .026, 44, 7, closed=True), R, 180), H_It(H_tube(ringp(.300, .053), .0085, 44, 5, closed=True, up=(0, 0, -.5)), GO, 180), H_It(H_tube(ringp(.350, .036), .0050, 44, 4, closed=True, up=(0, 0, -.5)), RD, 180)]
+    K_ = [lx([(0, .092), (.12, .085), (.27, .060), (.385, .022), (.42, .0), (.41, -.022), (.27, .028), (0, .052)], BL, 40, 50), H_It(H_tube(ringp(.420, -.004), .026, 36, 6, closed=True), R, 180), H_It(H_tube(ringp(.300, .053), .0085, 44, 5, closed=True, up=(0, 0, -.5)), GO, 180), H_It(H_tube(ringp(.350, .036), .0050, 44, 4, closed=True, up=(0, 0, -.5)), RD, 180)]
     K_ += [H_star(.255, .080, .050, ST, 4, .02).at(0, 0, .072), H_star(.150, .052, .035, ST, 4, .02).move(Matrix.Translation((0, 0, .070)) @ Matrix.Rotation(pi / 4, 4, 'Z')), lx([(.058, .104), (.062, .122), (.040, .134), (0, .138)], R.replace('silk', 'paint'), 18, 60)] + [H_rivet((math.sin(a) * .375, math.cos(a) * .375, .024), (math.sin(a) * .3, math.cos(a) * .3, 1), .017, GO) for a in [i * pi / 4 + pi / 8 for i in range(8)]]
     K_ += [H_It(H_grid(lambda u, v: Vector(((u - .5) * .50, (v - .5) * .09, -.012 - .040 * math.sin(u * pi))), 8, 2, ref=(0, 0, .2)), LEA, 60)]
     H_make('shield_ninja', K_, reach=.25)
