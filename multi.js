@@ -23,7 +23,7 @@ const MP = (() => {
   const tell = m => room && (room.host ? tellAll(m) : say(room.conn, m)); // from this player to all the others
 
   // ---------- The other knights ----------
-  function dropBody(m) { for (const o of [m.o, m.tag]) if (o) { scene.remove(o); if (o === m.tag) { o.material.map.dispose(); o.material.dispose(); } else o.traverse(x => x.geometry && x.geometry !== blobGeo && !(BEAMS.tiles || []).includes(x.geometry) && x.geometry.dispose()); } m.o = m.tag = null; }
+  function dropBody(m) { for (const o of [m.o, m.tag]) if (o) { scene.remove(o); if (o === m.tag) { o.material.map.dispose(); o.material.dispose(); } else scrap(o); } m.o = m.tag = null; }
   function nameTag(m) {
     const tex = canvasTex(512, 112, x => {
       x.font = "400 74px 'Lilita One', Verdana, sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; let s = 74; while (x.measureText(m.name).width > 440 && s > 30) x.font = `400 ${s -= 6}px 'Lilita One', Verdana, sans-serif`;

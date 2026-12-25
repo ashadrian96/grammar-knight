@@ -208,7 +208,9 @@ function shapesHere(set) {
   actorsReady(); live.forEach(e => { e.m.geometry = geoOf(e.kind); }); if (mode === 'menu' || mode === 'room') { if (wearSets(P.eq).includes(set)) { const p = hero.position.clone(), r = hero.rotation.y; dress(); hero.position.copy(p); hero.rotation.y = r; } drawMenu(); }
   if (!$('players').hidden) drawPlayers(); if (!$('board').hidden) drawBoard(); MP.shapesHere(set); TURNS.shapesHere();
 }
-function dress(eq = P.eq) { withShapes(wearSets(eq), () => {}); eq = dressed(eq); if (hero) { scene.remove(hero); hero.traverse(o => o.geometry && o.geometry !== blobGeo && o.geometry.dispose()); } hero = buildHero(eq.char, eq); scene.add(hero); gunName(); return hero; }
+// Take a knight away and free his memory. Some pieces belong to every knight (Sir Leo's skin and hair, Artiea's shield tiles): they stay. The small picture with the places of his bones is his own.
+function scrap(o) { scene.remove(o); const all = [blobGeo, LEOB.geo, ANIME.d && ANIME.d.hair, ANIME.d && ANIME.d.under, ...(BEAMS.tiles || [])]; o.traverse(x => { if (x.geometry && !all.includes(x.geometry)) x.geometry.dispose(); if (x.skeleton) x.skeleton.dispose(); }); }
+function dress(eq = P.eq) { withShapes(wearSets(eq), () => {}); eq = dressed(eq); if (hero) scrap(hero); hero = buildHero(eq.char, eq); scene.add(hero); gunName(); return hero; }
 function gunName() { if (!hero) return; const b = $('swordBtn').querySelector('b'), n = hero.userData.laser ? 'Laser' : 'Sword'; if (b) b.textContent = n; $('swordBtn').setAttribute('aria-label', n); }
 // Anyone who is hurt flashes red: the knight, Grumble and the monsters. Never more than three flashes a second, which is safe for children's eyes.
 const RED = 1.3, redMats = new Map(), pulse = t => t > 0 && (calmMotion || (RED - t) * 2.8 % 1 < .6);
@@ -229,9 +231,9 @@ let camMode = 'menu'; const camP = new THREE.Vector3(), camL = new THREE.Vector3
 const VA = new THREE.Vector3(); function shift(x, y) { if (x || y) camera.setViewOffset(innerWidth, innerHeight, -x * innerWidth, -y * innerHeight, innerWidth, innerHeight); else camera.clearViewOffset(); }
 function setCam(mode) {
   camTo = null; camHome = 0; camMode = mode; const tall = innerWidth / innerHeight; camera.aspect = tall; camera.fov = mode === 'run' ? (tall < .8 ? 72 : tall < 1.2 ? 64 : 56) : 44;
-  if (mode === 'menu') { const n = tall < .85; camP.set(1.2, 1.9, n ? 8.2 : 6.6); camL.set(n ? .9 : 0, 1.4, 0); shift(n ? 0 : Math.min(.2, (tall - .7) * .3), n ? -.21 : .04); }
-  if (mode === 'shop') { const n = innerWidth <= 640 && tall < 1; camP.set(0, 1.9, n ? 8.4 : 6.8); camL.set(0, 1.25, 0); shift(n ? 0 : -.27, n ? -.25 : 0); }
-  if (mode === 'room') { const n = innerWidth <= 640 && tall < 1; camP.set(0, 2, n ? 14.5 : 9.5); camL.set(0, 1.3, 0); shift(n ? 0 : -.27, n ? -.3 : 0); }
+  if (mode === 'menu') { const n = tall < .85, s = innerWidth <= 640; camP.set(1.2, 1.9, n ? (s ? 8.8 : 7.8) : 6.6); camL.set(n ? .9 : 0, 1.4, 0); shift(n ? (s ? .285 : .12) : Math.min(.2, (tall - .7) * .3), n ? (s ? 180 : 205) / innerHeight - (s ? .383 : .39) : .04); } // upright screen: his head is under the round buttons, and on a phone he stands to the right of the title
+  if (mode === 'shop') { const n = innerWidth <= 640 && tall < 1; camP.set(0, 1.9, n ? 9.3 : tall < .85 ? 8.4 : 6.8); camL.set(0, 1.25, 0); shift(n ? 0 : -.27, n ? -.28 : 0); }
+  if (mode === 'room') { const n = innerWidth <= 640 && tall < 1; camP.set(0, 2, n ? 14.5 : Math.max(9.5, 7.4 * innerHeight / (innerWidth * .46 - 12))); /* four knights fit beside the page */ camL.set(0, 1.3, 0); shift(n ? 0 : -.27, n ? -.3 : 0); }
   if (mode === 'scene') { camP.set(0, 2.7, tall < .8 ? 14 : tall < 1.3 ? 10.5 : 9); camL.set(0, 1.9, 0); shift(0, tall < .8 ? -.08 : -.13); }
   if (mode === 'lesson') { const n = tall < 1.1; camP.set(0, 2.3, n ? 13 : tall < 1.6 ? 9.6 : 7.8); camL.set(0, 1.6, 0); shift(n ? 0 : tall < 1.6 ? .27 : .25, n ? .035 : -.12); }
   if (mode === 'run') { camP.set(0, 4.7, 7.4); camL.set(0, 1.5, -6); shift(0, 0); }
@@ -328,14 +330,15 @@ function drawMap() {
 }
 
 // Shop
-const SHOP = [['c', 'Characters', CHARS, 'char'], ['h', 'Hats', HATS, 'hat'], ['k', 'Capes', CAPES, 'cape'], ['t', 'Trails', TRAILS, 'trail']]; let sTab = 0, sPick = null;
-function openShop(tab) { const all = ['wear', ...CHARS.filter(c => c.id !== 'leo').map(c => whoSet(c.id))]; if (!all.every(hasSet)) return loadThen(all, () => openShop(tab), 'Opening the shop...'); stopShow(); princess.visible = dragon.visible = false; feel(hero, 'happy'); mode = 'shop'; setCam('shop'); $('tForm').hidden = true; show('shop'); sTab = tab; sPick = P.eq[SHOP[tab][3]]; drawShop(); }
+const SHOP = [['c', 'Characters', CHARS, 'char'], ['h', 'Hats', HATS, 'hat'], ['k', 'Capes', CAPES, 'cape'], ['t', 'Trails', TRAILS, 'trail']]; let sTab = 0, sPick = null, sSpin = 0; // sSpin: when his slow turn began
+const faceUs = back => { sSpin = T + (back ? -Math.PI + .5 : .5) / .8; };
+function openShop(tab) { const all = ['wear', ...CHARS.filter(c => c.id !== 'leo').map(c => whoSet(c.id))]; if (!all.every(hasSet)) return loadThen(all, () => openShop(tab), 'Opening the shop...'); stopShow(); princess.visible = dragon.visible = false; feel(hero, 'happy'); mode = 'shop'; setCam('shop'); $('tForm').hidden = true; show('shop'); sTab = tab; sPick = P.eq[SHOP[tab][3]]; faceUs(); drawShop(); }
 function drawShop() {
   const [k, , list, slot] = SHOP[sTab], own = id => P.owned.includes(k + ':' + id), it = by(list, sPick);
   $('purse2').innerHTML = purse(); $('shopTabs').innerHTML = SHOP.map(s => `<button>${s[1]}</button>`).join(''); setPressed($('shopTabs'), sTab);
-  [...$('shopTabs').children].forEach((b, i) => b.onclick = () => { sTab = i; sPick = P.eq[SHOP[i][3]]; drawShop(); });
+  [...$('shopTabs').children].forEach((b, i) => b.onclick = () => { sTab = i; sPick = P.eq[SHOP[i][3]]; faceUs(i === 2); drawShop(); });
   $('items').innerHTML = list.map(x => `<button aria-pressed="${x.id === sPick}"><img alt="" src="${itemThumb(k, x)}">${x.name}<span class="p ${own(x.id) ? 'own' : ''}">${P.eq[slot] === x.id ? 'Wearing' : own(x.id) ? 'Yours' : I.coin.replace('class="ico"', 'width="18" height="18"') + x.price}</span></button>`).join('');
-  [...$('items').children].forEach((b, i) => b.onclick = () => { sPick = list[i].id; drawShop(); });
+  [...$('items').children].forEach((b, i) => b.onclick = () => { sPick = list[i].id; faceUs(k === 'k'); drawShop(); });
   $('pickName').textContent = k === 'k' && it.cols && by(CHARS, P.eq.char).wings ? it.name + ' (Artiea has wings, so he wears no cape.)' : it.name; const b = $('buyBtn');
   if (own(it.id)) { b.disabled = P.eq[slot] === it.id; b.textContent = b.disabled ? 'Wearing' : 'Wear it'; } else { b.disabled = !P.free && P.coins < it.price; b.textContent = b.disabled ? `Need ${it.price - P.coins} more coins` : `Buy for ${it.price}`; }
   b.onclick = () => { if (!own(it.id)) { if (!P.free) P.coins -= it.price; P.owned.push(k + ':' + it.id); Sound.fx('buy'); burst(0, 1.6, .5, ['#ffe14d', '#ff6fa8', '#6fd6ff'], 30, 5); } P.eq[slot] = it.id; save(); drawShop(); };
@@ -958,7 +961,7 @@ function update(dt) {
     else if (mode === 'result' && R && R.won || S && S.joy > 0) { cheer(hero, dt); if (S && (S.joy -= dt) <= 0) { feel(hero, 'happy'); pose(hero, null); } } else perform(hero, dt, v);
     if (!(S && S.who === 'party')) { if (princess.visible) perform(princess, dt, v); if (dragon.visible) { dragon.userData.shadow.visible = dragon.position.y < .6; perform(dragon, dt, v); } if (wizard.visible) perform(wizard, dt, v); if (S && S.fly) flyAway(dt); } moveShow(dt); if (HA.slash > 0 || arc.visible || hero.userData.fire || Z.t >= 0) poseArms(dt);
     if (mode === 'shop' && hero.userData.laser) { const u = hero.userData, c = T % 7; u.guardUp = lerp(u.guardUp || 0, c > 1.5 && c < 3.2 ? 1 : 0, Math.min(1, dt * 12)); if (u.guardUp > .01) { u.aL.quaternion.slerp(qBlock, u.guardUp); grip(u, u.aim, u.guardUp); } const back = Math.cos(hero.rotation.y) < -.75; if (back && !u.back) salute(); u.back = back; }
-    if (mode === 'shop') { hero.rotation.y = T * .8; if (P.eq.trail !== 'none' || sTab === 3) { const t = by(TRAILS, sTab === 3 ? sPick : P.eq.trail); if (t.id !== 'none' && Math.random() < dt * 30) bit(rnd(-.8, .8), .2, rnd(-.5, .5), rnd(-1, 1), rnd(1, 3), 0, pick(t.cols), .24, .8, 3); } }
+    if (mode === 'shop') { hero.rotation.y = (T - sSpin) * .8; if (P.eq.trail !== 'none' || sTab === 3) { const t = by(TRAILS, sTab === 3 ? sPick : P.eq.trail); if (t.id !== 'none' && Math.random() < dt * 30) bit(rnd(-.8, .8), .2, rnd(-.5, .5), rnd(-1, 1), rnd(1, 3), 0, pick(t.cols), .24, .8, 3); } }
   }
   if (mode !== 'pause') { HA.red -= dt; DG.red -= dt; redden(hero, pulse(HA.red)); redden(dragon, pulse(DG.red)); if (dragon.visible) poseDragon(stop > 0 ? 0 : dt); moveShots(dt); moveLaser(dt); if (mode !== 'run') stop -= dt; }
   const d = mode === 'run' || mode === 'pause' || mode === 'result' ? (R ? R.d : 0) : 0; if (mode === 'run') scenery(d);

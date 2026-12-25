@@ -59,7 +59,7 @@
         if (s.hit(1.36)) dust(1, .1, 10, 2.2); hold = t > 1.45 ? 'a_proud' : null; m = t > 1.45 ? 'brave' : 'happy';
       } else {
         // The chase
-        const go = over(c, 4.5, 5.6), back = over(c, 7.6, 9), n = go * (1 - back); x = lerp(1, .15, n); z = lerp(0, -3, n); pace = (go > 0 && go < 1) || (back > 0 && back < 1) ? 1 : 0;
+        const go = over(c, 4.5, 5.6), back = over(c, 7.6, 9), n = go * (1 - back); x = lerp(1, innerWidth / innerHeight < .85 ? .9 : .15, n); z = lerp(0, -3, n); pace = (go > 0 && go < 1) || (back > 0 && back < 1) ? 1 : 0;
         ry = lerp(-.25, -2.5, over(c, 4, 4.6) * (1 - over(c, 7.2, 7.8)));
         if (c < 1.9) { if (hit(.25)) hop(hero, .3); m = c < 1.7 ? 'joy' : 'happy'; }
         else if (c < 9.6) { m = c < 2.7 ? 'happy' : c < 4.4 ? 'wow' : 'brave'; if (c < 3.1) LOOK.set(lerp(6, -3, over(c, 2.3, 3.4)), 0, 1.5); else if (c < 7.3) LOOK.copy(dragon.position); hold = c > 5.5 && c < 7.3 ? 'a_proud' : c > 9 ? 'chest' : c > 2.7 && c < 4.4 ? 'back' : null; if (hit(2.9)) flinch(hero); if (hit(5.6)) hop(hero, .45); }
