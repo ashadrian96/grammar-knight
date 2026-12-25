@@ -36,7 +36,7 @@ const FILMED = `gl_FragColor.rgb = max(gl_FragColor.rgb, vec3(0.)) * uFilm; gl_F
 // Every part of a model has a number that says what it is made of.
 const M = { none: 0, plaster: 1, wood: 2, roof: 3, stone: 4, sandstone: 5, snow: 6, cloth: 7, metal: 8, rock: 9, scales: 10, bark: 11, hay: 12, glow: 20, crystal: 21, skin: 22, gloss: 23, paint: 24 };
 // More names for the characters
-Object.assign(M, { plain: 0, steel: 30, gold: 31, mail: 32, leather: 33, hair: 34, fur: 35, velvet: 36, silk: 37, brocade: 38, horn: 39, wing: 40, eye: 41, iris: 42, eye2: 43, iris2: 44 }); // eye2, iris2: the big eyes of the dragon
+Object.assign(M, { plain: 0, steel: 30, gold: 31, mail: 32, leather: 33, hair: 34, fur: 35, velvet: 36, silk: 37, brocade: 38, horn: 39, wing: 40, eye: 41, iris: 42, eye2: 43, iris2: 44, plush: 45 }); // plush: short, soft, well-brushed fur | // eye2, iris2: the big eyes of the dragon
 //              none plas wood roof ston sand snow clot meta rock scal bark hay
 const SIZE =  [1, .35, .6, .8, .4, .32, .3, 2.4, .8, .45, 1, .6, .5], BUMP = [0, .5, .9, 1.6, 1.8, 1.1, .8, .5, .12, 1.5, .55, 1.6, 1.2];
 const ROUGH = [.75, .95, .8, .8, .92, .92, .85, .95, .3, .9, .5, .95, 1];
@@ -55,7 +55,7 @@ const COATS = 11, CAST = {
   33: [15, 1.5, .8, 1, .46, 0, .06, .12, 0, 0, 0, .9], 34: [16, 1.6, .55, 1, .7, 0, .12, 0, 1, 0, 0, .15], 35: [17, 1.5, 1, 1.1, 1, 0, .6, 0, 0, 0, 0, .1],
   36: [17, 3.4, .22, .35, 1, 0, 1.5, 0, 0, 0, 0, .05], 37: [18, 3, .04, .12, .42, 0, .35, 0, .8, 0, 0, .5], 38: [19, 2.1, .5, 1, .55, 0, .3, 0, .35, 0, 0, .7],
   39: [20, 1.4, .3, .7, .36, 0, .1, .2, 0, .35, 0, 1], 40: [21, .8, .55, 1, .5, 0, .15, 0, 0, 0, 1, .6],
-  41: [0, 1, 0, 0, .3, 0, 0, 1, 0, .4, 0, .3], 42: [0, 1, 0, 0, .3, 0, 0, 1, 0, 0, 0, .3], 43: [0, 1, 0, 0, .3, 0, 0, 1, 0, .4, 0, .3], 44: [0, 1, 0, 0, .3, 0, 0, 1, 0, 0, 0, .3]
+  41: [0, 1, 0, 0, .3, 0, 0, 1, 0, .4, 0, .3], 42: [0, 1, 0, 0, .3, 0, 0, 1, 0, 0, 0, .3], 43: [0, 1, 0, 0, .3, 0, 0, 1, 0, .4, 0, .3], 44: [0, 1, 0, 0, .3, 0, 0, 1, 0, 0, 0, .3], 45: [17, 2.7, .42, .55, 1, 0, .95, 0, 0, 0, .12, .06]
 };
 for (const k of [1, 2, 3, 4, 5, 6, 9, 11, 12]) CAST[k] = [k, SIZE[k], BUMP[k], 1, ROUGH[k], 0, .1, 0, 0, 0, 0, .8];
 const SKYC = { value: new THREE.Color() }, LOWC = { value: new THREE.Color() }, EVENC = { value: new THREE.Vector3(1, 1, 1) }, RIMC = { value: new THREE.Color() };
