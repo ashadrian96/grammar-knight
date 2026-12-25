@@ -11,8 +11,8 @@ rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float)
 def st(a, b, v): q = np.clip((np.asarray(v, float) - a) / (b - a), 0, 1); return q * q * (3 - 2 * q)
 LOOKS = {
     # confident and warm: brown skin, almond eyes that rise a little at the outside, full brows
-    'rosa': dict(skin=(.735, .555, .435), blush='#c4502f', blushK=.42, eyes=(1.20, 1.18), tilt=.10, eyeY=.0, iris=['#3a1608', '#8a4a1c', '#f0b45e'], pupil='#1c0a08', line='#1d0d10', lash=1.0, brow='#2a1410', browThick=9, browY=.004, browTilt=.05, white=(.97, .94, .92), jaw=1.05, lip='#a8443e', lipK=.75,
-                 hair=['#070302', '#130705', '#26110b', '#8a5338'], ring=.5, ribbon=['#8c1c48', '#d8386f', '#f79ab8'], shade=(.80, .62, .60)),
+    'rosa': dict(skin=(.665, .475, .355), blush='#c4502f', blushK=.42, eyes=(1.20, 1.18), tilt=.10, eyeY=.0, iris=['#3a1608', '#8a4a1c', '#f0b45e'], pupil='#1c0a08', line='#1d0d10', lash=1.0, brow='#2a1410', browThick=9, browY=.004, browTilt=.05, white=(.97, .94, .92), jaw=1.05, lip='#a8443e', lipK=.75,
+                 hair=['#040101', '#0b0403', '#180a06', '#6e3f2a'], ring=.5, ribbon=['#8c1c48', '#d8386f', '#f79ab8'], shade=(.80, .62, .60)),
     # kind and a bit funny: fair skin, big round green eyes, soft thin brows
     'princess': dict(skin=(1.0, .985, .975), blush='#ff8f8a', blushK=.5, eyes=(1.27, 1.38), tilt=-.05, eyeY=-.004, iris=['#0d5a45', '#2fb27c', '#c2ffcf'], pupil='#06302a', line='#4a2320', lash=.9, brow='#b07a34', browThick=4, browY=.022, browTilt=-.05, white=(1, .99, .985), jaw=.985, lip='#e0606c', lipK=.45,
                      hair=['#a05f1a', '#dd9f3a', '#f8cf69', '#fff6d2'], ring=.8, ribbon=['#c64a82', '#ff8fbd', '#ffd3e4'], shade=(.93, .74, .72))}
@@ -164,6 +164,8 @@ def cap(h, c, r, hair_line, pole, nu, nv, wave, lift, reps, col=4, v=(0.02, .98)
 
 
 def hair_rosa():
+    sk = SKIN[SKIN[:, 2] > .02]
+    def over_skin(x, y): d = np.hypot(sk[:, 0] - x, sk[:, 1] - y); k = np.argsort(d)[:16]; w = np.exp(-(d[k] / .07) ** 2) + 1e-6; return float((sk[k, 2] * w).sum() / w.sum())  # how far in front the skin is here
     h, t = Hair(), Hair(); c, r = (0, .56, -.115), (.425, .50, .435, .50, .62)  # half width, up, front, back, down
     line = lambda a: np.interp(a, [0, .35, .75, 1.05, 1.25, 1.45, 1.62, 1.9, 2.4, pi], [.835, .84, .80, .66, .50, .43, .42, .20, .06, .02])
     tie = np.array([0, .90, -.60]); pole = tie - np.array(c)
@@ -171,7 +173,7 @@ def hair_rosa():
     on = lambda x, y, z, k=1.03: np.array(c) + (egg(np.array([x, y, z]) - np.array(c)) - np.array(c)) * k
     # a side parting: a soft sweep over the forehead to his left, a short one to the other side
     for q, w, co in (([(.10, 1.04, .10), (.02, .985, .30), (-.14, .885, .43), (-.30, .74, .375), (-.41, .57, .245), (-.44, .40, .14)], .080, 0), ([(.11, 1.04, .10), (.06, .985, .33), (-.06, .89, .47), (-.21, .76, .445), (-.335, .63, .335), (-.405, .47, .205)], .072, 1), ([(.12, 1.04, .10), (.09, .98, .345), (.02, .89, .49), (-.10, .775, .49), (-.215, .68, .44), (-.30, .60, .345)], .058, 2),
-                     ([(.12, 1.04, .10), (.19, .98, .30), (.285, .88, .375), (.375, .72, .31), (.425, .55, .205), (.44, .40, .125)], .078, 3), ([(.12, 1.04, .10), (.16, .98, .33), (.225, .89, .44), (.31, .76, .39), (.375, .62, .285)], .056, 1)): h.blade([(x, y, z if z < .27 else .27 + (z - .27) * .34) for x, y, z in q], w, .42, co, 10, root=.55)
+                     ([(.12, 1.04, .10), (.19, .98, .30), (.285, .88, .375), (.375, .72, .31), (.425, .55, .205), (.44, .40, .125)], .078, 3), ([(.12, 1.04, .10), (.16, .98, .33), (.225, .89, .44), (.31, .76, .39), (.375, .62, .285)], .056, 1)): h.blade([tuple(on(x, y, min(z, .20), 1.065)) if y > .93 else (x, y, z if z < .27 else over_skin(x, y) + .030) for x, y, z in q], w, .42, co, 10, root=.55)
     # locks beside the face
     for s in (-1, 1):
         h.blade([(s * .355, .80, .16), (s * .43, .66, .175), (s * .445, .48, .155), (s * .425, .30, .135), (s * .405, .14, .145), (s * .43, .02, .15), (s * .47, -.05, .13)], .038, .55, 0, 13, root=.8); h.blade([(s * .38, .74, .10), (s * .445, .58, .11), (s * .455, .40, .09), (s * .435, .26, .085), (s * .45, .17, .09)], .034, .55, 2, 9, root=.8)
@@ -224,7 +226,7 @@ def hair_princess():
 
 
 for who in sys.argv[3:]:
-    L = LOOKS[who]; out, skin = make_face(L); h, t, chains = {'rosa': hair_rosa, 'princess': hair_princess}[who]()
+    L = LOOKS[who]; out, SKIN = make_face(L); h, t, chains = {'rosa': hair_rosa, 'princess': hair_princess}[who]()
     P, N, U, F, _ = h.out(); out['hair'] = [i16(P * S), i8(N), u16(U.clip(0, 1) * 65535), u16(F.ravel())]; print('hair', len(F))
     P, N, U, F, B = t.out(); S2 = 12000; print('swinging hair', len(F)); out['tail'] = dict(s=S2, geo=[i16(P * S2), i8(N), u16(U.clip(0, 1) * 65535), u16(F.ravel())], chain=b6(B.astype('u1')), pts=[[[round(float(x), 4) for x in p] for p in q] for q in chains]); out['shade'] = L['shade']
     at, hp = paint_face(L), paint_hair(L); out['pics'] = [webp(at, 88), webp(hp, 84)]; at.save(f'/tmp/{who}_atlas.png'); hp.save(f'/tmp/{who}_hair.png')

@@ -111,7 +111,7 @@ function thumb(key, make, y = 1.15, dist = 4.3) {
 }
 const turned = (o, a) => { o.rotation.y = a; return o; };
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', canWear = id => id === 'leo' || hasSet(whoSet(id));
-const charThumb = id => !canWear(id) ? BLANK : thumb('c' + id, () => turned(buildHero(id), .35), id === 'leo' ? 1.94 : 1.62, 2.9);
+const charThumb = id => !canWear(id) ? BLANK : thumb('c' + id, () => turned(buildHero(id), .35), id === 'leo' || (hasBody(id) && !roleOf(id).plainFace) ? 1.94 : 1.62, 2.9);
 function itemThumb(kind, it) {
   if (kind === 'c') return thumb('C' + it.id, () => turned(buildHero(it.id), .4), 1.35, 5.2);
   if (kind === 'h') return thumb('h' + it.id, () => turned(buildHero('leo', { hat: it.id }), .4), 2.05, 3.9);
