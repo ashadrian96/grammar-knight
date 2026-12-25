@@ -12,7 +12,7 @@ for s in (-1, 1):
 for az, L in ((2.3, .10), (2.75, .10), (3.14, .11), (-2.3, .10), (-2.75, .10)): q, n = seek(az, -.50); sp.append(spike(q, n, A3(0, -1, -.2), L, .05, .25))
 for az, el, dx, L, w in ((.15, 1.16, .9, .15, .042), (-.75, 1.20, .5, .105, .036), (1.3, 1.22, 1.2, .115, .036)): q, n = seek(az, el); sp.append(spike(q, n, A3(dx, .3, -.6), L, w, .50, .25))
 hf = soft(.026, h0, *sp)
-HM = clay(hf, (-.50, -.06, -.46), (.50, .84, .42), .0135, 4600)
+HM = clay(hf, (-.50, -.06, -.46), (.50, .84, .42), .0135, 4300)
 def zAt(x, y, f=hf):  # the front of the face at this place
     x, y = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(y, float)); lo, hi = np.full(x.shape, .0), np.full(x.shape, .5)
     for _ in range(26): m = (lo + hi) / 2; i = f(np.stack([x, y, m], 1)) < 0; lo = np.where(i, m, lo); hi = np.where(i, hi, m)

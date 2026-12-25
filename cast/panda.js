@@ -2,7 +2,7 @@
 // Calm, strong and friendly: he rolls from foot to foot when he runs, his belly follows a little late, he pats it, and he bows with his paw on his fist.
 ROLES.panda = {
   plainFace: true,
-  rig: { leg: [.195, .76], body: .8, arm: [.372, 1.312], hand: .7, head: 1.455, cape: [1.44, -.13, .98], shield: .78, slide: -.12 },
+  rig: { leg: [.195, .76], body: .8, arm: [.372, 1.312], hand: .7, head: 1.455, cape: [1.465, -.205, 1.02], shield: .78, slide: -.12 },
   feet: [[-.15, -.03, -.22], [.195, .05, .42]], seat: .27, strap: .05, back: [-.03, -.06, -.43],
   belly: [[1.04, 0, .475], [.80, 0, .44], [1.24, 0, .42]],
   clear: { leg: .2, torso: [[1.22, .34], [.98, .42], [.74, .38]], head: [.34, .42] },
@@ -18,11 +18,12 @@ ROLES.panda = {
   talk: ['chest', 'open', 'offer', 'chest', 'firm', 'shrug', 'clasp', 'offer'],
   act(u, r, m, dt) { // before the bones: the waddle, the pat on his belly
     const g = r.pd || (r.pd = { pat: 0, w: 0, roll: 0, vy: 0, y: 0, b: [0, 0, 0, 0, 0, 0], ear: [[0, 0, 0, 0], [0, 0, 0, 0]], tw: [2, 5], twist: [0, 0], tail: [0, 0], sash: [0, 0, 0, 0, 0] }), xl = u.lL.rotation.x, xr = u.lR.rotation.x, go = 1 - (r.l.still === undefined ? 1 : r.l.still), q = Math.max(-1, Math.min(1, (xl - xr) / 2)) * go * (1 - m.w);
+    r.C.back = u.cape ? [-.03, -.05, -.51] : [-.03, -.06, -.43]; // the shield hangs outside of a cape
     m.h[2] += -.13 * q; m.c[2] += .17 * q; m.y -= .02 * go * (1 - m.w); g.q = q; g.go = go;
     const name = GESTURES[u.hold] ? u.hold : u.now, talking = u.mime && u.mime.t === T; g.pat += ((talking && name === 'chest' ? 1 : 0) - g.pat) * Math.min(1, dt * 5); g.tap = Math.max(0, Math.sin(T * 8.5)) * clamp01(Math.sin(T * 1.55) * 3 + 1) * g.pat;
     if (g.pat > .01) { bR.setFromAxisAngle(AXX, -.13 * g.tap); u.aL.quaternion.premultiply(bR); }
   },
-  after(u, r, dt) { const g = r.pd; if (!g) return; if (!r.pf) r.pf = pandaFace(u); pandaBody(u, r, g, Math.min(dt, .04)); pandaEars(u, r, g, Math.min(dt, .04)); drawPanda(r.pf, u.face, dt); }
+  after(u, r, dt) { const g = r.pd; if (!g) return; if (u.cape) { const k = Math.max(0, r.m.h[0] + r.m.c[0]); u.cape.position.z -= .17 * Math.min(1, k); u.cape.position.y += .03 * k; } if (!r.pf) r.pf = pandaFace(u); pandaBody(u, r, g, Math.min(dt, .04)); pandaEars(u, r, g, Math.min(dt, .04)); drawPanda(r.pf, u.face, dt); }
 };
 // ---------- the belly, the tail and the ends of the sash ----------
 function pandaBody(u, r, g, dt) {
@@ -38,7 +39,7 @@ function pandaBody(u, r, g, dt) {
 function pandaEars(u, r, g, dt) {
   const f = u.face, mood = f ? f.mood : 'calm', D = { sad: [-.15, .75], scared: [-.6, .6], shy: [-.1, .5], cold: [-.25, .6], hurt: [-.5, .7], angry: [-.65, .25], asleep: [0, .4], wow: [.12, -.12], joy: [.05, -.1], happy: [.04, -.05], think: [0, .05] }[mood] || [0, 0], h = r.hd, w = h && h.v ? h.v : [0, 0, 0], hat = u.hat && u.hat !== 'none' ? 1 : 0;
   r.pf.ears.forEach((o, i) => { const s = i ? 1 : -1, e = g.ear[i]; g.tw[i] -= dt; if (g.tw[i] < 0) { g.tw[i] = rnd01(2.2, 7); g.twist[i] = .28; } g.twist[i] = Math.max(0, g.twist[i] - dt); const tw = g.twist[i] > 0 ? Math.sin(g.twist[i] / .28 * Math.PI * 2) * .3 : 0, to = [D[0] - w[0] * .10 - g.vy * .05, D[1] + w[2] * s * .10 + hat * .32 + tw];
-    for (let j = 0; j < 2; j++) { e[j + 2] += ((Math.max(-.8, Math.min(.8, to[j])) - e[j]) * 170 - e[j + 2] * 13) * dt; e[j] += e[j + 2] * dt; } o.rotation.set(e[0], s * .30, -s * (.42 + e[1])); });
+    for (let j = 0; j < 2; j++) { e[j + 2] += ((Math.max(-.8, Math.min(.8, to[j])) - e[j]) * 170 - e[j + 2] * 13) * dt; e[j] += e[j + 2] * dt; } o.rotation.set(e[0], s * .30, -s * (.42 + e[1])); if (hat) { const P = r.pf.D; o.position.set(s * (P.ear[0] + .035) * P.k, (P.ear[1] - .055) * P.k, P.ear[2] * P.k); } }); // a hat pushes them down a little
 }
 // ---------- his face: glossy eyes with lids that really close, brows of fur, and a mouth that is drawn anew for every feeling ----------
 const PMOUTH = { // c: corners up, w: half width, o: open, s: to one side, wob: shaky line
@@ -55,7 +56,7 @@ function pandaFace(u) {
   for (const [i, e] of D.eyes.entries()) {
     const g = new THREE.Group(), R3 = e.slice(6), s = i ? 1 : -1; g.position.set(e[0], e[1], e[2]); g.quaternion.setFromUnitVectors(AXZ, bV.set(e[3], e[4], e[5])); root.add(g); const E = { g, R: R3, s }, on = (o, i, x, y, z, k = 1) => { o.p.set([x * R3[0] * k, y * R3[1] * k, z * R3[2] * k], i * 3); bV.set(x / R3[0], y / R3[1], z / R3[2]).normalize(); o.n.set([bV.x, bV.y, bV.z], i * 3); }; E.on = on;
     const ball = pandaMesh(17 * 6, quads(16, 5), M.gloss); for (let j = 0; j < 6; j++) for (let k = 0; k < 17; k++) { const a = k / 16 * Math.PI * 2, t = j / 5 * 1.7, y = Math.sin(t) * Math.cos(a), id = j * 17 + k; on(ball, id, Math.sin(t) * Math.sin(a), y, Math.cos(t)); ball.paint(id, '#fff8ec', 1 - .42 * smooth(.25, .85, y)); } ball.done(); g.add(ball.m);
-    E.iris = pandaMesh(24 * 8, quads(24, 7, true), M.gloss); E.dots = pandaMesh(2 * 12 * 3, [...quads(12, 2, true), ...quads(12, 2, true).map(v => v + 36)], M.glow); g.add(E.iris.m, E.dots.m); for (let i = 0; i < 72; i++) E.dots.paint(i, '#ffffff', .62);
+    E.iris = pandaMesh(20 * 8, quads(20, 7, true), M.gloss); E.dots = pandaMesh(2 * 12 * 3, [...quads(12, 2, true), ...quads(12, 2, true).map(v => v + 36)], M.glow); g.add(E.iris.m, E.dots.m); for (let i = 0; i < 72; i++) E.dots.paint(i, '#ffffff', .62);
     E.up = pandaMesh(13 * 8, quads(12, 7), M.velvet); E.lo = pandaMesh(13 * 8, quads(12, 7), M.velvet); g.add(E.up.m, E.lo.m); F.eyes.push(E);
     const brow = E.brow = pandaMesh(9 * 5, quads(8, 4), M.plush); for (let i = 0; i < 45; i++) brow.paint(i, '#2b2a33'); root.add(brow.m);
     const bl = pandaMesh(16 * 4, quads(16, 3, true), M.plush); for (let j = 0; j < 4; j++) for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, r = j / 3, x = s * .222 + Math.cos(a) * r * .046, y = .212 + Math.sin(a) * r * .030, id = j * 16 + k; F.nor(x, y, bV); bl.p.set([x + bV.x * .003, y + bV.y * .003, Z(x, y) + .0035 - .004 * (j > 2)], id * 3); bl.n.set([bV.x, bV.y, bV.z], id * 3); pCol.set('#f2a79c').lerp(new THREE.Color('#ece6da'), smooth(.15, 1, r)); bl.c.set([pCol.r, pCol.g, pCol.b], id * 3); } bl.done(); root.add(bl.m);
@@ -70,13 +71,13 @@ function drawPanda(F, f, dt) {
   const wink = f.blink < 0 ? 1 - Math.abs(f.blink + .075) / .075 : 0, up = Math.max(W.up, Math.min(1, wink * 1.1)), lo = Math.max(W.lo, wink * .35), key = [W.c, W.w, W.o, W.s, W.wob * Math.sin(T * 23), up, lo, W.by, W.bt, f.look[0], f.look[1], W.joy].map(v => Math.round(v * 400)).join(); if (key === F.key) return; F.key = key;
   for (const E of F.eyes) { const s = E.s, on = E.on, lx = f.look[0] * .17, ly = f.look[1] * .13, Rx = .70, Ry = .76, at = (o, id, x, y, k) => { const d = x * x + y * y; if (d > .94) { const c = Math.sqrt(.94 / d); x *= c; y *= c; } on(o, id, x, y, Math.sqrt(1 - Math.min(.94, x * x + y * y)), k); };
     // Iris: warm brown, light at the bottom; the pupil; two lights
-    const G = [[0, '#150a08', 1], [.40, '#150a08', 1], [.46, '#4a230c', 1], [.64, '#7a3f17', 1.05], [.82, '#95561f', 1.05], [.90, '#5a2c10', 1], [.97, '#2c140a', 1], [1, '#2c140a', 1]], cx = lx - s * .05, cy = ly - .02; G.forEach(([t, c, k], j) => { for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, y = Math.sin(a); at(E.iris, j * 24 + i, cx + Math.cos(a) * t * Rx, cy + y * t * Ry, 1.012); E.iris.paint(j * 24 + i, c, k * (t > .42 ? 1.12 - .55 * y : 1)); } }); E.iris.g.attributes.color.needsUpdate = true;
+    const G = [[0, '#150a08', 1], [.40, '#150a08', 1], [.46, '#4a230c', 1], [.64, '#7a3f17', 1.05], [.82, '#95561f', 1.05], [.90, '#5a2c10', 1], [.97, '#2c140a', 1], [1, '#2c140a', 1]], cx = lx - s * .05, cy = ly - .02; G.forEach(([t, c, k], j) => { for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2, y = Math.sin(a); at(E.iris, j * 20 + i, cx + Math.cos(a) * t * Rx, cy + y * t * Ry, 1.012); E.iris.paint(j * 20 + i, c, k * (t > .42 ? 1.12 - .55 * y : 1)); } }); E.iris.g.attributes.color.needsUpdate = true;
     [[-.26, .30, .19, .21], [.24, -.34, .085, .095]].forEach(([x, y, a, b], n) => { for (let j = 0; j < 3; j++) for (let i = 0; i < 12; i++) { const w = i / 12 * Math.PI * 2; at(E.dots, n * 36 + j * 12 + i, cx + x + Math.cos(w) * a * j / 2, cy + y + Math.sin(w) * b * j / 2, 1.026); } }); E.dots.done(); E.iris.done();
     // The lids turn over the eye like real ones. Angry: the inner end comes down. Sad: the outer end.
     const tilt = -W.bt * .75 * (1 - .8 * up), U0 = .98, L0 = -.92, bot = x => lerp(L0, -.30, lo) + W.joy * .62 * (1 - x * x) * lo - .10 * x * x * lo, top = x => Math.max(bot(x) + .002, Math.min(1.35, lerp(U0, bot(x), up) + tilt * x * -s));
     for (let i = 0; i < 13; i++) { const x = (i / 6 - 1), fi = x * 1.42, c = Math.cos(fi), X = Math.sin(fi), put = (o, id, th, k) => on(o, id, X, c * Math.sin(th), c * Math.cos(th), k), t = top(X), b = bot(X), lash = .135;
-      [[t - .02, 1.02], [t + .01, 1.105], [t + lash * .7, 1.115], [t + lash, 1.075], ...[1, 2, 3, 4].map(k => [lerp(t + lash, 1.9, k / 4), k > 3 ? 1.02 : 1.09])].forEach(([th, k], j) => { put(E.up, j * 13 + i, th, k); E.up.paint(j * 13 + i, j < 4 ? '#17100f' : '#4d454e'); });
-      [[b + .02, 1.01], [b - .01, 1.06], [b - .08, 1.085], ...[1, 2, 3, 4, 5].map(k => [lerp(b - .08, -1.8, k / 5), k > 4 ? 1.02 : 1.085])].forEach(([th, k], j) => { put(E.lo, j * 13 + i, th, k); E.lo.paint(j * 13 + i, j < 2 ? '#2a2126' : '#4d454e'); }); } E.up.done(); E.lo.done(); E.up.g.attributes.color.needsUpdate = E.lo.g.attributes.color.needsUpdate = true;
+      [[t - .02, 1.02], [t + .01, 1.105], [t + lash * .7, 1.115], [t + lash, 1.075], ...[1, 2, 3, 4].map(k => [lerp(t + lash, 1.9, k / 4), k > 3 ? 1.02 : 1.09])].forEach(([th, k], j) => { put(E.up, j * 13 + i, th, k); E.up.paint(j * 13 + i, j < 4 ? '#17100f' : '#695e68'); });
+      [[b + .02, 1.01], [b - .01, 1.06], [b - .08, 1.085], ...[1, 2, 3, 4, 5].map(k => [lerp(b - .08, -1.8, k / 5), k > 4 ? 1.02 : 1.085])].forEach(([th, k], j) => { put(E.lo, j * 13 + i, th, k); E.lo.paint(j * 13 + i, j < 2 ? '#2a2126' : '#695e68'); }); } E.up.done(); E.lo.done(); E.up.g.attributes.color.needsUpdate = E.lo.g.attributes.color.needsUpdate = true;
     // The brow: a short thick stroke of black fur over the patch
     for (let i = 0; i < 9; i++) { const t = i / 8 * 2 - 1, wd = .0165 * Math.sqrt(Math.max(.02, 1 - Math.abs(t) ** 3)) * (1 - .22 * t), an = Math.max(-.75, Math.min(.6, W.bt * 1.5)), ct = Math.cos(an), sn = Math.sin(an), ex = t * .052, ey = .006 * t - .013 * t * t, bx = .140 + ex * ct - ey * sn, by = .492 + W.by * .55 + ex * sn + ey * ct - Math.max(0, W.bt) * .03; for (let j = 0; j < 5; j++) { const k = j / 2 - 1, x = s * (bx - k * wd * sn), y = by + k * wd * ct; F.nor(x, y, bV); const h = .003 + .016 * Math.sqrt(Math.max(0, 1 - k * k)) * Math.sqrt(Math.max(.02, 1 - t ** 4)) - (Math.abs(k) > .9 ? .006 : 0), id = j * 9 + i; E.brow.p.set([x + bV.x * h, y + bV.y * h, F.z(x, y) + bV.z * h], id * 3); pV.set(bV.x, bV.y + k * .8, bV.z).normalize(); E.brow.n.set([pV.x, pV.y, pV.z], id * 3); } } E.brow.done();
   }
