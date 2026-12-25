@@ -82,7 +82,7 @@ class Body:
         A, B = s.J[a], s.J[b]; y = (A - B).normalized(); z = Vector(fwd); z = (z - y * z.dot(y)).normalized(); x = y.cross(z); x = x if x.x * side > 0 else -x; M = Matrix.Identity(4)
         for i in range(3): M[i][0], M[i][1], M[i][2], M[i][3] = x[i], y[i], z[i], A[i]
         return M, (A - B).length
-    def write(s, who, name, pieces, S=16000, reach=.16, dark=.5):
+    def write(s, who, name, pieces, S=16000, reach=.16, dark=.5, extra=None):
         allV, allF, ms = [], [], []
         for it, w in s.I:
             bmesh.ops.triangulate(it.bm, faces=it.bm.faces); it.bm.normal_update(); me = bpy.data.meshes.new('m'); it.bm.to_mesh(me); it.bm.free(); o = len(allV); allV += [v.co.copy() for v in me.vertices]; allF += [tuple(o + i for i in f.vertices) for f in me.polygons]; ms.append((it, w, me))
@@ -106,14 +106,14 @@ class Body:
                     n = Vector((0, 0, 0))
                     for j in at[i]:
                         if FN[j].dot(FN[k]) > cosm: n += FN[j] * (FA[j] if it.hard else 1)
-                    n = n.normalized() if n.length > 1e-12 else FN[k]; key = (id(me), i, round(n.x, 1), round(n.y, 1), round(n.z, 1))
+                    n = n.normalized() if n.length > 1e-12 else FN[k]; n = it.nor(P[i], n) if getattr(it, 'nor', None) else n; key = (id(me), i, round(n.x, 1), round(n.y, 1), round(n.z, 1))
                     if key not in seen: seen[key] = len(vv); vv.append((P[i], n, ao[i], wt[i]))
                     ii.append(seen[key])
         b64 = lambda a: base64.b64encode(a.tobytes()).decode(); out = []
         for c, (vv, ii, _) in parts.items():
             assert len(vv) < 65536; q = np.array([[round(x * 255) for x in v[3][1]] for v in vv]); q[:, 0] += 255 - q.sum(1); tris += len(ii) // 3
             out.append([c, b64(np.round(np.array([v[0][:] for v in vv]) * S).astype('<i2')), b64(np.round(np.array([v[1][:] for v in vv]) * 127).clip(-127, 127).astype('i1')), b64(np.round(np.array([v[2] for v in vv]) * 255).astype('u1')), b64(np.array([v[3][0] for v in vv]).astype('u1')), b64(q.astype('u1')), b64(np.array(ii).astype('<u2'))])
-        d = dict(s=S, bones=s.N, joints=[[round(float(x), 4) for x in s.J[b]] for b in s.N], up=s.up, parts=out, pieces=pieces)
+        d = dict(s=S, bones=s.N, joints=[[round(float(x), 4) for x in s.J[b]] for b in s.N], up=s.up, parts=out, pieces=pieces, **(extra or {}))
         t = f"// {name}: bones, body and pieces. Made by blender/cast_{who}body.py. Do not edit by hand.\nanimeBodyData(" + json.dumps(d, separators=(',', ':')) + f", '{who}');\n"
         open(os.path.join(HERE, '..', 'real', who + '_body.js'), 'w', newline='').write(t); n = {k: sum(m[2] for m in v[1]) // 3 for k, v in pieces.items()}
         print(who, len(t) // 1024, 'KB; body', tris, 'triangles; pieces', n, sum(n.values())); return tris
