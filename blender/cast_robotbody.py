@@ -2,7 +2,7 @@
 # Writes real/robot_body.js (body, head, face frame, antenna, sword and shield). Run alone:  python3 cast_robotbody.py
 if 'IN_CAST' not in globals(): exec(compile(open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'metal_tools.py'), encoding='utf-8').read(), 'metal_tools.py', 'exec'), globals()); ALONE = 1
 
-WHT, TEAL, TEALD, ORA, STL, CHR, JNT, INK, LIT = '#eef2f7|gloss', '#17a3b2|gloss', '#0f7686|gloss', '#f0921f|gloss', '#a3afc2|steel', '#dfe6ee|steel', '#3d465c|steel', '#222a3d|gloss', '#5fead2|glow'
+WHT, TEAL, TEALD, ORA, STL, CHR, JNT, INK, LIT, FIN = '#eef2f7|gloss', '#17a3b2|gloss', '#0f7686|gloss', '#f0921f|gloss', '#a3afc2|steel', '#dfe6ee|steel', '#3d465c|steel', '#222a3d|gloss', '#5fead2|glow', '#cfd7e2|gloss'
 
 
 def rb_body():
@@ -26,10 +26,10 @@ def rb_body():
     # white chest plate: a dark gap, an orange frame and the plate, one on top of the other
     O0 = [(-.150, 1.548), (-.178, 1.48), (-.172, 1.40), (-.118, 1.315), (-.055, 1.268), (.055, 1.268), (.118, 1.315), (.172, 1.40), (.178, 1.48), (.150, 1.548), (.062, 1.562), (-.062, 1.562)]
     grow = lambda P, k, c=(0, 1.42): [(c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k) for x, y in P]
-    ol = mt_ring(O0, .03, 3); B.add(mt_plate(fr, grow(ol, 1.075), .010, bev=.005, rings=(.9,)), ORA, 'chest', 40); B.add(mt_plate(fr, ol, .024, bev=.007), WHT, 'chest', 40)
+    ol = mt_ring(O0, .05, 4); B.add(mt_plate(fr, grow(ol, 1.075), .010, bev=.005, rings=(.9,)), ORA, 'chest', 40); B.add(mt_plate(fr, ol, .024, bev=.007), WHT, 'chest', 40)
     PL = lambda x, y, o=0: fr(x, y, .024 + o); c0 = PL(0, 1.425)
-    B.add(mt_lathe([(0, .0), (.062, .0), (.064, .020), (.076, .026), (.090, .018), (.092, -.016), (0, -.016)], 28, .005, axis='Z'), ORA, 'chest', 40, Matrix.Translation(c0))
-    B.add(mt_lathe([(0, .012), (.056, .012), (.063, .016), (.063, 0)], 24, .002, axis='Z'), INK, 'chest', 40, Matrix.Translation(c0)); B.add(fr_star(.050, .016, .46), LIT, 'chest', 10, Matrix.Translation(c0 + V((0, 0, .016))))
+    B.add(mt_lathe([(0, .0), (.062, .0), (.064, .020), (.076, .026), (.090, .018), (.092, -.016), (0, -.016)], 56, .005, axis='Z'), ORA, 'chest', 40, Matrix.Translation(c0))
+    B.add(mt_lathe([(0, .012), (.056, .012), (.063, .016), (.063, 0)], 48, .002, axis='Z'), INK, 'chest', 40, Matrix.Translation(c0)); B.add(fr_star(.050, .016, .46), LIT, 'chest', 10, Matrix.Translation(c0 + V((0, 0, .016))))
     for s in S2:
         line = [PL(s * x, y, .0005) for x, y in ((.092, 1.555), (.104, 1.51), (.138, 1.468), (.176, 1.462))]; B.add(mt_path(line, .0032, 12, 5, up=lambda p: p - V((0, 0, 1))), INK, 'chest', 180)
         for x, y in ((.139, 1.515), (.150, 1.432), (.052, 1.300)): bolt(PL(s * x, y, .002), (0, 0, 1), .0105)
@@ -41,7 +41,7 @@ def rb_body():
     nk = lambda p: (lambda t: {'chest': 1 - t, 'head': t})(H_st(1.61, 1.70, p.y)); B.add(mt_lathe(bel(1.600, 1.722, .070, 4), 18, 0), JNT, nk, 180, hard=0)
     # the waist: bellows, then the hip block with its belt
     wa = lambda p: (lambda c, h: {'chest': c, 'hips': h, 'spine': max(0, 1 - c - h)})(H_st(1.165, 1.225, p.y), 1 - H_st(1.085, 1.150, p.y)); B.add(mt_lathe(bel(1.078, 1.222, .128, 4), 24, 0, (1, .84)), JNT, wa, 180, hard=0)
-    B.add(mt_lathe([(0, 1.030), (.150, 1.030), (.158, 1.046), (.158, 1.078), (.146, 1.092), (0, 1.092)], 30, .007, (1.08, .80)), ORA, 'hips', 40); B.add(fr_at(fr_robo(.250, .130, .190, 3.4, 5), 0, .985, 0), WHT, 'hips', 50, hard=0)
+    B.add(mt_lathe([(0, 1.030), (.150, 1.030), (.158, 1.046), (.158, 1.078), (.146, 1.092), (0, 1.092)], 44, .007, (1.08, .80)), ORA, 'hips', 40); B.add(fr_at(fr_robo(.250, .130, .190, 3.4, 5), 0, .985, 0), WHT, 'hips', 50, hard=0)
     B.add(mt_box(.076, .058, .034, .010, (0, 1.060, .128)), WHT, 'hips', 40); B.add(mt_box(.042, .022, .012, .004, (0, 1.060, .1455)), LIT, 'hips', 40); B.add(mt_box(.060, .044, .030, .008, (0, 1.060, -.124)), STL, 'hips', 40)
     # skirt plates: each hangs on its own hinge and is pushed away by the leg (cast/robot.js)
     def tass(n, k, s, face, w, l, flare, at, spread=1.16):
@@ -50,7 +50,7 @@ def rb_body():
             g = lambda y: w * .5 * H_mix(1, spread, -y / l) - sk; P = mt_ring([(-g(y0), y0), (-g(y1), y1), (g(y1), y1), (g(y0), y0)], rad, 2); q = []
             for i in range(len(P)): a, b = P[i], P[(i + 1) % len(P)]; m = 4 if abs(a[0] - b[0]) > .06 else 1; q += [(H_mix(a[0], b[0], j / m), H_mix(a[1], b[1], j / m)) for j in range(m)]
             return mt_plate(lambda x, y, z: bend(x, y, z + o), q, c, .010, .0045, rings=(.5,) if o == 0 else ())
-        B.add(pl(-.004, -l, 0, .014), TEAL, n + k, 40, M); B.add(pl(-l * .78, -l * 1.02, .0075, .012, .008, -.003), ORA, n + k, 40, M); B.add(pl(-l * .40, -l * .54, .009, .008, .004, w * .30), LIT if n == 'tb' else INK, n + k, 40, M)
+        B.add(pl(-.004, -l, 0, .014), TEAL, n + k, 40, M); hem = [(-l * .80, .004), (-l * .81, .020), (-l * 1.01, .022), (-l * 1.035, .014), (-l * 1.03, -.012)]; B.add(H_grid(lambda u, v: (lambda q, x: bend(x * (w * .5 * H_mix(1, spread, -q[0] / l) + .003), q[0], q[1] - (.010 if abs(x) > .99 else 0)))(hem[int(round(v * 4))], (-1, -.96, -.5, 0, .5, .96, 1)[int(round(u * 6))]), 6, 4, ref=bend(0, -l * .9, -.05)), ORA, n + k, 58, M); B.add(pl(-l * .40, -l * .54, .009, .008, .004, w * .30), LIT if n == 'tb' else INK, n + k, 40, M)
         B.add(mt_path([V((x, 0, bend(x, 0, .0).z + .002)) for x in (-w * .42, 0, w * .42)], .0095, 6, 8), JNT, n + k, 60, M)
         for x in (-w * .33, w * .33): q = bend(x, -l * .17, .014); B.add(fr_on(fr_lathe_z([(0, .007), (.008, .006), (.0105, .002), (.011, -.004)], 6), q, (math.sin(x / R), 0, 1)), JNT, n + k, 25, M)
     for s, k in ((-1, 'L'), (1, 'R')): tass('tf', k, s, .34, .142, .245, .25, 0); tass('ts', k, s, pi / 2, .172, .250, .28, 0); tass('tb', k, s, pi - .36, .146, .245, .25, 0)
@@ -70,7 +70,7 @@ def rb_body():
         M, L = B.limb(ua, fa, s); MF, LF = B.limb(fa, ha, s)
         B.add(mt_ball((-.012, 0, 0), .068, 14), JNT, ua, 180, M, hard=0)
         cap = {ua: .62, 'chest': .38}; MP = M @ Ty(.012, .004, 0) @ Matrix.Rotation(-.30, 4, 'Z')  # the shoulder shell goes with the arm for a little more than a half
-        B.add(mt_lathe([(0, .120), (.045, .112), (.083, .086), (.110, .043), (.117, .002), (.115, -.018), (.103, -.020), (.098, .0)], 26, .010), TEAL, cap, 60, MP, hard=0); B.add(mt_lathe([(.100, .012), (.1235, .010), (.1265, -.006), (.1235, -.024), (.100, -.026)], 26, .006), ORA, cap, 40, MP)
+        B.add(mt_lathe([(0, .120), (.045, .112), (.083, .086), (.110, .043), (.117, .002), (.115, -.018), (.103, -.020), (.098, .0)], 44, .010), TEAL, cap, 60, MP, hard=0); B.add(mt_lathe([(.100, .012), (.1235, .010), (.1265, -.006), (.1235, -.024), (.100, -.026)], 44, .006), ORA, cap, 40, MP)
         B.add(mt_lathe([(0, .140), (.024, .138), (.030, .126), (.046, .118), (.050, .096)], 18, .005), STL, cap, 40, MP)
         for i in range(6): a = i * pi / 3 + pi / 6; B.add(fr_on(fr_lathe_z([(0, .008), (.0085, .007), (.0115, .002), (.012, -.004)], 6), (math.sin(a) * .108, .046, math.cos(a) * .108), (math.sin(a), .42, math.cos(a))), JNT, cap, 25, MP)
         B.add(mt_lathe([(.036, -.044), (.064, -.050), (.070, -.066), (.066, -.140), (.056, -.150), (.034, -.150)], 20, .007), WHT, ua, 40, M); B.add(mt_lathe([(.060, -.118), (.0705, -.119), (.0695, -.135), (.060, -.136)], 20, .003), TEAL, ua, 40, M)
@@ -89,14 +89,14 @@ def rb_body():
         B.add(mt_lathe([(0, .055), (.037, .055), (.037, .012), (0, .012)], 14, .004), JNT, fa, 40, MH); B.add(mt_ball((0, 0, 0), .036, 12), JNT, wb, 180, MH, hard=0)
         B.add(mt_box(.040, .080, .118, .010, (.040, -.062, .001), top=(1.0, .72)), JNT, ha, 40, MH); B.add(mt_box(.030, .030, .062, .008, (.024, -.018, .0)), JNT, ha, 40, MH)
         B.add(mt_slab(mt_ring([(-.050, -.096), (.050, -.096), (.050, -.050), (.034, -.022), (-.034, -.022), (-.050, -.050)], .010), .012, .004), WHT, ha, 40, MH @ Ty(.058, 0, 0) @ Matrix.Rotation(pi / 2, 4, 'Y')); B.add(mt_lathe([(0, .008), (.014, .008), (.019, .003), (.019, -.004)], 16, .002, axis='X'), LIT, ha, 40, MH @ Ty(.070, -.058, 0))
-        mt_hand(B, k, MH, s, (STL, JNT), None if s < 0 else (1.18, 1.10, 1.05))
+        mt_hand(B, k, MH, s, (FIN, JNT), None if s < 0 else (1.18, 1.10, 1.05))
         # the thumb: two parts. It starts at the front edge of the palm
         t0, t1, t2 = V((.026, -.034, .052)), V((.004, -.066, .078)), V((-.012, -.098, .086)); c1, c2 = V((-.016, -.050, .070)), V((-.036, -.078, .050))
         if s < 0: B.J['tmA' + k], B.J['tmB' + k] = MH @ t0, MH @ t1
         for a, b, a2, b2, n in ((t0, t1, t0, c1, 'tmA'), (t1, t2, c1, c2, 'tmB')):
             if s > 0: a, b, n = a2, b2, ha
             else: n += k
-            d = (b - a); X = Matrix.Translation(a) @ d.to_track_quat('-Y', 'Z').to_matrix().to_4x4(); B.add(mt_box(.029, d.length * .82, .029, .008, (0, -d.length * .52, 0)), STL, n, 40, MH @ X); B.add(H_ball(0, 0, 0, .0165, nu=8, nv=5), JNT, n, 180, MH @ X)
+            d = (b - a); X = Matrix.Translation(a) @ d.to_track_quat('-Y', 'Z').to_matrix().to_4x4(); B.add(mt_box(.029, d.length * .82, .029, .008, (0, -d.length * .52, 0)), FIN, n, 40, MH @ X); B.add(H_ball(0, 0, 0, .0165, nu=8, nv=5), JNT, n, 180, MH @ X)
         # ---------- legs ----------
         M, L = B.limb(th, sh_, s); MS, LS = B.limb(sh_, ft, s)
         B.add(mt_ball((0, 0, 0), .078, 14), JNT, th, 180, M, hard=0); B.add(mt_lathe([(.04, -.052), (.080, -.056), (.092, -.078), (.095, -.150), (.088, -.255), (.076, -.312), (.066, -.322), (.03, -.322)], 24, .010, (1, 1.04)), WHT, th, 40, M); B.add(mt_lathe([(.080, -.268), (.0905, -.269), (.0855, -.292), (.076, -.293)], 24, .004, (1, 1.04)), ORA, th, 40, M)
@@ -109,7 +109,7 @@ def rb_body():
         B.add(mt_plate(kc, mt_ring([(-.74, -.62), (.74, -.62), (.80, .30), (.42, .84), (-.42, .84), (-.80, .30)], .22, 3), .013, .008, .005, rings=(.72, .4), fine=.4), TEAL, {th: .45, sh_: .55}, 60, MS, hard=0)
         # shin: a bell of white metal with a teal shield in front, wide over the foot
         BL = [(-.075, .066), (-.12, .078), (-.20, .086), (-.28, .098), (-.35, .112), (-.375, .115)]
-        B.add(mt_lathe([(0, -.082), (.052, -.082), (.064, -.070), (.076, -.10), (.086, -.20), (.099, -.29), (.113, -.352), (.112, -.372), (.09, -.374), (.06, -.33)], 26, .010, (1, 1.05)), WHT, sh_, 40, MS); B.add(mt_lathe([(.100, -.352), (.1205, -.353), (.1245, -.368), (.1205, -.386), (.100, -.386)], 26, .006, (1, 1.05)), ORA, sh_, 40, MS)
+        B.add(mt_lathe([(0, -.082), (.052, -.082), (.064, -.070), (.076, -.10), (.086, -.20), (.099, -.29), (.113, -.352), (.112, -.372), (.09, -.374), (.06, -.33)], 26, .010, (1, 1.05)), WHT, sh_, 40, MS); B.add(mt_lathe([(.100, -.352), (.1205, -.353), (.1245, -.368), (.1205, -.386), (.100, -.386)], 40, .006, (1, 1.05)), ORA, sh_, 40, MS)
         sq = lambda a, y, o=0: (lambda r: V((math.sin(a) * (r + o), y, math.cos(a) * (r * 1.05 + o))))(H_cr([(-q, w) for q, w in [(.37, .1125), (.29, .099), (.20, .086), (.10, .076)]], y)); ol = mt_ring([(-.72, -.122), (0, -.096), (.72, -.122), (.66, -.30), (0, -.336), (-.66, -.30)], [.03, .04, .03, .04, .05, .04], 3)
         B.add(mt_plate(sq, ol, .010, .006, .005, rings=(.66, .33), fine=.3), TEAL, sh_, 60, MS, hard=0); B.add(mt_path([sq(a, y, .010) for a, y in ((-.22, -.292), (0, -.306), (.22, -.292))], .0060, 6, 6), LIT, sh_, 180, MS); B.add(mt_path([sq(a, y, .010) for a, y in ((-.26, -.150), (0, -.140), (.26, -.150))], .0036, 6, 5, up=(0, -.2, 0)), INK, sh_, 180, MS)
         for q in S2: B.add(mt_lathe([(0, -.05), (.012, -.05), (.012, -.27), (0, -.27)], 8, .002), CHR, sh_, 40, MS @ Ty(q * .034, -.02, -.088) @ Rx(-.02)); B.add(mt_lathe([(0, -.13), (.021, -.13), (.021, -.29), (0, -.29)], 10, .004), STL, sh_, 40, MS @ Ty(q * .034, -.02, -.090) @ Rx(-.02))
@@ -126,7 +126,7 @@ def rb_body():
     return B
 
 
-def rb_head():  # drawn at the old size (1 wide); cast/robot.js shows it at 0.6
+def rb_head():  # drawn at the old size (1 wide); cast/robot.js shows it at 0.63
     H = []; add = lambda bm, c, sh=58: H.append((bm, c, sh)); C = V((0, .43, -.02))
     shell = fr_at(fr_robo(1.0, .84, .84, 3.7, 8), 0, .43, -.02); HT = fr_tree(shell.copy()); add(shell, WHT, 180)
     rr = lambda w, h, x=0, y=0, n=40, e=4.4: [(x + math.copysign(abs(math.cos(a)) ** (2 / e), math.cos(a)) * w / 2, y + math.copysign(abs(math.sin(a)) ** (2 / e), math.sin(a)) * h / 2) for a in [i * 2 * pi / n for i in range(n)]]
@@ -140,7 +140,7 @@ def rb_head():  # drawn at the old size (1 wide); cast/robot.js shows it at 0.6
     for s in S2:
         for x, y in ((.335, .105), (.18, .075)): p, n = fr_front(HT, s * x, y); add(fr_on(fr_lathe_z([(0, .014), (.015, .013), (.019, .004), (.020, -.008)], 6), p, n), JNT, 25)
         X = Matrix.Translation((s * .49, .43, -.02)) @ Matrix.Rotation(0 if s > 0 else pi, 4, 'Y')  # the ears: round speakers
-        for pr, c, n in (([(.10, -.05), (.172, -.05), (.180, .012), (.166, .050), (.128, .062), (.112, .046), (0, .044)], ORA, 30), ([(.112, .040), (.120, .056), (.104, .060), (.094, .050), (.094, .040)], LIT, 26), ([(0, .082), (.046, .080), (.078, .062), (.086, .040)], STL, 22), ([(0, .098), (.020, .096), (.030, .086), (.032, .070)], INK, 14)): b = mt_lathe(pr, n, .008, axis='X'); b.transform(X); add(b, c, 60)
+        for pr, c, n in (([(.10, -.05), (.172, -.05), (.180, .012), (.166, .050), (.128, .062), (.112, .046), (0, .044)], ORA, 52), ([(.112, .040), (.120, .056), (.104, .060), (.094, .050), (.094, .040)], LIT, 44), ([(0, .082), (.046, .080), (.078, .062), (.086, .040)], STL, 40), ([(0, .098), (.020, .096), (.030, .086), (.032, .070)], INK, 14)): b = mt_lathe(pr, n, .008, axis='X'); b.transform(X); add(b, c, 60)
         add(fr_tube([(s * .555, .575, -.06), (s * .572, .70, -.095), (s * .574, .83, -.14)], [.024, .016, .007], 7, 3), STL, 180); add(mt_ball((s * .574, .835, -.142), .017, 8), LIT, 180)
         seam = [fr_ball(HT, (s * .72, t, z), C)[0] for t, z in ((.95, .34), (.95, .0), (.95, -.35), (.72, -.8))]; add(mt_path(seam, .006, 16, 5, up=C), INK, 180)
         seam = [fr_hit(HT, s * a, y, (0, -.02))[0] for a, y in ((2.12, .70), (2.12, .5), (2.12, .3), (2.10, .12))]; add(mt_path(seam, .006, 12, 5, up=lambda p: V((0, p.y, 0))), INK, 180)
@@ -172,7 +172,7 @@ def rb_arms():  # the sword of light and the hexagon shield
     pc = {'sword_robot': mt_piece('sword_robot', B, ao=.35)}
     hx = lambda r: [(math.sin(-i * pi / 3) * r * .92, math.cos(i * pi / 3) * r * 1.08) for i in range(6)]
     def lay(r, d, z, b, c, rad=.03, dome=0): bm = mt_slab(mt_ring(hx(r), rad, 4), d, b); bm.transform(Matrix.Translation((0, 0, z))); return (bm, c)
-    D = [lay(.50, .055, -.020, .016, ORA, .04), lay(.435, .030, .020, .008, TEALD, .035), lay(.300, .030, .040, .009, WHT, .03), (mt_lathe([(0, .012), (.108, .012), (.112, .028), (.128, .032), (.142, .020), (.146, -.01)], 30, .005, axis='Z'), JNT), (mt_lathe([(0, .004), (.105, .004)], 24, 0, axis='Z'), INK), (fr_star(.092, .026, .46), LIT, 10)]
+    D = [lay(.50, .055, -.020, .016, ORA, .04), lay(.435, .030, .020, .008, TEALD, .035), lay(.300, .030, .040, .009, WHT, .03), (mt_lathe([(0, .012), (.108, .012), (.112, .028), (.128, .032), (.142, .020), (.146, -.01)], 48, .005, axis='Z'), JNT), (mt_lathe([(0, .004), (.105, .004)], 24, 0, axis='Z'), INK), (fr_star(.092, .026, .46), LIT, 10)]
     for i, z in ((3, .068), (4, .078), (5, .086)): D[i][0].transform(Matrix.Translation((0, 0, z)))
     for i in range(6):
         a = i * pi / 3; b = a + pi / 6; P = lambda t, r, z: V((math.sin(t) * r * .92, math.cos(t) * r * 1.08, z)); D.append((mt_path([P(a, .315, .050), P(a, .37, .050), P(a, .425, .050)], .0055, 4, 5, up=lambda p: p - V((0, 0, 1))), INK, 180)); D.append((fr_on(fr_lathe_z([(0, .014), (.017, .013), (.022, .004), (.023, -.006)], 6), P(b, .325, .050), (0, 0, 1)), JNT, 25))

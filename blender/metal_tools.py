@@ -43,7 +43,7 @@ def mt_ring(pts, r, n=3):  # the same for a closed outline
 
 LEAN = .52  # how many sides round parts have
 def mt_lathe(prof, n=20, r=.006, sc=(1, 1), axis='Y', k=2):  # a turned part with round edges. prof: (radius, height) from one end to the other
-    bm = fr_lathe(mt_round(prof, r if r > .0032 else 0, k), max(6, round(n * LEAN)), sc)
+    bm = fr_lathe(mt_round(prof, r if r > .0032 else 0, k), max(6, round(n * LEAN) if n < 40 else n // 2), sc)
     if axis == 'X': bm.transform(Matrix.Rotation(-pi / 2, 4, 'Z'))
     if axis == 'Z': bm.transform(Matrix.Rotation(pi / 2, 4, 'X'))
     return bm
@@ -124,11 +124,18 @@ class Body:
                     if key not in seen: seen[key] = len(vv); vv.append((P[i], n, ao[i], wt[i]))
                     ii.append(seen[key])
         b64 = lambda a: base64.b64encode(a.tobytes()).decode(); out = []
+        def rle(I, Q):  # most parts are stiff: thousands of points in a row have the same bones. [how many, bones, weights], ... ; the file unpacks it itself
+            o = [[], []]
+            for k, A in enumerate((I, Q)):
+                for r in A.astype(int).tolist():
+                    if o[k] and o[k][-1][1:] == r: o[k][-1][0] += 1
+                    else: o[k].append([1] + r)
+            return [sum(x, []) for x in o]
         for c, (vv, ii, _) in parts.items():
             assert len(vv) < 65536; q = np.array([[round(x * 255) for x in v[3][1]] for v in vv]); q[:, 0] += 255 - q.sum(1); tris += len(ii) // 3
-            out.append([c, b64(np.round(np.array([v[0][:] for v in vv]) * S).astype('<i2')), b64(np.round(np.array([v[1][:] for v in vv]) * 127).clip(-127, 127).astype('i1')), b64(np.round(np.array([v[2] for v in vv]) * 255).astype('u1')), b64(np.array([v[3][0] for v in vv]).astype('u1')), b64(q.astype('u1')), b64(np.array(ii).astype('<u2'))])
+            out.append([c, b64(np.round(np.array([v[0][:] for v in vv]) * S).astype('<i2')), b64(np.round(np.array([v[1][:] for v in vv]) * 127).clip(-127, 127).astype('i1')), b64(np.round(np.array([v[2] for v in vv]) * 255).astype('u1')), *rle(np.array([v[3][0] for v in vv]) * (q > 0), q), b64(np.array(ii).astype('<u2'))])
         js = lambda x: json.dumps(x, separators=(',', ':')); d = dict(s=S, bones=s.N, joints=[[round(float(x), 4) for x in s.J[b]] for b in s.N], up=s.up, parts=out)
-        t = f"// {name}: bones, body and pieces. Made by blender/cast_{who}body.py. Do not edit by hand.\nanimeBodyData(Object.assign(" + js(d) + ", { pieces: (p => Object.assign(p, {" + ', '.join(f'{a}: p.{b}' for a, b in same) + "}))(" + js(pieces) + ") }), '" + who + "');\n"
+        t = f"// {name}: bones, body and pieces. Made by blender/cast_{who}body.py. Do not edit by hand.\n" + "{ const W = a => { let s = ''; for (let i = 0; i < a.length; i += 5) s += String.fromCharCode(...a.slice(i + 1, i + 5)).repeat(a[i]); return btoa(s); }, U = d => { for (const p of d.parts) { p[4] = W(p[4]); p[5] = W(p[5]); } return d; };\nanimeBodyData(Object.assign(U(" + js(d) + "), { pieces: (p => Object.assign(p, {" + ', '.join(f'{a}: p.{b}' for a, b in same) + "}))(" + js(pieces) + ") }), '" + who + "'); }\n"
         open(os.path.join(HERE, '..', 'real', who + '_body.js'), 'w', newline='').write(t); n = {k: sum(m[2] for m in v[1]) // 3 for k, v in pieces.items()}
         print(who, len(t) // 1024, 'KB; body', tris, 'triangles; pieces', n, sum(n.values())); return tris
 
