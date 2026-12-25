@@ -15,7 +15,7 @@ LOOKS = {
                  hair=['#040101', '#0b0403', '#1e0c07', '#b8683c'], ring=.95, ribbon=['#8c1c48', '#d8386f', '#f79ab8'], shade=(.80, .62, .60)),
     # kind and a bit funny: fair skin, big round green eyes, soft thin brows
     'princess': dict(skin=(1.0, .985, .975), blush='#ff8f8a', blushK=.5, eyes=(1.27, 1.38), tilt=-.05, eyeY=-.004, iris=['#0d5a45', '#2fb27c', '#c2ffcf'], pupil='#06302a', line='#4a2320', lash=.9, brow='#b07a34', browThick=4, browY=.022, browTilt=-.05, white=(1, .99, .985), jaw=.985, lip='#e0606c', lipK=.45,
-                     hair=['#a05f1a', '#dd9f3a', '#f8cf69', '#fff6d2'], ring=.8, ribbon=['#c64a82', '#ff8fbd', '#ffd3e4'], shade=(.93, .74, .72))}
+                     hair=['#7a3d0e', '#b96d1e', '#dfa03c', '#ffe2a0'], ring=.72, plait=1, ribbon=['#b02c68', '#e8558f', '#ff94bb'], shade=(.93, .74, .72))}
 KEEP = 'BRW_Fun BRW_Sorrow BRW_Angry BRW_Joy BRW_Surprised EYE_Close EYE_Joy EYE_Angry EYE_Sorrow EYE_Surprised MTH_Up MTH_Down MTH_A MTH_O MTH_E MTH_Fun MTH_Joy MTH_Sorrow MTH_Angry MTH_Surprised'.split()
 b = open(SRC, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); raw = b[28 + n:]
 def acc(i):
@@ -108,7 +108,7 @@ def paint_hair(L):
         e, fold = noise(26), np.interp(q, [0, .1, .32, .5 + .1 * (i % 2), .8, 1], [.10, .42, .62, .74, .50, .22]); t = fold + .24 * (e - .5) + .22 * st(.25, .5, v) - .30 * st(.30, .05, v) * (1.9 if i == 7 else 1) - .12 * st(.75, 1, v); h = ramp(t.clip(0, 1)[..., None])
         e3 = noise(7); mid_, l_ = (.30 if i < 7 else .55) + .025 * np.sin(q * 5 + i), .012 + .032 * e3; band = st(l_ * 1.5, l_ * .5, np.abs(v - mid_)) * st(.08, .3, q) * st(.95, .7, q); band = band + .5 * st(l_ * 1.3, l_ * .4, np.abs(v - mid_ - .33)) * st(.15, .4, q) * st(.9, .6, q); h = h + (c[3] - h) * (band * L['ring'] * .58)[..., None]; hair[:, i * 128:i * 128 + 128] = h
     e = noise(40) * .6 + noise(14) * .4; t = .46 + .5 * (e - .5) + .22 * np.sin(v * pi) - .25 * st(.10, 0, v); h = ramp(t.clip(0, 1)[..., None]); l_ = .02 + .06 * noise(24); band = st(l_ * 1.5, l_ * .4, np.abs(v - .55 - .03 * np.sin(q * 9))); h = h + (c[3] - h) * (band * L['ring'] * .6)[..., None]; hair[:, 512:640] = h
-    t = .30 + .5 * np.sin(q * pi) * np.sin(v * pi) ** .6 + .3 * (noise(18) - .5); h = ramp(t.clip(0, 1)[..., None]); q2 = np.exp(-((v - .42) / .10) ** 2 - ((q - .5) / .3) ** 2); h = h + (c[3] - h) * (q2 * L['ring'] * .5)[..., None]; hair[:, 640:768] = h
+    t = (0 if L.get('plait') else .30) + (.95 if L.get('plait') else .5) * np.sin(q * pi) * np.sin(v * pi) ** .6 + .3 * (noise(18) - .5); h = ramp(t.clip(0, 1)[..., None]); q2 = np.exp(-((v - .42) / .10) ** 2 - ((q - .5) / .3) ** 2); h = h + (c[3] - h) * (q2 * L['ring'] * .5)[..., None]; hair[:, 640:768] = h
     r = [rgb(h) for h in L['ribbon']]; t = (.55 + .35 * np.sin(q * 9 + .6) * st(0, .4, v) + .15 * np.sin(v * 6)).clip(0, 1)[..., None]; hair[:, 768:896] = np.where(t < .5, r[0] + (r[1] - r[0]) * t * 2, r[1] + (r[2] - r[1]) * (t * 2 - 1)); return Image.fromarray(hair.clip(0, 255).astype('u1'))
 
 
@@ -200,34 +200,39 @@ def hair_rosa():
 def hair_princess():
     h, t = Hair(), Hair(); c, r = (0, .56, -.115), (.435, .505, .435, .51, .62); crown = (0, 1.06, -.16)
     line = lambda a: np.interp(a, [0, .35, .75, 1.05, 1.25, 1.45, 1.62, 1.9, 2.4, pi], [.86, .86, .80, .66, .48, .42, .40, .22, .10, .06])
-    egg = cap(h, c, r, line, np.array(crown) - np.array(c), 64, 11, .016, lambda w: .045 * math.sin(min(1, w) * pi) ** .7 - .005, 11, t0=.0, v=(.04, .96)); C = np.array(c)
+    egg = cap(h, c, r, line, np.array(crown) - np.array(c), 40, 8, .016, lambda w: .045 * math.sin(min(1, w) * pi) ** .7 - .005, 8, t0=.0, v=(.04, .96)); C = np.array(c)
     on = lambda x, y, z, k=1.03: C + (egg(np.array([x, y, z]) - C) - C) * k
-    # curtain fringe, parted a little to one side, with two small tufts in the middle
-    for q, w, co in (([(.05, 1.07, .06), (-.02, 1.0, .31), (-.13, .88, .43), (-.25, .72, .415), (-.35, .56, .32), (-.405, .42, .215)], .088, 0), ([(.05, 1.07, .06), (.01, 1.0, .34), (-.07, .89, .47), (-.16, .765, .47), (-.245, .655, .41), (-.31, .59, .34)], .075, 1), ([(.05, 1.07, .06), (.04, 1.0, .355), (.0, .90, .485), (-.06, .79, .495), (-.125, .70, .465), (-.17, .655, .43)], .058, 2), ([(-.02, 1.07, .04), (-.14, 1.0, .24), (-.27, .87, .335), (-.375, .69, .30), (-.435, .50, .20), (-.45, .34, .13)], .085, 3),
-                     ([(.06, 1.07, .06), (.13, 1.0, .31), (.235, .88, .405), (.335, .72, .355), (.40, .56, .25), (.44, .42, .165)], .088, 0), ([(.06, 1.07, .06), (.10, 1.0, .34), (.175, .89, .45), (.255, .77, .425), (.32, .665, .355), (.365, .60, .28)], .070, 1), ([(.06, 1.07, .06), (.075, 1.0, .355), (.115, .90, .475), (.16, .80, .47), (.20, .72, .44)], .048, 2), ([(.10, 1.07, .04), (.21, .99, .22), (.32, .86, .30), (.405, .68, .26), (.45, .50, .17), (.46, .34, .11)], .080, 3)): h.blade(q, w, .40, co, 12, root=.55)
+    # soft fringe, parted on her left: long pieces that sweep over the forehead to both sides and lie close to it, short tufts between them. (over, down, how far in front of the skin)
+    def fr(P, w, co, th=.34, lift=.02):  # points (x, y): the depth comes from the round head itself
+        q = [(P[0][0], 1.065, .05)]
+        for k, (x, y) in enumerate(P[1:]): z = C[2] + .455 * math.sqrt(max(.02, 1 - (x / .47) ** 2 - (max(0, y - .56) / .53) ** 2)); q.append((x, y, z + lift - (.012 if k == len(P) - 2 else 0)))
+        h.blade(q, w, th, co, 9, root=.6, tip=.45)
+    for P, w, co, lf in (([(.09, 0), (-.05, .985), (-.21, .86), (-.33, .70), (-.405, .54), (-.43, .40)], .085, 0, .020), ([(.09, 0), (-.01, .985), (-.13, .865), (-.245, .735), (-.325, .60), (-.375, .50)], .078, 1, .032), ([(.10, 0), (.04, .985), (-.055, .87), (-.15, .75), (-.215, .655), (-.275, .605)], .070, 2, .042), ([(.10, 0), (.075, .985), (.02, .87), (-.045, .765), (-.085, .69), (-.135, .635)], .054, 0, .048), ([(.11, 0), (.10, .985), (.085, .875), (.055, .78), (.035, .715), (.0, .665)], .036, 3, .050),
+                         ([(.12, 0), (.19, .98), (.30, .86), (.375, .70), (.42, .54), (.435, .40)], .085, 3, .020), ([(.12, 0), (.16, .985), (.245, .87), (.315, .735), (.36, .60), (.40, .51)], .072, 0, .032), ([(.115, 0), (.135, .985), (.19, .875), (.24, .765), (.27, .68), (.32, .62)], .052, 1, .042)): fr(P, w, co, lift=lf)
     # half of the hair is tied back: two plaits round the head like a wreath
-    for s in (-1, 1): h.plait([on(s * .16, 1.0, .20, 1.075), on(s * .33, .93, .06, 1.085), on(s * .42, .83, -.14, 1.085), on(s * .36, .80, -.36, 1.08), on(s * .19, .80, -.53, 1.075), on(s * .03, .80, -.60, 1.075)], .052, 19, lambda p: p - C)
-    # the long hair: five chains behind, two in front of the shoulders
+    for s in (-1, 1): h.plait([on(s * .20, .99, .16, 1.09), on(s * .34, .92, .04, 1.115), on(s * .42, .82, -.14, 1.13), on(s * .37, .79, -.36, 1.13), on(s * .20, .79, -.53, 1.12), on(s * .03, .79, -.60, 1.12)], .060, 14, lambda p: p - C)
+    # the long wavy hair: five chains behind, two in front of the shoulders
     chains = []; A_ = [-1.02, -.52, 0, .52, 1.02]
-    def fall(a, k): x, z = math.sin(a), -math.cos(a); q = [(.97, .47, .60), (.55, .50, .68), (.16, .50, .69), (-.25, .52, .70), (-.68, .56, .73), (-1.10, .58, .75), (-1.45, .55, .72)][k]; return (x * q[1] * (1.0 if abs(a) < .8 else .97), q[0] if k else .80, -.02 + z * q[2] * .92)
+    def fall(a, k): x, z = math.sin(a), -math.cos(a); q = [(.97, .47, .60), (.55, .50, .68), (.16, .51, .69), (-.25, .55, .71), (-.68, .61, .75), (-1.08, .64, .78), (-1.40, .60, .74)][k]; return (x * q[1] * (1.0 if abs(a) < .8 else .97), q[0] if k else .80, -.02 + z * q[2] * .92)
     for a in A_: chains.append([fall(a, k) for k in range(1, 7)])
     rnd = np.random.RandomState(11)
-    for layer, (n, k1, wd, up) in enumerate(((15, 1.0, .115, 0), (12, .97, .10, .035))):
+    for layer, (n, wd, up) in enumerate(((13, .130, 0), (11, .105, .035))):
         for i in range(n):
-            a = (-1.42 + 2.84 * (i + .5 * layer + .25) / n); ch = int(np.argmin([abs(a - q) for q in A_])); L_ = .90 + .14 * rnd.rand() - .10 * abs(a) ** 2 * .5; P = [on(math.sin(a) * .22, 1.02, -.16 - .22 * math.cos(a), 1.02 + up)] + [np.array(fall(a, k)) for k in range(7)]
-            wob = rnd.rand() * 6; pts = [tuple(p * np.array([1 + up * 1.2, 1, 1]) + np.array([.018 * math.sin(k * 1.5 + wob) * (k > 1), 0, -up * (k > 0)])) for k, p in enumerate(P)]; pts = [(x, .80 + (y - .80) * L_ if y < .80 else y, z) for x, y, z in pts]
-            t.blade(pts, wd, .30, (7 if layer == 0 and i % 3 == 0 else (0, 1, 2, 3)[i % 4]), 15, mid=lambda p: (p[0] * .25, min(.6, p[1]), -.12), root=.55, chain=ch, tip=.62, pw=2.2, bend=.10)
-    for s, k in ((-1, 5), (1, 6)):  # in front of the shoulders
-        P = [(s * .40, .86, .06), (s * .475, .64, .10), (s * .49, .38, .10), (s * .485, .10, .14), (s * .47, -.20, .24), (s * .45, -.50, .30), (s * .44, -.80, .29)]; chains.append(P[2:])
-        for dx, dz, w, e, co in ((0, 0, .075, 1, 0), (.035, -.05, .070, .90, 2), (-.03, .035, .045, .84, 3), (.03, .045, .045, .95, 1)): t.blade([(x + s * dx * (i > 0), .64 + (y - .64) * e if y < .64 else y, z + dz * (i > 0)) for i, (x, y, z) in enumerate(P)], w, .42, co, 14, root=.6, chain=k, tip=.6, pw=2)
+            a = (-1.42 + 2.84 * (i + .5 * layer + .25) / n); ch = int(np.argmin([abs(a - q) for q in A_])); L_ = .90 + .16 * rnd.rand() - .05 * abs(a) ** 2; P = [on(math.sin(a) * .22, 1.02, -.16 - .22 * math.cos(a), 1.02 + up)] + [np.array(fall(a, k)) for k in range(7)]
+            wob = a * 1.3 + layer * 2.2 + rnd.rand() * .9; sd = np.array([math.cos(a), 0, math.sin(a)]); am = lambda k: (0, 0, 0, .012, .030, .042, .050, .060)[k]
+            pts = [p * np.array([1 + up * 1.2, 1, 1]) + sd * am(k) * math.sin(k * 1.75 + wob) + np.array([0, 0, -up * (k > 0) - .5 * am(k) * math.cos(k * 1.75 + wob)]) for k, p in enumerate(P)]; pts = [(x, .80 + (y - .80) * L_ if y < .80 else y, z) for x, y, z in pts]
+            t.blade(pts, wd, .30, (7 if layer == 0 and i % 3 == 0 else (0, 1, 2, 3)[i % 4]), 11, mid=lambda p: (p[0] * .25, min(.6, p[1]), -.12), root=.55, chain=ch, tip=.60, pw=1.9, bend=.10)
+    for s, k in ((-1, 5), (1, 6)):  # in front of the shoulders: big soft curls
+        P = [(s * .33, .93, .04), (s * .455, .68, .10), (s * .485, .40, .10), (s * .485, .14, .15), (s * .475, -.12, .25), (s * .47, -.38, .31), (s * .455, -.62, .31)]; chains.append(P[2:])
+        for dx, dz, w, e, co, ph in ((0, 0, .098, 1, 0, 0), (.03, -.05, .085, .88, 2, 1.1), (-.02, .045, .055, .80, 3, 2.2)): t.blade([(x + s * dx * (i > 0) + (0, 0, .012, .030, .042, .050, .055)[i] * math.sin(i * 1.75 + ph) * s, .64 + (y - .64) * e if y < .64 else y, z + dz * (i > 0) + (0, 0, .0, .02, .025, .03, .03)[i] * math.cos(i * 1.75 + ph)) for i, (x, y, z) in enumerate(P)], w, .42, co, 13, root=.38, chain=k, tip=.6, pw=1.9)
     # the plait down her back and the pink bow at its end
-    P = [(0, .80, -.68), (0, .62, -.755), (0, .36, -.77), (0, .05, -.775), (0, -.28, -.80), (0, -.62, -.83)]; t.plait(P, lambda q: .098 - .032 * q, 15, lambda p: (0, .1, -1), chain=2, thick=.62)
-    B = np.array([0, -.66, -.86]); t.bead(B, (0, 1, 0), (1, 0, 0), (0, 0, 1), (.045, .040, .040), 6, chain=2)
+    P = [(0, .80, -.70), (0, .62, -.735), (0, .36, -.745), (0, .05, -.755), (0, -.28, -.785), (0, -.60, -.81)]; t.plait(P, lambda q: .150 - .045 * q, 11, lambda p: (0, .1, -1), chain=2, thick=.70)
+    B = np.array([0, -.64, -.86]); t.bead(B, (0, 1, 0), (1, 0, 0), (0, 0, 1), (.055, .050, .045), 6, chain=2)
     for s in (-1, 1):
-        def loop(u, v, s=s): a = v * 2 * pi; q = u * .24; hh = .014 + .085 * math.sin(pi * min(1, u * .88 + .06)) ** .8; return B + np.array([s * q, math.cos(a) * hh + .05 * u, -.01 - .03 * math.sin(u * pi) + math.sin(a) * hh * .42])
-        t.grid(loop, 7, 8, lambda u, v: ((6 + .1 + .8 * v) / 8, .02 + .96 * u), lambda p: B + np.array([p[0], 0.05 * abs(p[0]) / .24, -.01]), chain=2)
-        t.blade([tuple(B), tuple(B + np.array([s * .05, -.13, -.03])), tuple(B + np.array([s * .10, -.28, -.02])), tuple(B + np.array([s * .11, -.42, -.05]))], .042, .12, 6, 7, mid=(0, -.8, 0), root=.5, chain=2, tip=.97)
-    t.blade([(0, -.70, -.86), (0, -.80, -.87), (0, -.92, -.86)], .05, .7, 0, 6, mid=(0, -.8, 0), chain=2, tip=.3); return h, t, chains
+        def loop(u, v, s=s): a = v * 2 * pi; q = u * .30; hh = .016 + .105 * math.sin(pi * min(1, u * .88 + .06)) ** .8; return B + np.array([s * q, math.cos(a) * hh + .05 * u, -.01 - .03 * math.sin(u * pi) + math.sin(a) * hh * .42])
+        t.grid(loop, 6, 8, lambda u, v: ((6 + .1 + .8 * v) / 8, .02 + .96 * u), lambda p: B + np.array([p[0], 0.05 * abs(p[0]) / .30, -.01]), chain=2)
+        t.blade([tuple(B), tuple(B + np.array([s * .06, -.14, -.03])), tuple(B + np.array([s * .12, -.30, -.02])), tuple(B + np.array([s * .13, -.44, -.05]))], .050, .12, 6, 6, mid=(0, -.8, 0), root=.5, chain=2, tip=.97)
+    t.blade([(0, -.68, -.85), (0, -.80, -.86), (0, -.94, -.84)], .055, .7, 0, 6, mid=(0, -.8, 0), chain=2, tip=.3); return h, t, chains
 
 
 for who in sys.argv[3:]:
