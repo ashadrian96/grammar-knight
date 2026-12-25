@@ -41,7 +41,7 @@ function girlLife(u, r, dt, o) {
   if (!G.tail) return; const T1 = G.tail, h = r.hd; T1.head.position.copy(u.head.position); T1.head.quaternion.copy(u.head.quaternion); if (h) T1.head.quaternion.multiply(h.q);
   // Behind her back there may be a cape or the shield: the hair lies on top of it
   gC.copy(qCH).invert(); const sling = u.shield ? r.sling || 0 : 0, cape = u.cape ? Math.max(0, Math.sin(u.cape.rotation.x)) : -1; gMid.set(0, .34, -.05).applyQuaternion(T1.head.quaternion).add(u.head.position);
-  const hit = (p, c, i) => { gV.copy(p).sub(gMid); const q = gV.length(); if (q < .235 && i > 1) p.copy(gMid).addScaledVector(gV, .235 / q); gV.copy(p).sub(gK.chest).applyQuaternion(qCH); if (gV.y > .26 || gV.y < -.75) return; const front = c.at[1].z > .02, z = front ? .165 : Math.max(o.back, sling * .43, cape < 0 ? 0 : .26 + cape * Math.max(0, .2 - gV.y) * .9) * smooth(.26, .12, gV.y); if (front ? gV.z < z : gV.z > -z) { gV.z = front ? z : -z; p.copy(gV.applyQuaternion(gC)).add(gK.chest); } };
+  const hit = (p, c, i) => { gV.copy(p).sub(gMid); const q = gV.length(); if (q < .235 && i > 1) p.copy(gMid).addScaledVector(gV, .235 / q); gV.copy(p).sub(gK.chest).applyQuaternion(qCH); if (gV.y > .26 || gV.y < -.75) return; const front = c.at[1].z > .02, z = front ? .165 : Math.max(o.back, sling * .485, cape < 0 ? 0 : .26 + cape * Math.max(0, .2 - gV.y) * .9) * smooth(.26, .12, gV.y); if (front ? gV.z < z : gV.z > -z) { gV.z = front ? z : -z; p.copy(gV.applyQuaternion(gC)).add(gK.chest); } };
   gPos.copy(T1.head.position); gP.identity(); for (const c of T1.chains) moveChain(c, gPos, T1.head.quaternion, girlUp, dt, reset, gWind, hit);
 }
 // Fingers on both sides. to: a name of HANDL
@@ -54,7 +54,7 @@ Object.assign(window, { girlChain, moveChain, girlTail, girlLife, girlHand });
 
 // ---------- Lady Rosa ----------
 ROLES.rosa = {
-  look: { size: .49, y: .06, z: 0 }, freeHair: true,
+  look: { size: .51, y: .055, z: 0, fringe: '.79, .90' /* where the shadow of the hair falls on the forehead */ }, freeHair: true,
   rig: { leg: [.112, 1.045], body: 1.05, arm: [.215, 1.545], hand: .63, head: 1.64, cape: [1.60, -.2, .66], shield: .70, slide: -.12 },
   feet: [[-.12, .05, -.35], [.15, -.02, .28]],
   mix: { calm: { MTH_Fun: .95, BRW_Fun: .3, EYE_Surprised: .05 }, brave: { MTH_Fun: 1.3, BRW_Angry: .8, EYE_Angry: .2 }, smug: { MTH_Fun: 1.4, EYE_Sorrow: .2, BRW_Angry: .5, BRW_Surprised: .3 } },

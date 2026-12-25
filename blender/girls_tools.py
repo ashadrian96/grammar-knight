@@ -29,7 +29,7 @@ class W_Body:
         def q(u, v): t, d = rows[int(round(v * (nv + 2)))]; a = u * 2 * pi - pi; p = g(a, t); return p + Vector((p.x, 0, p.z)).normalized() * d
         bm = H_grid(q, nu, nv + 2, cu=True, ref=lambda c: Vector((0, c.y, 0)), mat=(lambda u, v: mat(u * 2 * pi - pi, H_cl((v * (nv + 2) - 1) / nv))) if mat else None); B.add(H_It(bm, col, sharp), w)
         for v, t in enumerate(trims):
-            if t: n = 40; B.add(H_It(H_tube([tuple(g(i / n * 2 * pi - pi, v)) for i in range(n)], t, n, 5, closed=True, up=lambda p: Vector((0, p.y, 0))), tcol, 180), w)
+            if t: n = 28; B.add(H_It(H_tube([tuple(g(i / n * 2 * pi - pi, v)) for i in range(n)], t, n, 5, closed=True, up=lambda p: Vector((0, p.y, 0))), tcol, 180), w)
         return BVHTree.FromBMesh(bm)
     # ---------- arms and legs ----------
     def limb(B, A, C, s, rows, bump=None):  # rows: (how far along the bone, front, back, outside, inside). Gives the place for (angle, t); a = 0 is the front, + is the outside
@@ -41,9 +41,9 @@ class W_Body:
         def q(u, v): t, dd = rows[int(round(v * m))]; a = H_mix(a0, a1, u); return f(a, H_mix(lo(a), hi(a), t), oo(a, t) + dd)
         B.add(H_It(H_grid(q, nu, m, cu=full, ref=f.axis, mat=(lambda u, v: mat(H_mix(a0, a1, u), H_cl((v * m - (1 if lip else 0)) / nv))) if mat else None), col, sharp), w)
         for e, t, tv in zip((lo, hi), trims, (0, 1)):
-            if t: n = 24; B.add(H_It(H_tube([tuple(f(a, e(a), oo(a, tv))) for a in [H_mix(a0, a1, i / n) for i in range(n if full else n + 1)]], t, n, 5, closed=full, up=f.axis), tcol, 180), w)
+            if t: n = max(12, int(nu * .8)); B.add(H_It(H_tube([tuple(f(a, e(a), oo(a, tv))) for a in [H_mix(a0, a1, i / n) for i in range(n if full else n + 1)]], t, n, 5, closed=full, up=f.axis), tcol, 180), w)
     # An arm in one piece, from the shoulder to the wrist, that bends softly at the elbow
-    def arm(B, k, col, lo=-.12, hi=1.0, r=1, o=0, nu=16, nv=17, sharp=180):
+    def arm(B, k, col, lo=-.12, hi=1.0, r=1, o=0, nu=12, nv=13, sharp=180):
         s = -1 if k == 'L' else 1; S, E, H_ = [B.J[b + k] for b in ('ua', 'fa', 'ha')]; l1, l2 = (E - S).length, (H_ - E).length; L = l1 + l2; d1, d2 = (E - S).normalized(), (H_ - E).normalized()
         R = [(-.1, .062, .060), (0, .066, .066), (.12, .064, .064), (.3, .056, .058), (.44, .048, .052), (.5, .046, .050), (.58, .050, .052), (.7, .046, .045), (.86, .036, .038), (1, .032, .038)]
         def f(u, v):
@@ -51,9 +51,9 @@ class W_Body:
             return c + sd * (math.sin(a) * (H_cr([(x[0], x[1]) for x in R], t) * r + o)) + fr * (math.cos(a) * (H_cr([(x[0], x[2]) for x in R], t) * r + o))
         def w(p, k=k):
             c = H_st(-.05, .07, (p - S).dot(d1)); e = H_st(-.055, .055, (p - E).dot((d1 + d2).normalized())); u = (1 - e); return {'chest': u * (1 - c) * .5, 'ua' + k: u * (.5 + .5 * c), 'fa' + k: e}
-        B.add(H_It(H_grid(f, nu, nv, cu=True, ref=lambda c: (lambda t: S + d1 * min(l1, t) + d2 * max(0, t - l1))((c - S).dot(d1))), col, sharp), w); B.add(H_It(H_ball(*(S + Vector((-s * .010, -.010, 0))), .064 * r + o, .070 * r + o, .070 * r + o, 12, 7), col, 180), B.mix('chest', 'ua' + k, .5))
+        B.add(H_It(H_grid(f, nu, nv, cu=True, ref=lambda c: (lambda t: S + d1 * min(l1, t) + d2 * max(0, t - l1))((c - S).dot(d1))), col, sharp), w); B.add(H_It(H_ball(*(S + Vector((-s * .010, -.010, 0))), .064 * r + o, .070 * r + o, .070 * r + o, 10, 6), col, 180), B.mix('chest', 'ua' + k, .5))
     # A leg in one piece, from the hip to the ankle
-    def leg(B, k, col, lo=0, hi=1.0, r=1, o=0, nu=16, nv=19):
+    def leg(B, k, col, lo=0, hi=1.0, r=1, o=0, nu=12, nv=12):
         s = -1 if k == 'L' else 1; S, E, H_ = [B.J[b + k] for b in ('th', 'sh', 'ft')]; l1, l2 = (E - S).length, (H_ - E).length; L = l1 + l2; d1, d2 = (E - S).normalized(), (H_ - E).normalized()
         R = [(0, .092, .096), (.15, .090, .096), (.32, .078, .084), (.44, .066, .070), (.5, .062, .066), (.58, .060, .066), (.68, .060, .070), (.82, .048, .056), (.95, .041, .046), (1, .042, .048)]
         def f(u, v):
@@ -67,13 +67,13 @@ class W_Body:
         s = -1 if side == 'L' else 1; el, wr = B.J['fa' + side], B.J['ha' + side]; d = (wr - el).normalized(); Z = Vector((0, 0, 1)); Z = (Z - d * Z.z).normalized(); X = d.cross(Z); X = X if X.x * s > 0 else -X; G = wr + d * .07; at = lambda x, y, zz: G + X * (x * k) - d * (y * k + .07 * (1 - k)) + Z * (zz * k); HA = B.one('ha' + side); fa, ha = 'fa' + side, 'ha' + side
         PM = [(.088, .0, .026, .030), (.06, .006, .034, .045), (.03, .016, .034, .060), (.004, .024, .031, .064), (-.018, .027, .028, .062), (-.034, .026, .017, .050), (-.038, .026, 0, 0)]
         def palm(u, v, o=0): j = v * 6; y, cx, rx, rz = [H_cr([(i, q[m]) for i, q in enumerate(PM)], j) for m in range(4)]; a = u * 2 * pi; e = .8; S, Q = math.sin(a), math.cos(a); return at(cx + math.copysign(abs(S) ** e, S) * (rx + o), y, math.copysign(abs(Q) ** e, Q) * (rz + o))
-        B.add(H_It(H_grid(palm, 14, 7, cu=True, ref=at(.02, .02, 0)), col, 180), HA)
+        B.add(H_It(H_grid(palm, 12, 6, cu=True, ref=at(.02, .02, 0)), col, 180), HA)
         def bend(p): t = H_st(-.028, .028, (p - wr).dot(d)); return {fa: 1 - t, ha: t}
-        B.add(H_It(H_grid(lambda u, v: wr + d * H_mix(-.055, .035, v) + X * (math.sin(u * 2 * pi) * .035) + Z * (math.cos(u * 2 * pi) * .040), 14, 6, cu=True, ref=lambda c: wr + d * (c - wr).dot(d)), col, 180), bend)
+        B.add(H_It(H_grid(lambda u, v: wr + d * H_mix(-.055, .035, v) + X * (math.sin(u * 2 * pi) * .035) + Z * (math.cos(u * 2 * pi) * .040), 12, 4, cu=True, ref=lambda c: wr + d * (c - wr).dot(d)), col, 180), bend)
         if grip:
             for zz, r, q in ((.050, .0168, 1), (.0170, .0176, 1.04), (-.0165, .0170, 1.01), (-.0475, .0152, .92)):
-                B.add(H_It(H_tube([tuple(at(x * q, y * q, zz * (1 - .08 * i))) for i, (x, y) in enumerate(((.036, .010), (.047, -.022), (.030, -.050), (-.010, -.055), (-.041, -.036), (-.042, -.006), (-.024, .010)))], [r * .9 * k, r * 1.14 * k, r * 1.02 * k, r * 1.05 * k, r * k, r * .97 * k, r * .6 * k], 11, 7), col, 180), HA)
-            B.add(H_It(H_tube([tuple(at(*q)) for q in ((.004, .052, .034), (-.022, .036, .060), (-.045, .010, .064), (-.060, -.012, .044), (-.060, -.024, .018))], [q * k for q in (.022, .0205, .018, .0165, .011)], 9, 7), col, 180), HA); return palm, at
+                B.add(H_It(H_tube([tuple(at(x * q, y * q, zz * (1 - .08 * i))) for i, (x, y) in enumerate(((.036, .010), (.047, -.022), (.030, -.050), (-.010, -.055), (-.041, -.036), (-.042, -.006), (-.024, .010)))], [r * .9 * k, r * 1.14 * k, r * 1.02 * k, r * 1.05 * k, r * k, r * .97 * k, r * .6 * k], 9, 6), col, 180), HA)
+            B.add(H_It(H_tube([tuple(at(*q)) for q in ((.004, .052, .034), (-.022, .036, .060), (-.045, .010, .064), (-.060, -.012, .044), (-.060, -.024, .018))], [q * k for q in (.022, .0205, .018, .0165, .011)], 6, 6), col, 180), HA); return palm, at
         KX, KY, SEG = .020, -.020, (.041, .028, .023); J3 = [(KX, KY), (KX, KY - SEG[0]), (KX, KY - SEG[0] - SEG[1])]
         for n in ('ix', 'fg'):
             for l, (x, y), up in zip('ABC', J3, (ha, n + 'A' + side, n + 'B' + side)): B.bone(n + l + side, at(x, y, .049 if n == 'ix' else -.014), up)
@@ -81,10 +81,10 @@ class W_Body:
         for zz, r, q, n in ((.049, .0158, .98, 'ix'), (.0165, .0164, 1.08, 'fg'), (-.016, .0158, 1.02, 'fg'), (-.046, .0140, .86, 'fg')):
             def fw(p, n=n): y = yof(p); L = [H_st(j[1] + .013, j[1] - .013, y) for j in J3]; return {ha: 1 - L[0], n + 'A' + side: L[0] - L[1], n + 'B' + side: L[1] - L[2], n + 'C' + side: L[2]}
             ys = [KY + .024, KY + .004, KY - .010, KY - .032, KY - .041, KY - .050, KY - .069, KY - .078, KY - .078 - .013 * q, KY - .082 - .022 * q]; pr = lambda t, r=r: k * r * H_cr([(0, .9), (.12, 1.12), (.35, .98), (.48, 1.04), (.6, .93), (.78, .95), (.92, .80), (1, .40)], t)
-            B.add(H_It(H_tube([tuple(at(KX + (.003 if i < 2 else 0), y, zz * (1 + .012 * max(0, i - 2)))) for i, y in enumerate(ys)], r, 15, 7, prof=pr), col, 180), fw)
+            B.add(H_It(H_tube([tuple(at(KX + (.003 if i < 2 else 0), y, zz * (1 + .012 * max(0, i - 2)))) for i, y in enumerate(ys)], r, 11, 6, prof=pr), col, 180), fw)
         T0, T1 = (.002, .050, .034), (-.026, .008, .068); B.bone('tmA' + side, at(*T0), ha); B.bone('tmB' + side, at(*T1), 'tmA' + side)
         def tw2(p): y = yof(p); t = H_st(.024, -.010, y); r0 = H_st(.052, .030, y); return {ha: (1 - r0) * (1 - t), 'tmA' + side: r0 * (1 - t), 'tmB' + side: t}
-        B.add(H_It(H_tube([tuple(at(*q)) for q in (T0, (-.014, .032, .056), T1, (-.031, -.012, .072), (-.033, -.030, .074))], [q * k for q in (.022, .0205, .0175, .016, .009)], 9, 7), col, 180), tw2); return palm, at
+        B.add(H_It(H_tube([tuple(at(*q)) for q in (T0, (-.014, .032, .056), T1, (-.031, -.012, .072), (-.033, -.030, .074))], [q * k for q in (.022, .0205, .0175, .016, .009)], 6, 6), col, 180), tw2); return palm, at
     # ---------- the foot ----------
     def foot(B, k, rows, heel, col, sole, parts, o=.0, lift=0):  # rows: (z, half width, height). parts: [(z0, z1, o, colour, trim)]
         s = -1 if k == 'L' else 1; an = B.J['ft' + k]; fx = an.x + s * .010; wd, hg = (lambda z: H_cr([(q[0], q[1]) for q in rows], z)), (lambda z: H_cr([(q[0], q[2]) for q in rows], z)); FT = B.one('ft' + k); z0, z1 = rows[0][0], rows[-1][0]; up = lambda z: heel * H_st(.06, -.10, z)
@@ -93,12 +93,12 @@ class W_Body:
             return f
         ref = lambda c: Vector((fx, .03 + up(c.z), c.z))
         for a_, b_, oo, c, tr in parts:
-            f = shoe(a_, b_, oo); B.add(H_It(H_grid(f, 14, 9 if b_ - a_ > .2 else 5, ref=ref), c, 60), FT)
-            if tr: B.add(H_It(H_tube([tuple(f(i / 12, 1 if tr > 0 else 0)) for i in range(13)], abs(tr), 18, 4), H_GOLD, 180), FT)
+            f = shoe(a_, b_, oo); B.add(H_It(H_grid(f, 10, 8 if b_ - a_ > .2 else 4, ref=ref), c, 60), FT)
+            if tr: B.add(H_It(H_tube([tuple(f(i / 12, 1 if tr > 0 else 0)) for i in range(13)], abs(tr), 12, 4), H_GOLD, 180), FT)
         zc, zr = (z0 + z1) / 2, (z1 - z0) / 2 + .003
         def sl(u, v): a = u * 2 * pi; z = zc + math.cos(a) * zr; j = int(round(v * 2)); return Vector((fx + math.copysign(1, math.sin(a)) * (wd(z) + .005) * min(1, abs(math.sin(a)) * 3) * (1 if j < 2 else 0) + s * .018 * H_st(0, .25, z), (.0, .022, .022)[j] + up(z), z if j < 2 else zc))
-        B.add(H_It(H_grid(sl, 28, 2, cu=True, ref=(fx, .01 + heel * .4, zc)), sole, 60), FT)
-        if heel: B.add(H_It(H_grid(lambda u, v: Vector((fx + math.sin(u * 2 * pi) * H_mix(.030, .042, v), H_mix(0, heel + .014, v), z0 + .048 + math.cos(u * 2 * pi) * H_mix(.030, .044, v))), 12, 2, cu=True, ref=lambda c: Vector((fx, c.y, z0 + .05))), sole, 60), FT)
+        B.add(H_It(H_grid(sl, 20, 2, cu=True, ref=(fx, .01 + heel * .4, zc)), sole, 60), FT)
+        if heel: B.add(H_It(H_grid(lambda u, v: Vector((fx + math.sin(u * 2 * pi) * H_mix(.030, .042, v), H_mix(0, heel + .014, v), z0 + .048 + math.cos(u * 2 * pi) * H_mix(.030, .044, v))), 10, 1, cu=True, ref=lambda c: Vector((fx, c.y, z0 + .05))), sole, 60), FT)
         return shoe
     # ---------- the ring of cloth bones ----------
     def ring(B, n, prof, names='ABC'):  # prof: (height, half width, half depth) of each joint from the hips down; the last one is only the end

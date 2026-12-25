@@ -12,7 +12,7 @@ def st(a, b, v): q = np.clip((np.asarray(v, float) - a) / (b - a), 0, 1); return
 LOOKS = {
     # confident and warm: brown skin, almond eyes that rise a little at the outside, full brows
     'rosa': dict(skin=(.735, .555, .435), blush='#c4502f', blushK=.42, eyes=(1.20, 1.18), tilt=.10, eyeY=.0, iris=['#3a1608', '#8a4a1c', '#f0b45e'], pupil='#1c0a08', line='#1d0d10', lash=1.0, brow='#2a1410', browThick=9, browY=.004, browTilt=.05, white=(.97, .94, .92), jaw=1.05, lip='#a8443e', lipK=.75,
-                 hair=['#1a0b09', '#38190f', '#5c2e1c', '#c98a5a'], ring=.42, ribbon=['#8c1c48', '#d8386f', '#f79ab8'], shade=(.80, .62, .60)),
+                 hair=['#0c0504', '#210e09', '#3d1d13', '#a86c4a'], ring=.5, ribbon=['#8c1c48', '#d8386f', '#f79ab8'], shade=(.80, .62, .60)),
     # kind and a bit funny: fair skin, big round green eyes, soft thin brows
     'princess': dict(skin=(1.0, .985, .975), blush='#ff8f8a', blushK=.5, eyes=(1.27, 1.38), tilt=-.05, eyeY=-.004, iris=['#0d5a45', '#2fb27c', '#c2ffcf'], pupil='#06302a', line='#4a2320', lash=.9, brow='#b07a34', browThick=4, browY=.022, browTilt=-.05, white=(1, .99, .985), jaw=.985, lip='#e0606c', lipK=.45,
                      hair=['#a05f1a', '#dd9f3a', '#f8cf69', '#fff6d2'], ring=.8, ribbon=['#c64a82', '#ff8fbd', '#ffd3e4'], shade=(.93, .74, .72))}
@@ -123,7 +123,7 @@ class Hair:
     def __init__(s): s.P, s.N, s.U, s.F, s.B, s.n = [], [], [], [], [], 0
     def put(s, V, Nn, uv, F, bone=None): s.P.append(V); s.N.append(Nn); s.U.append(uv); s.F.append(F + s.n); s.B.append(np.full(len(V), -1 if bone is None else bone) if np.ndim(bone) == 0 or bone is None else bone); s.n += len(V)
     # a lock: a soft blade along a curve. w: half width, th: how thick, col: strip of the picture, chain: which swinging chain it follows, u0 u1: which part of the strip
-    def blade(s, pts, w, th=.32, col=0, n=11, mid=(0, .55, -.1), root=.7, seg=((-1, 0), (-.55, .75), (0, 1), (.55, .75), (1, 0), (0, -.5)), chain=None, tip=.4, pw=1.7, v0=.01, v1=.99, bend=0, taper=.45):
+    def blade(s, pts, w, th=.32, col=0, n=11, mid=(0, .55, -.1), root=.7, seg=((-1, 0), (-.5, .85), (.5, .85), (1, 0), (0, -.4)), chain=None, tip=.4, pw=1.7, v0=.01, v1=.99, bend=0, taper=.45):
         c_ = curve(pts, n); V, uv, m = [], [], len(seg)
         for i, p in enumerate(c_):
             t = i / n; d = c_[min(n, i + 1)] - c_[max(0, i - 1)]; d = d / np.linalg.norm(d); M = np.array(mid(p) if callable(mid) else mid); up = p - M; up = up - d * up.dot(d); up /= np.linalg.norm(up); sd = np.cross(d, up); W = w * (root + (1 - root) * math.sin(min(1, t / taper) * pi / 2)) * max(.015, 1 - max(0, (t - tip) / (1 - tip)) ** pw)
@@ -134,7 +134,7 @@ class Hair:
         c = np.array([ctr(p) for p in V[F].mean(1)]) if callable(ctr) else np.array(ctr); Nn, F = smooth_n(V, F, c)
         if cu: k = np.arange(nv + 1) * m; q = Nn[k] + Nn[k + nu]; Nn[k] = Nn[k + nu] = q
         s.put(V, Nn, uv, F, chain)
-    def bead(s, c, x, y, z, r, col=5, nu=6, nv=4, chain=None):  # an egg with the axes x (long), y, z and the sizes r
+    def bead(s, c, x, y, z, r, col=5, nu=5, nv=3, chain=None):  # an egg with the axes x (long), y, z and the sizes r
         x, y, z = [np.array(q, float) for q in (x, y, z)]; c = np.array(c); s.grid(lambda u, v: c + x * (-math.cos(v * pi) * r[0]) + y * (math.sin(v * pi) * math.sin(u * 2 * pi) * r[1]) + z * (math.sin(v * pi) * math.cos(u * 2 * pi) * r[2]), nu, nv, lambda u, v: ((col + .08 + .84 * abs(2 * u - 1)) / 8, .02 + .96 * v), c, True, chain)
     def plait(s, pts, w, n, up, chain=None, thick=.7, fat=1.0):  # a plait of three strands along a curve. up(p): away from the head
         c_ = curve(pts, n)
@@ -167,26 +167,26 @@ def hair_rosa():
     h, t = Hair(), Hair(); c, r = (0, .56, -.115), (.425, .50, .435, .50, .62)  # half width, up, front, back, down
     line = lambda a: np.interp(a, [0, .35, .75, 1.05, 1.25, 1.45, 1.62, 1.9, 2.4, pi], [.835, .84, .80, .66, .50, .43, .42, .20, .06, .02])
     tie = np.array([0, .90, -.60]); pole = tie - np.array(c)
-    egg = cap(h, c, r, line, pole, 72, 12, .020, lambda w: .05 * math.sin(min(1, w * 1.05) * pi) ** .7 - .02 + (.02 if w < .05 else 0), 12, t0=.10)
+    egg = cap(h, c, r, line, pole, 48, 9, .020, lambda w: .05 * math.sin(min(1, w * 1.05) * pi) ** .7 - .02 + (.02 if w < .05 else 0), 12, t0=.10)
     on = lambda x, y, z, k=1.03: np.array(c) + (egg(np.array([x, y, z]) - np.array(c)) - np.array(c)) * k
     # a side parting: a soft sweep over the forehead to his left, a short one to the other side
-    for q, w, co in (([(.10, 1.04, .10), (.02, .985, .30), (-.14, .885, .405), (-.29, .755, .355), (-.40, .60, .235), (-.435, .44, .14)], .075, 0), ([(.11, 1.04, .10), (.06, .985, .33), (-.06, .895, .435), (-.20, .785, .415), (-.325, .665, .315), (-.40, .52, .20)], .065, 1), ([(.12, 1.04, .10), (.09, .98, .345), (.02, .90, .455), (-.09, .81, .455), (-.20, .735, .41), (-.285, .67, .335)], .050, 2),
-                     ([(.12, 1.04, .10), (.19, .98, .30), (.285, .88, .345), (.37, .74, .29), (.42, .58, .195), (.435, .43, .125)], .070, 3), ([(.12, 1.04, .10), (.16, .98, .33), (.225, .90, .405), (.305, .79, .37), (.37, .67, .28)], .048, 1)): h.blade(q, w, .40, co, 12, root=.55)
+    for q, w, co in (([(.10, 1.04, .10), (.02, .985, .30), (-.14, .885, .43), (-.30, .74, .375), (-.41, .57, .245), (-.44, .40, .14)], .080, 0), ([(.11, 1.04, .10), (.06, .985, .33), (-.06, .89, .47), (-.21, .76, .445), (-.335, .63, .335), (-.405, .47, .205)], .072, 1), ([(.12, 1.04, .10), (.09, .98, .345), (.02, .89, .49), (-.10, .775, .49), (-.215, .68, .44), (-.30, .60, .345)], .058, 2),
+                     ([(.12, 1.04, .10), (.19, .98, .30), (.285, .88, .375), (.375, .72, .31), (.425, .55, .205), (.44, .40, .125)], .078, 3), ([(.12, 1.04, .10), (.16, .98, .33), (.225, .89, .44), (.31, .76, .39), (.375, .62, .285)], .056, 1)): h.blade(q, w, .55, co, 10, root=.55)
     # locks beside the face
     for s in (-1, 1):
         h.blade([(s * .355, .80, .16), (s * .43, .66, .175), (s * .445, .48, .155), (s * .425, .30, .135), (s * .405, .14, .145), (s * .43, .02, .15), (s * .47, -.05, .13)], .038, .55, 0, 13, root=.8); h.blade([(s * .38, .74, .10), (s * .445, .58, .11), (s * .455, .40, .09), (s * .435, .26, .085), (s * .45, .17, .09)], .034, .55, 2, 9, root=.8)
         # the plait from the temple back to the tie
-        h.plait([on(s * .30, .90, .17, 1.055), on(s * .40, .76, .02, 1.065), on(s * .42, .72, -.18, 1.065), on(s * .33, .78, -.38, 1.06), on(s * .12, .88, -.56, 1.05)], .046, 17, lambda p: p - np.array(c))
+        h.plait([on(s * .30, .90, .17, 1.055), on(s * .40, .76, .02, 1.065), on(s * .42, .72, -.18, 1.065), on(s * .33, .78, -.38, 1.06), on(s * .12, .88, -.56, 1.05)], .052, 14, lambda p: p - np.array(c))
     # the pony tail: chain 0 in the middle, 1 and 2 at the sides
     base = tie + np.array([0, .02, -.02]); Q = [np.array(q, float) for q in ((0, .90, -.58), (0, .985, -.70), (0, .93, -.84), (0, .70, -.93), (0, .40, -.95), (0, .08, -.92), (0, -.26, -.88), (0, -.60, -.87), (0, -.92, -.90))]
     chains = [[tuple(q) for q in Q[2:]]]
-    t.blade([tuple(q) for q in Q[:-1]], .125, .9, 7, 16, mid=lambda p: (0, p[1] * .4 + .3, -.35), root=.5, chain=0, tip=.55, seg=((-1, 0), (-.7, .7), (0, 1), (.7, .7), (1, 0), (.7, -.7), (0, -1), (-.7, -.7)))
+    t.blade([tuple(q) for q in Q[:-1]], .125, .9, 7, 10, mid=lambda p: (0, p[1] * .4 + .3, -.35), root=.5, chain=0, tip=.55, seg=((-1, 0), (-.7, .7), (0, 1), (.7, .7), (1, 0), (.7, -.7), (0, -1), (-.7, -.7)))
     rnd = np.random.RandomState(4)
-    for i in range(20):
+    for i in range(17):
         a = i * 2.399963; rr = .05 + .065 * ((i % 4) / 3); x, z = math.sin(a) * rr, math.cos(a) * rr * .85; e = .72 + .30 * rnd.rand() if i % 5 else 1.05; pts = []
         for k, q in enumerate(Q):
             g = (.35, .95, 1.25, 1.35, 1.35, 1.3, 1.2, 1.0, .75)[k]; d = Q[min(8, k + 1)] - Q[max(0, k - 1)]; d /= np.linalg.norm(d); X = np.array([1., 0, 0]); Y = np.cross(d, X); p = q + (X * x + Y * z) * g + X * .025 * math.sin(k * 1.1 + i); p[1] = .93 + (p[1] - .93) * (e if p[1] < .93 else 1); pts.append(tuple(p))
-        t.blade(pts, .050 + .022 * rnd.rand(), .42, (0, 1, 2, 3, 7)[i % 5], 15, mid=lambda p: (0, p[1] * .7 + .2, -.55 if p[1] > .8 else p[2] + .4), root=.45, chain=0, tip=.5)
+        t.blade(pts, .050 + .024 * rnd.rand(), .42, (0, 1, 2, 3, 7)[i % 5], 11, mid=lambda p: (0, p[1] * .7 + .2, -.55 if p[1] > .8 else p[2] + .4), root=.45, chain=0, tip=.5)
     return h, t, chains
 
 
