@@ -91,7 +91,7 @@ function poseBody(u) {
       bQ.setFromUnitVectors(AXZ, bV.copy(BLADE).applyQuaternion(bR.copy(qAR).invert())); const w = 2 * Math.acos(Math.min(1, Math.abs(bQ.w))); if (w > 1.1) bQ.copy(bR.identity().slerp(bQ, 1.1 / w)); b.haR.quaternion.copy(r.faR).invert().multiply(bQ).multiply(r.faR);
     } else b.haL.quaternion.setFromAxisAngle(AXX, -.12 - .25 * own);
     onBone(b['ha' + s], bV.copy(r['palm' + s])); if (s === 'R') { bV.sub(a.position).applyQuaternion(bR.copy(a.quaternion).invert()); if (u.staff) bV.add(u.sword.position).sub(HANDY.set(0, -u.rig.hand, .02)); if (!u.laser) u.sword.position.copy(bV); }
-    else strapShield(u, bV, m, still * (1 - Math.min(1, gk * 2)), gk);
+    else strapShield(u, bV, m, Math.max(still, own) * (1 - Math.min(1, gk * 2)), gk);
     // The leg. Running: it reaches less than the old stiff leg, and the heel comes up behind when the knee swings through.
     const l = u['l' + s], lx = l.rotation.x, sp = dt > 0 ? (r.was[s] - lx) / Math.max(dt, .008) : 0; r.was[s] = lx; const k = .16 + 1.5 * clamp01(sp / 8) + .85 * Math.max(0, -lx - .25) * (Math.abs(sp) < 2 ? 1 : .3) + .45 * Math.max(0, lx); r.knee[s] += (Math.min(1.85, k) - r.knee[s]) * Math.min(1, dt * 20); let kn = r.knee[s] + .55 * m.low; const G = m.leg[s], th = lerp((lx < 0 ? lx * .84 : lx * .66) - .3 * m.low, G[0], mw); kn = lerp(kn, G[1], mw);
     qLG.setFromAxisAngle(AXX, th - .06 * go * (1 - mw)).multiply(bR.setFromAxisAngle(AXZ, side * (G[3] * mw - .035))); if (mw > .01) qLG.multiply(bR.setFromAxisAngle(AXY, side * G[4] * mw)); let toe = 0, flat = lerp(Math.max(-.75, Math.min(.5, -(th + kn) * .6)), G[2], mw);
