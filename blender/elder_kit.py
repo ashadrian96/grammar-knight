@@ -4,7 +4,7 @@
 import types
 E_BN = ['hips', 'spine', 'chest', 'head', 'uaL', 'faL', 'haL', 'uaR', 'faR', 'haR', 'thL', 'shL', 'ftL', 'thR', 'shR', 'ftR']
 def E_kit(J, ty=(1.09, 1.21, 1.24, 1.38)):  # J: joints of the right side and the middle. ty: where the trunk goes over from the hips to the spine and to the chest
-    K = types.SimpleNamespace(I=[], J={}, X={}, up={}); I = K.I
+    K = types.SimpleNamespace(q=1., I=[], J={}, X={}, up={}); I = K.I
     for b, p in J.items():
         K.J[b] = Vector(p)
         if b[-1] == 'R': K.J[b[:-1] + 'L'] = Vector((-p[0], p[1], p[2]))
@@ -19,9 +19,9 @@ def E_kit(J, ty=(1.09, 1.21, 1.24, 1.38)):  # J: joints of the right side and th
         return f
     K.trunk = trunk
     def shell(f, lo, hi, o, nu, nv, w, col, trims=(None, None), sharp=60, bow=0, a0=-pi, a1=pi, mat=None, lip=.012):  # a ring round the trunk between two edges
-        full = a1 - a0 > 6.2; rows = [(0, -lip)] + [(i / nv, 0) for i in range(nv + 1)] + [(1, -lip)]; g = lambda a, v: f(a, H_mix(lo(a), hi(a), v), o + bow * math.sin(v * pi))
+        nu = max(10, int(nu * K.q)); full = a1 - a0 > 6.2; rows = [(0, -lip)] + [(i / nv, 0) for i in range(nv + 1)] + [(1, -lip)]; g = lambda a, v: f(a, H_mix(lo(a), hi(a), v), o + bow * math.sin(v * pi))
         def q(u, v): t, d = rows[int(round(v * (nv + 2)))]; p = g(H_mix(a0, a1, u), t); return p + Vector((p.x, 0, p.z)).normalized() * d
-        bm = H_grid(q, nu, nv + 2, cu=full, ref=lambda c: Vector((0, c.y, 0)), mat=mat); add(H_It(bm, col, sharp), w); n = 28
+        bm = H_grid(q, nu, nv + 2, cu=full, ref=lambda c: Vector((0, c.y, 0)), mat=mat); add(H_It(bm, col, sharp), w); n = max(16, int(30 * K.q))
         for v, t in enumerate(trims):
             if t: add(H_It(H_tube([tuple(g(H_mix(a0, a1, i / n), v)) for i in range(n if full else n + 1)], t[0], n, 5, closed=full, up=lambda p: Vector((0, p.y, 0))), t[1], 180), w)
         return BVHTree.FromBMesh(bm)
@@ -33,15 +33,15 @@ def E_kit(J, ty=(1.09, 1.21, 1.24, 1.38)):  # J: joints of the right side and th
         f.axis = lambda c: A + d * (c - A).dot(d); return f
     K.limb = limb
     def sleeve(f, lo, hi, w, nu=20, nv=5, o=0, col=H_GOLD, trims=(None, None), a0=-pi, a1=pi, sharp=50, mat=None, tcol=H_GOLD, lip=.01):
-        lo, hi = [(e if callable(e) else (lambda a, e=e: e)) for e in (lo, hi)]; full = a1 - a0 > 6.2; rows = [(0, -lip)] + [(i / nv, 0) for i in range(nv + 1)] + [(1, -lip)]
+        lo, hi = [(e if callable(e) else (lambda a, e=e: e)) for e in (lo, hi)]; full = a1 - a0 > 6.2; nu = max(10, int(nu * K.q)); rows = [(0, -lip)] + [(i / nv, 0) for i in range(nv + 1)] + [(1, -lip)]
         def q(u, v): t, dd = rows[int(round(v * (nv + 2)))]; a = H_mix(a0, a1, u); return f(a, H_mix(lo(a), hi(a), t), o + dd)
         add(H_It(H_grid(q, nu, nv + 2, cu=full, ref=f.axis, mat=mat), col, sharp), w)
         for e, t in zip((lo, hi), trims):
-            if t: n = 20; add(H_It(H_tube([tuple(f(a, e(a), o)) for a in [H_mix(a0, a1, i / n) for i in range(n if full else n + 1)]], t, n, 5, closed=full, up=f.axis), tcol, 180), w)
+            if t: n = max(10, int(20 * K.q)); add(H_It(H_tube([tuple(f(a, e(a), o)) for a in [H_mix(a0, a1, i / n) for i in range(n if full else n + 1)]], t, n, 5, closed=full, up=f.axis), tcol, 180), w)
     K.sleeve = sleeve
     def cap(o, r, M, t0, t1, bn, col, trim=None, nu=18, nv=4, bump=None, tcol=H_GOLD, k=1.05):  # a plate like a piece of an egg
-        add(H_It(H_cap(o, r, M, t0, t1, 0, 2 * pi, nu, nv, .009, bump=bump), col, 55), bn)
-        if trim: add(H_It(H_tube([tuple(o + M @ (Vector((r[0] * math.sin(t1) * math.sin(a), r[1] * math.cos(t1), r[2] * math.sin(t1) * math.cos(a))) * k)) for a in [i * pi / 10 for i in range(20)]], trim, 20, 5, closed=True), tcol, 180), bn)
+        add(H_It(H_cap(o, r, M, t0, t1, 0, 2 * pi, max(12, int(nu * K.q)), nv, .009, bump=bump), col, 55), bn)
+        if trim: add(H_It(H_tube([tuple(o + M @ (Vector((r[0] * math.sin(t1) * math.sin(a), r[1] * math.cos(t1), r[2] * math.sin(t1) * math.cos(a))) * k)) for a in [i * pi / 10 for i in range(20)]], trim, max(12, int(20 * K.q)), 5, closed=True), tcol, 180), bn)
     K.cap = cap
     def fur(P, r, n, seg, nt, w, seed=5, ref=(0, 1, 0), closed=True, spots=4, sq=.85, L=.05):  # white fur: a lumpy roll with small tufts, and now and then a black tail
         rd = random.Random(seed); T0 = H_tube(P, r, n, seg, sq, up=ref, closed=closed, half=False); T0.normal_update(); add(H_It(T0, H_FUR, 180), w)
@@ -86,11 +86,11 @@ def E_kit(J, ty=(1.09, 1.21, 1.24, 1.38)):  # J: joints of the right side and th
             def f(u, v): z = H_mix(z0, z1, v); a = H_mix(-pi / 2, pi / 2, u); e = .78; return Vector((fx + math.copysign(abs(math.sin(a)) ** e, a) * (wd(z) + o) + s * turn * H_st(.0, b_, z), y0 + math.cos(a) ** e * (hg(z) - y0 + o), z))
             return f
         for z0, z1, o, col, tr in layers:
-            f = shoe(z0, z1, o); add(H_It(H_grid(f, 14, max(3, int((z1 - z0) * 26)), ref=ref), col, 60), FT)
+            f = shoe(z0, z1, o); add(H_It(H_grid(f, 10, max(3, int((z1 - z0) * 22)), ref=ref), col, 60), FT)
             if tr: e = 0 if tr[1] else 1; add(H_It(H_tube([tuple(f(i / 12, e)) for i in range(13)], tr[0], 18, 4), H_GOLD, 180), FT)
         zm, zl = (a_ + b_) / 2, (b_ - a_) / 2 + .006
         def so(u, v): a = u * 2 * pi; z = zm + math.cos(a) * zl; return Vector((fx + math.copysign(1, math.sin(a)) * (wd(H_cl(z, a_, b_)) + .007) * min(1, abs(math.sin(a)) * 3) * (1 if v < .99 else 0) + s * turn * H_st(0, b_, z), (.0, .027, .027)[int(round(v * 2))], z if v < .99 else zm))
-        add(H_It(H_grid(so, 26, 2, cu=True, ref=(fx, .01, zm)), sole, 60), FT)
+        add(H_It(H_grid(so, 20, 2, cu=True, ref=(fx, .01, zm)), sole, 60), FT)
     K.boot = boot
     def write(who, title, script, pieces=()):
         allV, allF, ms = [], [], []

@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 WHO = sys.argv[1]; D = sys.argv[3]; rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float); st = lambda a, b, v: (lambda q: q * q * (3 - 2 * q))(np.clip((np.asarray(v, float) - a) / (b - a), 0, 1)); G = lambda v, s: np.exp(-(np.asarray(v, float) / s) ** 2)
 LOOK = dict(
-    gold=dict(eyes=(1.2, 1.24), iris=['#3a1c0c', '#8a4f22', '#e0a050'], pupil='#1c0d08', skin='#cc905f', shade='#a5633f', blush='#c4553c', line='#2e1710', brow=['#3b2013', '#6b3f22'], hair=['#190b06', '#3d2110', '#653b1e', '#a8703c'], ring=.55, jaw=.13, mo=.42, tilt=.022, nose=(1.62, .022, .030)),
+    gold=dict(eyes=(1.2, 1.24), iris=['#3a1c0c', '#8a4f22', '#e0a050'], pupil='#1c0d08', skin='#cc905f', shade='#a5633f', blush='#c4553c', line='#2e1710', brow=['#3b2013', '#6b3f22'], hair=['#190b06', '#3d2110', '#653b1e', '#a8703c'], ring=.55, jaw=.13, mo=.42, tilt=.014, nose=(1.62, .022, .030)),
     wizard=dict(eyes=(1.02, 1.0), iris=['#1d4684', '#4b8fd6', '#b4ecff'], pupil='#10203c', skin='#f1cba9', shade='#d59a7a', blush='#e58a78', line='#4a3a44', brow=['#c3c8d8', '#ffffff'], hair=['#9aa3bd', '#d3d8e6', '#f7f7fb', '#ffffff'], ring=.5, jaw=.03, nose=(1.72, .034, .040)))[WHO]
 KEEP = 'BRW_Fun BRW_Sorrow BRW_Angry BRW_Joy BRW_Surprised EYE_Close EYE_Joy EYE_Angry EYE_Sorrow EYE_Surprised MTH_Up MTH_Down MTH_A MTH_O MTH_E MTH_Fun MTH_Joy MTH_Sorrow MTH_Angry MTH_Surprised'.split()
 # ---------- the face ----------
@@ -122,7 +122,7 @@ def line(pts, w, col, k, both=True, taper=1, soft=.4):  # a brush line on the fa
     W = w * (1 - taper * np.abs(2 * tt - 1) ** 2.2); f = mix(f, col, k * st(W + w * soft, np.maximum(W - w * soft, 0), best) * (W > w * .05) * front)
 soft = lambda x, y, sx, sy: G(AX - x, sx) * G(FY - y, sy) * front
 exec(open(f'tools/hair_{WHO}.py').read().split('# PAINT')[1])
-m = np.isnan(pm[..., 0]); f[m] = np.where(((AX > 5) & m)[m][:, None], skin * .55 + shd * .45, f[m]); pic = {'Face_00_SKIN': Image.fromarray(f.clip(0, 255).astype('u1')).convert('RGBA'), 'FaceMouth': load('M00_000_00_FaceMouth_00'), 'EyeWhite': load('M00_000_00_EyeWhite_00')}
+m = np.isnan(pm[..., 0]); f[m] = np.where(((AX > 5) & m)[m][:, None], skin * .55 + shd * .45, f[m]); pic = {'Face_00_SKIN': Image.fromarray(f.clip(0, 255).astype('u1')).convert('RGBA'), 'FaceMouth': Image.fromarray((np.asarray(load('M00_000_00_FaceMouth_00')) * np.where((np.arange(512) > 256)[None, :, None] & (np.arange(512) < 256)[:, None, None], np.array([.80, .62, .62, 1]), 1)).astype('u1'), 'RGBA'), 'EyeWhite': load('M00_000_00_EyeWhite_00')}
 w = np.asarray(pic['EyeWhite'].convert('RGB')).astype(float); lum = (w.mean(2, keepdims=True) - 150) / 80; c0 = np.array([186, 176, 192.]); w = c0 + (np.array([252, 248, 243.]) - c0) * lum.clip(0, 1); pic['EyeWhite'] = Image.fromarray(w.clip(0, 255).astype('u1')).convert('RGBA')
 K = 2; Y, X = np.mgrid[0:512 * K, 0:1024 * K] / K; im = np.zeros((512 * K, 1024 * K, 4)); src = np.asarray(load('M00_000_00_EyeIris_00'))[..., 3]
 for half in (0, 1):
