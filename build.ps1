@@ -14,5 +14,5 @@ $c = ''; foreach ($n in 'rosa', 'princess', 'gold', 'wizard', 'ninja', 'panda', 
 $w = ''; foreach ($s in 'real/all.js', 'real/w0.js', 'real/w1.js', 'real/w2.js', 'real/w3.js', 'real/w4.js', 'real/scans.js', 'real/high.js') { $w += "<script>`n" + [IO.File]::ReadAllText("$r\$s") + "`n</script>`n" }; $h = $h.Replace("<!-- worlds -->", $w)
 $w = ''; foreach ($s in 'music.js', 'voice.js') { $w += "<script>`n" + [IO.File]::ReadAllText("$r\$s") + "`n</script>`n" }; $h = $h.Replace("<!-- sounds -->", $w)
 $h = $h.Replace("<link rel=`"manifest`" href=`"manifest.webmanifest`">`n", '')
-foreach ($n in 'icon-48', 'icon-192', 'apple-touch-icon') { $h = $h.Replace("href=`"icons/$n.png`"", "href=`"data:image/png;base64," + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$r\icons\$n.png")) + "`"") }
+foreach ($n in 'icon-48', 'icon-192', 'apple-touch-icon') { $h = $h.Replace("href=`"icons/$n.png?i=2`"", "href=`"data:image/png;base64," + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$r\icons\$n.png")) + "`"") }
 [IO.File]::WriteAllText("$r\grammar-knight-offline.html", $h, $utf8)

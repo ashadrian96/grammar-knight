@@ -1,5 +1,6 @@
 // GRAMMAR KNIGHT: FX. The best-looking extras, for devices that are strong enough, and the Graphics screen. Nothing here changes the game.
 // Each extra in EXTRAS can be on or off (F.near, F.leaf ...). F.q is how fine they are: 1, 2 or 3.
+// Phones and tablets start on Low, because pupils do not all have good ones. Only a strong one starts on Medium, and Auto never gives a phone more than that.
 // "Auto" picks a preset from the graphics card, goes down when the game runs slowly, and remembers that for a week. A preset or a switch that somebody chose is left alone.
 // For tests: ?fx=0 to 3 in the address fixes the preset. The choice is saved on this device only, apart from the players and coins.
 const FXK = 'grammar-knight-fx', FXQ = /[?&]fx=([0-3])/.exec(location.search);
@@ -9,12 +10,20 @@ const PRESETS = ['Low', 'Medium', 'High', 'Ultra'], F = { q: 1 }; let FXL = 0;
 let FXS = { mode: 'auto', on: null, auto: null, l: 1 }; try { const s = JSON.parse(localStorage.getItem(FXK)); if (s && /^(auto|custom|[0-3])$/.test(s.mode)) FXS = { ...FXS, ...s }; } catch (e) {}
 const fxSave = () => { if (!FXQ) try { localStorage.setItem(FXK, JSON.stringify(FXS)); } catch (e) {} };
 const fxOf = l => Object.fromEntries(EXTRAS.map(([k, , n]) => [k, l >= n]));
+// A phone counts as strong only when we can see that it is: a good graphics chip and at least 4 GB of memory, or an iPhone from the X on (a tall screen). If the browser does not tell, it is not strong.
+function strongPhone(n) {
+  if (/iPhone/.test(navigator.userAgent)) return Math.max(screen.width, screen.height) / Math.min(screen.width, screen.height) > 2;
+  return (navigator.deviceMemory || 0) >= 4 && (navigator.hardwareConcurrency || 0) >= 8 && /Adreno[^0-9]*(6[3-9]\d|7[1-9]\d|8\d\d)|Mali-G(7[6-9]|[67][1-9]\d)|Immortalis|Xclipse/i.test(n);
+}
+// How many pixels are drawn: fewer on a phone with a low preset. The words and buttons are not part of this and stay sharp.
+const fxPixels = l => Math.min(devicePixelRatio || 1, POCKET ? [1.25, 1.5, 1.75, 1.75][l] : 1.75);
 function fxGuess() { // the best preset for this device
   if (!GL2() || wasSlow) return 0; const top = FXS.auto && Date.now() - FXS.auto.t < 6048e5 ? FXS.auto.l : 3;
   const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'), n = String(x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)), mem = navigator.deviceMemory || 8;
-  let l = POCKET ? 2 : 3;
+  if (POCKET) return Math.min(strongPhone(n) ? 1 : 0, top);
+  let l = 3;
   if (/swiftshader|llvmpipe|software|basic render/i.test(n) || mem <= 2) l = 0;
-  else if (mem < 4 || /Mali-(4|T|G3|G5|G68)|Adreno[^0-9]*([2-5]\d\d|6[01]\d)|PowerVR|Intel.*(HD|UHD) Graphics|Intel\(R\) Graphics|Videocore/i.test(n)) l = 1;
+  else if (mem < 4 || /Mali|Adreno[^0-9]*([2-5]\d\d|6[01]\d)|PowerVR|Intel.*(HD|UHD) Graphics|Intel\(R\) Graphics|Videocore/i.test(n)) l = 1;
   else if (/Intel|Radeon\(TM\) Graphics|Vega \d|GeForce (MX|[2-9]\d\dM|GT )/i.test(n)) l = 2;
   return Math.min(l, top);
 }
@@ -253,7 +262,8 @@ function setFx(l, on) {
   if (F.depth && !REAL.asked.high) { REAL.asked.high = 1; more('real/high.js'); }
 }
 // Uses what was chosen, or what suits this device
-function fxStart() { if (FXQ) return setFx(+FXQ[1]); if (FXS.mode === 'auto') return setFx(fxGuess(), wasSlow ? null : { ...fxOf(fxGuess()), rich: true }); if (FXS.mode === 'custom' && FXS.on) return setFx(FXS.l, { ...fxOf(0), ...FXS.on }); setFx(+FXS.mode || 0); }
+function fxStart() { fxChoose(); renderer.setPixelRatio(fxPixels(FXL)); renderer.setSize(innerWidth, innerHeight, false); }
+function fxChoose() { if (FXQ) return setFx(+FXQ[1]); if (FXS.mode === 'auto') return setFx(fxGuess(), wasSlow || POCKET ? null : { ...fxOf(fxGuess()), rich: true }); if (FXS.mode === 'custom' && FXS.on) return setFx(FXS.l, { ...fxOf(0), ...FXS.on }); setFx(+FXS.mode || 0); }
 const fxAuto = () => !FXQ && FXS.mode === 'auto'; let fxRate = 0; // seconds for one frame in the last run
 // a: seconds for one frame. true: something was taken away, so nothing else has to go yet. A preset that somebody chose stays as it is.
 function fxSlower(a) { fxRate = a; if (!fxAuto()) return true; if (!FXL || a <= .024) return false; const l = Math.max(0, FXL - (a > .045 ? 2 : 1)); FXS.auto = { l, t: Date.now() }; fxSave(); setFx(l, { ...fxOf(l), rich: RICH }); return true; }
@@ -263,7 +273,7 @@ let gfxBack = null;
 function drawGfx() {
   const m = FXS.mode, own = m === 'custom'; $('gfxSets').innerHTML = ['Auto', ...PRESETS, ...(own ? ['Custom'] : [])].map((n, i) => `<button aria-pressed="${own ? n === 'Custom' : i ? m === String(i - 1) : m === 'auto'}">${n}</button>`).join('');
   [...$('gfxSets').children].forEach((b, i) => { b.onclick = () => { if (i > 4) return; FXS.mode = i ? String(i - 1) : 'auto'; if (!i) FXS.auto = null; fxPick(); }; });
-  $('gfxNote').textContent = !GL2() ? 'This device can only show the simple graphics.' : fxRate > .034 && m !== 'auto' ? `Your last run was slow (${Math.round(1 / fxRate)} pictures a second). Try Auto.` : m === 'auto' ? `Auto chose ${PRESETS[FXL]} for this device. It goes lower if the game is slow.` : own ? 'Your own mix.' : ['For slow devices.', 'For most phones and school computers.', 'For strong phones and laptops.', 'For gaming computers.'][+m];
+  $('gfxNote').textContent = !GL2() ? 'This device can only show the simple graphics.' : fxRate > .034 && m !== 'auto' ? `Your last run was slow (${Math.round(1 / fxRate)} pictures a second). Try Auto.` : m === 'auto' ? `Auto chose ${PRESETS[FXL]} for this device. It goes lower if the game is slow.` : own ? 'Your own mix.' : ['The smoothest. Best for most phones and tablets.', 'For good phones and school computers.', 'For strong laptops.', 'For gaming computers.'][+m];
   $('gfxList').innerHTML = EXTRAS.map(([k, n]) => `<button role="switch" aria-checked="${!!F[k]}" ${!GL2() && k !== 'rich' || k === 'mirror' && !F.water || k === 'near' && !F.rich ? 'disabled' : ''}><span>${n}</span><i></i></button>`).join('');
   [...$('gfxList').children].forEach((b, i) => { b.onclick = () => { const on = Object.fromEntries(EXTRAS.map(([k]) => [k, !!F[k]])), k = EXTRAS[i][0]; on[k] = !on[k]; FXS = { ...FXS, mode: 'custom', on, l: Math.max(1, FXL) }; fxPick(); $('gfxList').children[i].focus({ preventScroll: true }); }; });
 }
