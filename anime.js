@@ -73,7 +73,7 @@ function buildBody(u, id = 'leo') {
   const m = new THREE.SkinnedMesh(bodyGeo(id), BODY.mat); m.castShadow = true; m.frustumCulled = false; m.userData.vel = 1; u.g.add(b.hips, m); m.bind(new THREE.Skeleton(d.bones.map(n => b[n]), d.bones.map(n => new THREE.Matrix4().makeTranslation(-at[n][0], -at[n][1], -at[n][2]))), new THREE.Matrix4());
   // How far each arm and leg of the plain body is from hanging straight down
   const down = (a, c) => new THREE.Quaternion().setFromUnitVectors(V3(at[c], at[a]).normalize(), DOWN), len = (a, c) => V3(at[c], at[a]).length(), r = u.bones = { id, C: roleOf(id), b, at, t: -1, l: {}, len: {}, sh: new THREE.Vector3(), head: u.head.position.toArray() }; for (const s of 'LR') { r['ua' + s] = down('ua' + s, 'fa' + s); r['fa' + s] = down('fa' + s, 'ha' + s); r['th' + s] = down('th' + s, 'sh' + s); r['sh' + s] = down('sh' + s, 'ft' + s); }
-  for (const s of 'LR') { r.len['th' + s] = len('th' + s, 'sh' + s); r.len['sh' + s] = len('sh' + s, 'ft' + s); r['palm' + s] = V3(at['ha' + s], at['fa' + s]).normalize().multiplyScalar(.07); } r.k = (r.len.thR + r.len.shR) / .9; r.ka = (len('uaR', 'faR') + len('faR', 'haR')) / .58; r.wide = at.thR[0] / .13; r.top = onBone(b.chest, new THREE.Vector3(0, .14, 0)); r.knee = { L: .1, R: .1 }; r.was = { L: 0, R: 0 }; r.el = { L: .3, R: .3 }; const up = u.g.updateMatrixWorld; u.g.updateMatrixWorld = function (force) { poseBody(u); up.call(this, force); }; return m;
+  for (const s of 'LR') { r.len['th' + s] = len('th' + s, 'sh' + s); r.len['sh' + s] = len('sh' + s, 'ft' + s); r.len['ua' + s] = len('ua' + s, 'fa' + s); r.len['fa' + s] = len('fa' + s, 'ha' + s); r['palm' + s] = V3(at['ha' + s], at['fa' + s]).normalize().multiplyScalar(d.palm || .07); } r.palm = d.palm || .07; r.k = (r.len.thR + r.len.shR) / .9; r.k1 = Math.abs(r.k - 1) < .01 ? 1 : r.k; /* 1 = legs as long as Sir Leo's */ r.ka = (len('uaR', 'faR') + len('faR', 'haR')) / .58; r.wide = at.thR[0] / .13; r.top = onBone(b.chest, new THREE.Vector3(0, .14, 0)); r.knee = { L: .1, R: .1 }; r.was = { L: 0, R: 0 }; r.el = { L: .3, R: .3 }; const up = u.g.updateMatrixWorld; u.g.updateMatrixWorld = function (force) { poseBody(u); up.call(this, force); }; return m;
 }
 const bQ = new THREE.Quaternion(), bR = new THREE.Quaternion(), bV = new THREE.Vector3(), bW = new THREE.Vector3(), bE = new THREE.Euler(), AXX = new THREE.Vector3(1, 0, 0), AXY = new THREE.Vector3(0, 1, 0), AXZ = new THREE.Vector3(0, 0, 1), qCH = new THREE.Quaternion(), qHI = new THREE.Quaternion(), qLG = new THREE.Quaternion(), qAR = new THREE.Quaternion(), BLADE = new THREE.Vector3(), POINTDOWN = new THREE.Vector3(.17, -.58, .8).normalize(), bM = new THREE.Matrix4(), bX = new THREE.Vector3();
 const clamp01 = v => Math.max(0, Math.min(1, v));
@@ -92,6 +92,7 @@ function poseBody(u) {
     // The arm. The elbow is always a little bent, and more when he runs.
     const side = s === 'L' ? -1 : 1, a = u['a' + s], hang = clamp01(-bV.set(0, -1, 0).applyQuaternion(a.quaternion).y * 2 - .7), ax = a.rotation.x; let e = u.elbow !== undefined ? u.elbow : .3 + (s === 'L' ? .5 - .52 * (r.sling || 0) : -.08) * still * hang + (s === 'L' ? .95 : act ? -.14 : .7) * go * hang + .3 * Math.min(1, Math.abs(ax)) * (hang > .3 ? 1 : .8); const own = act ? act.w[s] : 0; if (own) e = lerp(e, act.e[s], own); if (s === 'L' && gk > .05) e = lerp(e, .35, Math.min(1, gk * 1.6)); r.el[s] += (e - r.el[s]) * q; e = r.el[s];
     const M = m[s]; e = lerp(e, M.e, M.w); qAR.copy(a.quaternion).slerp(M.q, M.w); const rest = (1 - own) * still * hang * (s === 'L' ? 1 - Math.min(1, gk * 3) : 1); if (rest > .01) qAR.multiply(bR.setFromEuler(bE.set(.2 * rest, side * (s === 'L' ? .35 - .25 * (r.sling || 0) : .1) * rest, side * .03 * rest + br * side * .012)));
+    if (r.C.belly) armRound(u, r, s, e);
     b['ua' + s].quaternion.copy(qCH).multiply(qAR).multiply(r['ua' + s]); bR.setFromAxisAngle(AXX, -e); b['fa' + s].quaternion.copy(r['ua' + s]).invert().multiply(bR).multiply(r['fa' + s]); qAR.multiply(bR); // qAR: the forearm, seen from the whole knight
     if (s === 'R' && !u.sword) b.haR.quaternion.setFromEuler(bE.set(-.12 - .25 * own, act ? 1.2 * (act.hiR || 0) : 0, 0)); // an empty hand
     else if (s === 'R') { // The sword: the wrist turns to it. When he only stands there, the point goes down.
@@ -123,6 +124,12 @@ function poseBody(u) {
   headLife(u, r, dt);
   handLife(u, r, dt);
   if (r.C.after) r.C.after(u, r, dt); // tail, wings, ears, beard ...
+}
+// A big body: the elbow and the hand stay outside of it. ROLES.<id>.belly = balls on the spine: [height, forward, size (with half an arm)]
+const rC = new THREE.Vector3(), rS = new THREE.Vector3(), rA = new THREE.Vector3(), rB = new THREE.Vector3(), rE = new THREE.Vector3();
+function armRound(u, r, s, e) { // qAR: the upper arm
+  const b = r.b, at = r.at, l1 = r.len['ua' + s], l2 = r.len['fa' + s] + r.palm; onBone(b.chest, rS.copy(b['ua' + s].position)); const elbow = v => v.set(0, -l1, 0).applyQuaternion(qAR), hand = v => v.set(0, -l1 - l2 * Math.cos(e), l2 * Math.sin(e)).applyQuaternion(qAR);
+  for (let i = 0; i < 2; i++) for (const f of [elbow, hand]) for (const [y, z, size] of r.C.belly) { onBone(b.spine, rC.set(0, y - at.spine[1], z - at.spine[2])); f(rA); rB.copy(rA).add(rS).sub(rC); const d = rB.length(); if (d >= size || d < 1e-3) continue; rB.multiplyScalar(size / d).add(rC).sub(rS); qAR.premultiply(bR.setFromUnitVectors(rA.normalize(), rB.normalize())); }
 }
 const STANDFEET = [[-.105, -.03, -.16], [.185, .075, .5]]; // where his feet stand: [side, front, turn]
 const HANDY = new THREE.Vector3(), HQ = new THREE.Quaternion();
@@ -202,7 +209,7 @@ function actMix(u, r, dt) {
   for (let i = 0; i < 5; i++) { m.leg.L[i] = P[8 + i]; m.leg.R[i] = P[13 + i]; }
   // How high his hips can be with these bent knees, so that the lower foot is just on the road
   let reach = 0; for (const s of 'LR') { const G = m.leg[s]; reach = Math.max(reach, r.len['th' + s] * Math.cos(G[0]) + r.len['sh' + s] * Math.cos(G[0] + G[1]) + .16 * Math.max(0, Math.sin(G[0] + G[1] + G[2]))); }
-  m.y = m.w * lerp(P[0] * r.k, reach - .9 * r.k, m.touch) - .075 * m.low - .03 * cw * (1 - m.w); m.z = mix(1) - .1 * m.kick;
+  m.y = m.w * lerp(sl && r.C.seat ? Math.max(P[0] * r.k, r.C.seat - r.at.hips[1]) : P[0] * r.k, reach - .9 * r.k, m.touch) - (.075 * m.low + .03 * cw * (1 - m.w)) * r.k1; m.z = mix(1) * r.k1 - .1 * m.kick; if (r.C.act) r.C.act(u, r, m, dt);
   // The arms: the run, the big move, the cut and the block, each on top of the one before
   m.L.w = m.R.w = m.bw = 0; to('run', on && o.run ? 1 : 0, 12); if (!u.staff && !u.laser) { const f = .5 - .5 * Math.max(-1, Math.min(1, (u.lL.rotation.x - u.lR.rotation.x) / 2.1)); for (let i = 0; i < 9; i++) m.A[i] = lerp(RUNARM[0][i], RUNARM[1][i], f); over(m.R, m.run, m.A); overBlade(m, m.run, m.A, 6); } over(m.L, m.w, P, 18); over(m.R, m.w, P, 24); overBlade(m, m.w, P, 30); over(m.R, cw, C, 5); overBlade(m, cw, C, 11); over(m.L, cw * .9, C, 14); over(m.L, gk, GUARD.L); over(m.R, gk * .9, GUARD.R); overBlade(m, gk * .9, GUARD.b);
   armTo(m.L); armTo(m.R); m.R.b.fromArray(m.bd).normalize(); m.front = Math.max(gk, P[33] * m.w);
@@ -227,14 +234,15 @@ function edgeFirst(m, k, dt) {
   bX.applyAxisAngle(BLADE, -B.tw); bV.crossVectors(bX, BLADE);
 }
 // The shield is strapped to the forearm: its back lies on the arm, and it turns with the arm. stand: 1 = he only stands there, and it hangs at his side.
+const BACK = [-.03, -.1, -.35]; // where the shield hangs, from the chest bone. ROLES.<id>.back, and .strap: how much thicker his arm is
 const sQ = new THREE.Quaternion(), sP = new THREE.Vector3(), sF = new THREE.Vector3(), sN = new THREE.Vector3();
 function strapShield(u, palm, m, stand, gk) {
   const o = u.shield, f = sF.set(0, -1, 0).applyQuaternion(qAR), k = m.front || 0, turn = -1.25 * (1 - gk); sN.set(-1 + k, .05, .28 + k).normalize(); sN.addScaledVector(f, -sN.dot(f)).normalize(); // the side of the shield that looks at the enemy
-  aY.set(0, 1, 0).addScaledVector(f, .22 * (1 - k)); aY.addScaledVector(sN, -aY.dot(sN)).normalize(); aX.crossVectors(aY, sN); sQ.setFromRotationMatrix(aM.makeBasis(aX, aY, sN)); sP.copy(palm).addScaledVector(f, -.09).addScaledVector(sN, .06 + .06 * o.scale.x).addScaledVector(aY, -.05);
+  aY.set(0, 1, 0).addScaledVector(f, .22 * (1 - k)); aY.addScaledVector(sN, -aY.dot(sN)).normalize(); aX.crossVectors(aY, sN); sQ.setFromRotationMatrix(aM.makeBasis(aX, aY, sN)); sP.copy(palm).addScaledVector(f, -.09).addScaledVector(sN, .06 + .06 * o.scale.x + (u.bones.C.strap || 0)).addScaledVector(aY, -.05);
   o.rotation.set(0, turn, 0); o.position.set(palm.x + Math.sin(turn) * .23 + .115, palm.y + .03, palm.z + Math.cos(turn) * .23); if (stand > .01) shieldBack(u.bones.b, o.position, 1); if (stand < .999) { o.position.lerp(sP, 1 - stand); o.quaternion.slerp(sQ, 1 - stand); }
   // When he stands or talks, the shield hangs on his back and his left hand is free. In a run, or when he blocks, it is on his arm.
   const r = u.bones, arm = gk > .04 || (u.act && T - u.act.t < .1) || u.shieldOut ? 0 : 1; r.sling = r.sling === undefined ? arm : r.sling + Math.max(-r.dt * 4.5, Math.min(r.dt * 3, arm - r.sling)); if (r.sling <= 0) return;
-  const w = r.sling * r.sling * (3 - 2 * r.sling), way = Math.sin(w * Math.PI); onBone(r.b.chest, sP.set(-.03, -.1, -.35)); sN.set(0, .17, -1).applyQuaternion(sQ.copy(qCH).invert()).normalize(); aY.set(-.3, 1, 0).applyQuaternion(sQ); aY.addScaledVector(sN, -aY.dot(sN)).normalize(); aX.crossVectors(aY, sN);
+  const w = r.sling * r.sling * (3 - 2 * r.sling), way = Math.sin(w * Math.PI); onBone(r.b.chest, sP.fromArray(r.C.back || BACK)); sN.set(0, .17, -1).applyQuaternion(sQ.copy(qCH).invert()).normalize(); aY.set(-.3, 1, 0).applyQuaternion(sQ); aY.addScaledVector(sN, -aY.dot(sN)).normalize(); aX.crossVectors(aY, sN);
   sQ.setFromRotationMatrix(aM.makeBasis(aX, aY, sN)); o.position.lerp(sP, w); o.position.x -= .42 * way; o.position.y += .12 * way; o.quaternion.slerp(sQ, w);
 }
 // ---------- The cape: cloth with five bones from top to bottom. A wave runs down it, and the bottom follows late ----------
@@ -307,7 +315,7 @@ const LEOTALK = ['chest', 'open', 'offer', 'firm', 'shrug', 'open', 'offer'], ar
 // The turns of the arm joint and the elbow that bring the hand to its place
 function leoArm(u, name, s) {
   const id = u.bones.id + name + s; if (id in armDone) return armDone[id]; const own = u.bones.C.poses, G = own && own[name] || LEOPOSE[name], g = G && G[s]; if (!g) return armDone[id] = null;
-  const at = u.bones.at, L = (a, b) => Math.hypot(...at[a].map((v, i) => v - at[b][i])), l1 = L('ua' + s, 'fa' + s), l2 = L('fa' + s, 'ha' + s) + .07, m = s === 'L' ? -1 : 1, t = new THREE.Vector3(g[0] * m, g[1], g[2]).multiplyScalar(u.bones.ka), d = Math.min(t.length(), l1 + l2 - .01), e = Math.PI - Math.acos(Math.max(-1, (l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2)));
+  const at = u.bones.at, L = (a, b) => Math.hypot(...at[a].map((v, i) => v - at[b][i])), l1 = L('ua' + s, 'fa' + s), l2 = L('fa' + s, 'ha' + s) + u.bones.palm, m = s === 'L' ? -1 : 1, t = new THREE.Vector3(g[0] * m, g[1], g[2]).multiplyScalar(u.bones.ka), d = Math.min(t.length(), l1 + l2 - .01), e = Math.PI - Math.acos(Math.max(-1, (l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2)));
   const base = (a, b) => { const x = a.clone().normalize(), y = b.clone().addScaledVector(x, -b.dot(x)).normalize(); return new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)); }, q = base(t, new THREE.Vector3(g[3] * m, g[4], g[5])).multiply(base(new THREE.Vector3(0, -l1 - l2 * Math.cos(e), l2 * Math.sin(e)), DOWN).transpose()), r = new THREE.Euler().setFromRotationMatrix(q); return armDone[id] = [r.x, r.y, r.z, e];
 }
 
@@ -319,18 +327,19 @@ function keepClear(u, r) {
   const others = mode !== 'run' && u === hero.userData ? [['princess', princess], ['wizard', wizard], ['dragon', dragon]].filter(([, a]) => a && a.visible && Math.hypot(a.position.x - hero.position.x, a.position.z - hero.position.z) < 3) : []; if (others.length) kM.copy(u.g.matrixWorld).invert();
   const h = u.head.position; for (let i = 0; i < 3; i++) {
     for (const [n, a] of others) for (const [y, size] of BALLS[n]) { kA.set(0, y, 0); a.localToWorld(kA).applyMatrix4(kM); off(kA.x, kA.y, kA.z, size * a.scale.x * (1 - .4 * (u.mime ? u.mime.near : 0))); }
-    const Z = r.C.clear || CLEAR; onBone(r.b.shR, kB.set(0, 0, 0)); off(kB.x, kB.y, kB.z, Z.leg); for (const [y, size] of Z.torso) off(0, y, 0, size); off(h.x, h.y + Z.head[0], h.z - .08, Z.head[1]);
+    const Z = r.C.clear || CLEAR; onBone(r.b.shR, kB.set(0, 0, 0)); off(kB.x, kB.y, kB.z, Z.leg); for (const [y, size, z = 0] of Z.torso) off(0, y, z, size); off(h.x, h.y + Z.head[0], h.z - .08, Z.head[1]);
   }
+  // Short legs: the point of the sword does not go into the road
+  if (!u.tip) { const g = u.sword.geometry; if (g && !g.boundingBox) g.computeBoundingBox(); u.tip = g ? g.boundingBox.max.y * .9 : 1; } const low = (.05 - kH.y - u.g.position.y) / u.tip; if (BLADE.y < low && low < 0) { const w = Math.hypot(BLADE.x, BLADE.z) || 1, k = Math.sqrt(1 - low * low) / w; BLADE.set(BLADE.x * k, low, BLADE.z * k); }
 }
 // ---------- The free hand and the side skirt: joints that only the model knows (blender/cast_leobody.py) ----------
 // u.handL = 'fist' | 'loose' | 'open' | 'point' chooses the left hand. Without it: a fist on the move, loose when he stands, open when that hand talks.
 // How far each joint bends: first finger [root, middle, tip], the other three [root, middle, tip], and the thumb: 0 = open, 1 = against the first finger
-const HANDL = { fist: [1.5, 1.55, .9, 1.52, 1.55, .9, 1], loose: [.42, .62, .35, .62, .75, .42, .4], open: [.05, .14, .1, .18, .24, .14, 0], point: [.02, .05, .03, 1.52, 1.55, .9, 1] }, HANDOF = { pointL: 'point', upL: 'open', think: 'loose', hips: 'loose', a_proud: 'loose' };
+const HANDS = { fist: [1.5, 1.55, .9, 1.52, 1.55, .9, 1], loose: [.42, .62, .35, .62, .75, .42, .4], open: [.05, .14, .1, .18, .24, .14, 0], point: [.02, .05, .03, 1.52, 1.55, .9, 1] }, HANDOF = { pointL: 'point', upL: 'open', think: 'loose', hips: 'loose', a_proud: 'loose' };
 for (const s of 'LR') BONEUP['sk' + s] = 'hips'; for (const n of ['ix', 'fg']) { BONEUP[n + 'AL'] = 'haL'; BONEUP[n + 'BL'] = n + 'AL'; BONEUP[n + 'CL'] = n + 'BL'; } BONEUP.tmAL = 'haL'; BONEUP.tmBL = 'tmAL';
 function handLife(u, r, dt) {
-  const b = r.b, at = r.at, name = GESTURES[u.hold] ? u.hold : u.now, talk = u.mime && u.mime.t === T && u.mime.w.L > .4; if (!b.skL || !b.fgAL) return;
-  for (const s of 'LR') { const p = at['sh' + s], o = at['th' + s]; bV.set(p[0] - o[0], p[1] - o[1], p[2] - o[2]); const x0 = Math.atan2(bV.x, -bV.y), z0 = Math.atan2(bV.z, -bV.y); bV.applyQuaternion(b['th' + s].quaternion); const a = Math.atan2(bV.z, Math.hypot(bV.x, bV.y) * (bV.y > 0 ? -1 : 1)) - z0; b['sk' + s].quaternion.setFromEuler(bE.set(-a * (a > 0 ? 1 : .8), 0, (Math.asin(Math.max(-1, Math.min(1, bV.x / bV.length()))) - x0) * .9, 'ZXY')); }
-  const f = r.fin || (r.fin = (() => { const d = new THREE.Vector3(...at.haL).sub(new THREE.Vector3(...at.faL)).normalize(), z = new THREE.Vector3(0, 0, 1).addScaledVector(d, -d.z).normalize(), x = d.clone().cross(z); if (x.x > 0) x.negate(); const v = (i, j, k) => new THREE.Vector3().addScaledVector(x, i).addScaledVector(d, -j).addScaledVector(z, k).normalize(), q = (p, o) => new THREE.Quaternion().setFromUnitVectors(p, o); const A = q(v(-.028, -.042, .034), v(-.030, -.040, .040)); return { z, w: HANDL.fist.slice(), A, B: A.clone().invert().multiply(q(v(-.006, -.036, .006), v(-.020, -.030, -.003))) }; })());
+  const b = r.b, at = r.at, name = GESTURES[u.hold] ? u.hold : u.now, talk = u.mime && u.mime.t === T && u.mime.w.L > .4; if (b.skL) for (const s of 'LR') { const p = at['sh' + s], o = at['th' + s]; bV.set(p[0] - o[0], p[1] - o[1], p[2] - o[2]); const x0 = Math.atan2(bV.x, -bV.y), z0 = Math.atan2(bV.z, -bV.y); bV.applyQuaternion(b['th' + s].quaternion); const a = Math.atan2(bV.z, Math.hypot(bV.x, bV.y) * (bV.y > 0 ? -1 : 1)) - z0; b['sk' + s].quaternion.setFromEuler(bE.set(-a * (a > 0 ? 1 : .8), 0, (Math.asin(Math.max(-1, Math.min(1, bV.x / bV.length()))) - x0) * .9, 'ZXY')); }
+  if (!b.fgAL) return; const HANDL = r.C.hands || HANDS, f = r.fin || (r.fin = (() => { const d = new THREE.Vector3(...at.haL).sub(new THREE.Vector3(...at.faL)).normalize(), z = new THREE.Vector3(0, 0, 1).addScaledVector(d, -d.z).normalize(), x = d.clone().cross(z); if (x.x > 0) x.negate(); const v = (i, j, k) => new THREE.Vector3().addScaledVector(x, i).addScaledVector(d, -j).addScaledVector(z, k).normalize(), q = (p, o) => new THREE.Quaternion().setFromUnitVectors(p, o); const A = q(v(-.028, -.042, .034), v(-.030, -.040, .040)); return { z, w: (r.C.hands || HANDS).fist.slice(), A, B: A.clone().invert().multiply(q(v(-.006, -.036, .006), v(-.020, -.030, -.003))) }; })());
   const to = HANDL[u.handL] || HANDL[(u.gk || 0) > .1 || r.m.on ? 'fist' : talk ? HANDOF[name] || 'open' : r.l.still > .5 ? 'loose' : 'fist'], k = Math.min(1, dt * 12), w = f.w; for (let i = 0; i < 7; i++) w[i] += (to[i] - w[i]) * k;
   ['ixAL', 'ixBL', 'ixCL', 'fgAL', 'fgBL', 'fgCL'].forEach((n, i) => b[n].quaternion.setFromAxisAngle(f.z, w[i])); b.tmAL.quaternion.identity().slerp(f.A, w[6]); b.tmBL.quaternion.identity().slerp(f.B, w[6]);
 }
