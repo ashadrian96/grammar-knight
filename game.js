@@ -145,13 +145,26 @@ function geoOf(kind) {
 const matOf = kind => REAL.ok.scans && SCANNED[kind] ? scanMat(kind) : CARDS[kind] ? cardMat(kind) : kind === 'ball' ? fireMat : /^(foe|pow_)/.test(kind) ? toon : world;
 const FAR = 30, farOf = (kind, z) => MESHES[kind + '~'] && (LIGHT || z < -FAR) ? kind + '~' : kind; // houses, towers and pyramids have a simple copy for far away and for slow devices
 const DICE = Math.random;
+// ONE POOL. Every coin, obstacle and piece of scenery is a plain object that can take any shape, so a thing that is behind the camera comes back ahead as something else.
+// They are all made before the first run (stock), so a run makes no new ones. Only the few special pieces of the story (castle, lava) have a pool of their own.
+const SHARED = /^(d\d_|low\d|high\d|wall\d|pow_|(foe|crate|ball|coin)$)/, STOCK = 190, poolOf = kind => { const k = SHARED.test(kind) ? 'any' : kind; return pools[k] = pools[k] || []; };
+function newThing(geo, mat) { const dice = Math.random; Math.random = DICE; /* a new mesh throws dice for its name, and friends must get the same road */ const m = new THREE.Mesh(geo, mat); m.add(blob(1)); m.children[0].visible = false; m.visible = false; scene.add(m); Math.random = dice; return m; }
+function stock() { const p = poolOf('coin'); while (p.length + live.length < STOCK) p.push(newThing(EMPTY, world)); }
 function spawn(kind, w, x, y = 0, o = {}) {
-  let m = (pools[kind] = pools[kind] || []).pop();
-  if (!m) { const dice = Math.random; Math.random = DICE; /* a new mesh throws dice for its name, and friends must get the same road */ m = new THREE.Mesh(geoOf(kind), matOf(kind)); if (kind !== 'ball') { solid(m); if (CARDS[kind]) m.customDepthMaterial = m.material.depth; if (/^d0_[45]/.test(kind)) m.castShadow = false; } if (o.shadow) m.add(blob(o.shadow)); scene.add(m); Math.random = dice; } else m.geometry = geoOf(kind);
-  if (m.children[0]) m.children[0].visible = true; m.visible = true; m.position.set(x, y, -999); m.rotation.set(0, o.ry || 0, 0); m.scale.setScalar(o.s || 1);
+  const any = SHARED.test(kind); let m = poolOf(kind).pop(); if (!m && any) m = newThing(EMPTY, world); if (!m) scene.add(m = solid(new THREE.Mesh(geoOf(kind), matOf(kind))));
+  m.geometry = geoOf(kind);
+  if (any) { // everything that the last thing may have changed
+    const scan = REAL.ok.scans && SCANNED[kind], card = !scan && CARDS[kind]; m.material = matOf(kind); m.customDepthMaterial = card ? m.material.depth : undefined; m.castShadow = kind !== 'ball' && !/^d0_[45]/.test(kind); m.receiveShadow = kind !== 'ball' && (m.material === world || !!scan);
+    const b = m.children[0]; b.visible = !!o.shadow; if (o.shadow) b.scale.set(o.shadow, 1, o.shadow);
+  }
+  m.visible = true; m.position.set(x, y, -999); m.rotation.set(0, o.ry || 0, 0); m.scale.setScalar(o.s || 1);
   const e = { kind, m, w, x, y, type: o.type || 'deco', k: o.k, gone: 0 }; live.push(e); return e;
-}function drop(i) { const e = live[i]; redden(e.m, false); e.m.visible = false; pools[e.kind].push(e.m); live[i] = live[live.length - 1]; live.pop(); }
-function clearAll() { bits.forEach(b => { if (b.t > 0) b.t = .001; }); while (live.length) drop(live.length - 1); decoW = -14; }
+}function drop(i) { const e = live[i]; redden(e.m, false); e.m.visible = false; poolOf(e.kind).push(e.m); live[i] = live[live.length - 1]; live.pop(); }
+function clearAll() { bits.forEach(b => { if (b.t > 0) b.t = .001; }); while (live.length) drop(live.length - 1); ahead.length = 0; decoW = -14; }
+// THE ROAD COMES IN PIECES. segment() decides what stands on the next part of the road (up to the next gate). lay() writes it in this list, and bring() puts it on the road when it comes into view: at most six things in one frame, but never late.
+const ahead = [], NEAR = 70;
+function lay(kind, w, x, y, o) { ahead.push({ kind, w, x, y, o }); }
+function bring(d) { let n = 0; while (ahead.length && ahead[0].w < d + SEE + 10 && (n++ < 6 || ahead[0].w < d + NEAR)) { const a = ahead.shift(); spawn(a.kind, a.w, a.x, a.y, a.o); } }
 let decoW = 0;
 // Ready before it is needed: in each frame one new shape, picture or shader is made and drawn too small to see, so that nothing stops the run.
 const warmer = new THREE.Mesh(blobGeo, world), warmed = {}; warmer.scale.setScalar(1e-4); warmer.visible = false; scene.add(warmer); let todo = [];
@@ -644,7 +657,7 @@ function beginRun(ch) {
   if (![...roadSets(ch), ...wearSets(P.eq)].every(hasSet)) return loadThen([...roadSets(ch), ...wearSets(P.eq)], () => beginRun(ch));
   $('turn').className = ''; stopShow(); wizard.visible = princess.visible = false; flash(); Sound.hush(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: R.intro === 2 ? R.chCoins : 0, chMiss: [], form: [], help: 0, from0: ch, wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], coach: '', look: 0, secs: 0, dx: 0, dy: 9, spit: 0, stars: 0, spin: 0, flee: 0, moss: null, again: 0, lost: '', bumps: 0 });
   Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); if (R.keep) carryOn(R.keep); R.keep = null; Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); teach(P.coached || R.road ? 0 : 1); coach(''); liveStart(); R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
-  setTheme(ch); clearAll(); scenery(0); dress(); setCam('run'); Sound.music(ch); Sound.calm(false); $('quiz').hidden = true; R.gate = segment(); if (R.intro !== 1) placeGate(); $('boss').hidden = R.intro === 1; show('hud'); hudKey = ''; hud();
+  setTheme(ch); clearAll(); stock(); scenery(0); dress(); setCam('run'); Sound.music(ch); Sound.calm(false); $('quiz').hidden = true; R.gate = segment(); if (R.intro !== 1) placeGate(); $('boss').hidden = R.intro === 1; show('hud'); hudKey = ''; hud();
   dragon.visible = R.intro !== 1; dragon.scale.setScalar(1.15); if (document.activeElement) document.activeElement.blur(); if (R.road) { R.hold = 3; R.count = 0; TS = 0; } else if (!R.tut.length) hint(R.safe ? 'Warm up! The first gate is safe.' : THEMES[ch].name, 2.4); if (R.intro === 2) R.intro = 0;
 }
 let hintT = 0; function hint(t, s) { $('hint').textContent = hero.userData.laser ? t.replace('sword', 'laser') : t; $('hint').hidden = false; hintT = s; }
@@ -658,18 +671,18 @@ const ROWS = {
 // Each world has its own trick, once on each road, in place of two rows. The coins lie in the lane with the trick, and the other lanes are free: more coins, or an easy way.
 // Village: two jumps under two bows of coins. Forest: three monsters in a line. Mountain: three slides. Desert: a barrel in front of a double line of coins. Castle: three fireballs, left, right, middle.
 function trick(n, w, gap, l) {
-  const x = (l - 1) * LANE, coin = (z, y = .8, dx = 0) => spawn('coin', w + z, x + dx, y, { type: 'coin' }), at = [0, .6, 1.2].map(k => k * gap), mid = (at[0] + at[1]) / 2;
-  if (n === 0) [0, gap].forEach(a => { spawn('low' + TH, w + a, x, 0, { type: 'low', shadow: 2 }); for (let i = -2; i <= 2; i++) coin(a + i * 1.7, 2.6 - i * i * .28); });
-  if (n === 1) at.forEach(a => { spawn('foe', w + a, x, 0, { type: 'foe', shadow: 1.5 }); [2, 3.7, 5.4].forEach(i => coin(a + i)); });
-  if (n === 2) at.forEach(a => { spawn('high' + TH, w + a, x, 0, { type: 'high' }); [-1.7, 0, 1.7].forEach(i => coin(a + i)); });
-  if (n === 3) { spawn('crate', w, x, 0, { type: 'crate', shadow: 1.9 }); for (let i = 0; i < 6; i++) [-.45, .45].forEach(dx => coin(3 + i * 1.7, .8, dx)); }
-  if (n === 4) at.forEach((a, i) => { const y = [-1, 1, 0][i] * LANE; spawn('ball', w + a, y, -50, { type: 'ball' }); for (let k = 0; k < 3; k++) spawn('coin', w + a + 2 + k * 1.7, y, .8, { type: 'coin' }); });
+  const x = (l - 1) * LANE, coin = (z, y = .8, dx = 0) => lay('coin', w + z, x + dx, y, { type: 'coin' }), at = [0, .6, 1.2].map(k => k * gap), mid = (at[0] + at[1]) / 2;
+  if (n === 0) [0, gap].forEach(a => { lay('low' + TH, w + a, x, 0, { type: 'low', shadow: 2 }); for (let i = -2; i <= 2; i++) coin(a + i * 1.7, 2.6 - i * i * .28); });
+  if (n === 1) at.forEach(a => { lay('foe', w + a, x, 0, { type: 'foe', shadow: 1.5 }); [2, 3.7, 5.4].forEach(i => coin(a + i)); });
+  if (n === 2) at.forEach(a => { lay('high' + TH, w + a, x, 0, { type: 'high' }); [-1.7, 0, 1.7].forEach(i => coin(a + i)); });
+  if (n === 3) { lay('crate', w, x, 0, { type: 'crate', shadow: 1.9 }); for (let i = 0; i < 6; i++) [-.45, .45].forEach(dx => coin(3 + i * 1.7, .8, dx)); }
+  if (n === 4) at.forEach((a, i) => { const y = [-1, 1, 0][i] * LANE; lay('ball', w + a, y, -50, { type: 'ball' }); for (let k = 0; k < 3; k++) lay('coin', w + a + 2 + k * 1.7, y, .8, { type: 'coin' }); });
 }
 // With friends, the same dice are thrown on every device, so everybody meets the same things. The questions are not part of it.
 function segment() {
   const k = R.segEnd ? R.n + 1 : 0, dice = Math.random; let w;
   if (R.road) { let s = (R.seed + k * 7919) % 2147483646 + 1; Math.random = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 5; i++) Math.random(); }
-  try { w = layRoad(k); } finally { Math.random = dice; }
+  try { w = layRoad(k); } finally { Math.random = dice; } ahead.sort((a, b) => a.w - b.w); if (!R.gate) bring(0);
   return { w, q: R.intro === 1 || R.turns && k ? null : nextQuestion() }; // taking turns: the player who comes next gets his own question (placeGate)
 }
 function layRoad(at) {
@@ -681,18 +694,18 @@ function layRoad(at) {
     if (tutor && r < 5) R.tut.push({ w, k: ['move', 'jump', 'duck', 'sword', 'shield'][r] });
     [...row].forEach((c, i) => {
       const x = (i - 1) * LANE;
-      if (c === 'L') spawn('low' + TH, w, x, 0, { type: 'low', shadow: 2 });
-      else if (c === 'H') spawn('high' + TH, w, x, 0, { type: 'high' });
-      else if (c === 'W') spawn('wall' + TH, w, x, 0, { type: 'wall', shadow: 2.6 });
-      else if (c === 'F') spawn('foe', w, x, 0, { type: 'foe', shadow: 1.5 });
-      else if (c === 'C') spawn('crate', w, x, 0, { type: 'crate', shadow: 1.9 });
-      else if (c === 'B') spawn('ball', w, x, -50, { type: 'ball' });
+      if (c === 'L') lay('low' + TH, w, x, 0, { type: 'low', shadow: 2 });
+      else if (c === 'H') lay('high' + TH, w, x, 0, { type: 'high' });
+      else if (c === 'W') lay('wall' + TH, w, x, 0, { type: 'wall', shadow: 2.6 });
+      else if (c === 'F') lay('foe', w, x, 0, { type: 'foe', shadow: 1.5 });
+      else if (c === 'C') lay('crate', w, x, 0, { type: 'crate', shadow: 1.9 });
+      else if (c === 'B') lay('ball', w, x, -50, { type: 'ball' });
       if (c !== 'W') free.push(i);
     });
     const l = pick(free), c = row[l];
-    if (r !== tr && r !== tr + 1) for (let i = -ROWC; i <= ROWC; i++) { const y = c === 'L' ? .7 + Math.max(0, 1.9 - i * i * .28) : .8; if ('HFC'.includes(c) && i === 0) continue; spawn('coin', w + i * 1.7, (l - 1) * LANE, y, { type: 'coin' }); }
+    if (r !== tr && r !== tr + 1) for (let i = -ROWC; i <= ROWC; i++) { const y = c === 'L' ? .7 + Math.max(0, 1.9 - i * i * .28) : .8; if ('HFC'.includes(c) && i === 0) continue; lay('coin', w + i * 1.7, (l - 1) * LANE, y, { type: 'coin' }); }
     // One power-up is on the road before each question.
-    if (r === pr) { const luck = Math.random() < .5, other = pick(['magnet', 'double', 'armour', 'clue', 'clue', 'magnet']), k = R.hearts < MAXH - 1 && luck ? 'heart' : other; spawn('pow_' + k, w + gap * .5, (pick(free) - 1) * LANE, 1.15, { type: 'pow', k, s: 1.25 }); }
+    if (r === pr) { const luck = Math.random() < .5, other = pick(['magnet', 'double', 'armour', 'clue', 'clue', 'magnet']), k = R.hearts < MAXH - 1 && luck ? 'heart' : other; lay('pow_' + k, w + gap * .5, (pick(free) - 1) * LANE, 1.15, { type: 'pow', k, s: 1.25 }); }
   });
   const gw = s + n * gap + v * .5 + ASKD; R.segEnd = gw + v * 1.9 + 6; return gw;
 }
@@ -749,7 +762,7 @@ function pickHint() { R.told = 1; hint('Choose a word! ' + (byTouch ? 'Tap it.' 
 function dash() { runOn(); if (mode !== 'run' || R.phase !== 'ask' || R.dash) return; if (!R.safe && !R.chose) return pickHint(); R.dash = true; if (R.live) liveDid('go'); $('goBtn').classList.add('gone'); R.bonus = Math.round(30 * Math.min(1, R.q / QT[R.std])); Sound.fx('dash'); }
 // The chapter is not finished yet, so the road goes on to one more gate.
 // Its road has no coins and no hearts, so wrong answers do not pay.
-function moreGate() { R.n--; R.next = segment(); for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (e.w > R.gate.w && (e.type === 'coin' || e.type === 'pow' && e.k === 'heart')) drop(i); } const k = toGo(); $('tip').innerHTML += `<small>${k > 1 ? `Grumble is still strong! ${k} more right answers to go.` : 'Grumble is still flying. Hit him one more time!'}</small>`; }
+function moreGate() { R.n--; R.next = segment(); for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (e.w > R.gate.w && (e.type === 'coin' || e.type === 'pow' && e.k === 'heart')) drop(i); } for (let i = ahead.length - 1; i >= 0; i--) if (ahead[i].w > R.gate.w && (ahead[i].kind === 'coin' || ahead[i].kind === 'pow_heart')) ahead.splice(i, 1); const k = toGo(); $('tip').innerHTML += `<small>${k > 1 ? `Grumble is still strong! ${k} more right answers to go.` : 'Grumble is still flying. Hit him one more time!'}</small>`; }
 // How many right answers the chapter still needs: four in all, and three of the last four, so that lucky guesses do not finish it.
 const strong = f => f.length >= NEED && f.slice(-4).filter(Boolean).length >= 3;
 function toGo() { let k = 0; while (R.chRight + k < NEED || !strong([...R.form, ...Array(k).fill(true)])) k++; return Math.max(1, k); }
@@ -964,7 +977,7 @@ function runStep(dt) {
       $('quiz').hidden = true; if (R.story && R.n >= PER) return chapterDone(); const swapped = TURNS.swap();
       R.gate = R.next; R.next = null; placeGate(); R.phase = 'run'; teach(0); if (!P.coached && !R.road) { P.coached = 1; save(); } if (P.ran === 1 && !R.road && !R.live) liveStart(); hint(R.again ? 'Same rule, new sentence!' : R.n ? 'Faster!' : 'Now run!', R.again ? 2 : 1); R.again = 0; if (swapped || R.hold > 0) $('hint').hidden = true; else Sound.fx('faster');
       if (!R.story && R.n && R.n % PER === 0 && !hasSet('w' + (TH + 1) % 5)) getSet('w' + (TH + 1) % 5); // the next world is still on its way: stay here
-      else if (!R.story && R.n && R.n % PER === 0) { flash(); setTheme((TH + 1) % 5); Sound.music(TH); R.ch = TH; for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (/^(low|high|wall)\d/.test(e.kind)) spawn(e.type + TH, e.w, e.x, 0, { type: e.type, shadow: { low: 2, wall: 2.6 }[e.type] }); else if (e.type !== 'deco') continue; drop(i); } decoW = R.d - 14; hint(THEMES[TH].name, 2); }
+      else if (!R.story && R.n && R.n % PER === 0) { flash(); setTheme((TH + 1) % 5); Sound.music(TH); R.ch = TH; for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (/^(low|high|wall)\d/.test(e.kind)) spawn(e.type + TH, e.w, e.x, 0, { type: e.type, shadow: { low: 2, wall: 2.6 }[e.type] }); else if (e.type !== 'deco') continue; drop(i); } ahead.forEach(a => { a.kind = a.kind.replace(/^(low|high|wall)\d/, '$1' + TH); }); decoW = R.d - 14; hint(THEMES[TH].name, 2); }
     }
   }
   if (R.phase !== 'ask') Sound.tempo(1 + Math.min(.4, (R.sp - 15) * .018));
@@ -988,7 +1001,7 @@ function results(title, text, stars, right, asked, coins, miss, next, fn) {
 }
 // The winner turns to us and cheers. Nothing on the road stands in front of him.
 function winner() {
-  hero.position.set(0, 0, 0); hero.rotation.set(0, 0, 0); hero.visible = true; hero.children[1].scale.setScalar(1.3); redden(hero, false); gates.visible = false; $('hint').hidden = true;
+  ahead.length = 0; hero.position.set(0, 0, 0); hero.rotation.set(0, 0, 0); hero.visible = true; hero.children[1].scale.setScalar(1.3); redden(hero, false); gates.visible = false; $('hint').hidden = true;
   for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (e.type !== 'deco' || Math.abs(e.x) < 10 && Math.abs(R.d - e.w) < 14 && R.d - e.w > -3) drop(i); }
   if (R.party) { hero.position.x = .75; princess.visible = true; princess.position.set(-.75, 0, -.2); princess.rotation.set(0, .1, 0); princess.scale.setScalar(1); princess.userData.mark = null; princess.userData.pace = 0; feel(princess, 'joy'); } // the end of the story: Aria is with him
   setCam('win'); for (let i = 0; i < 24; i++) bit(rnd(-1.6, 1.6), rnd(3, 4.4), rnd(-.8, .8), rnd(-1.2, 1.2), rnd(.5, 3), 0, pick(['#ffe14d', '#ffd23f', '#fff7c2']), rnd(.1, .2), rnd(1.4, 2.4), 3);
@@ -1080,7 +1093,7 @@ function update(dt) {
     if (mode === 'shop') { hero.rotation.y = (T - sSpin) * .8; if (P.eq.trail !== 'none' || sTab === 3) { const t = by(TRAILS, sTab === 3 ? sPick : P.eq.trail); if (t.id !== 'none' && Math.random() < dt * 30) bit(rnd(-.8, .8), .2, rnd(-.5, .5), rnd(-1, 1), rnd(1, 3), 0, pick(t.cols), .24, .8, 3); } }
   }
   if (mode !== 'pause') { HA.red -= dt; DG.red -= dt; redden(hero, pulse(HA.red)); redden(dragon, pulse(DG.red)); if (dragon.visible) poseDragon(stop > 0 ? 0 : dt); moveShots(dt); moveLaser(dt); if (mode !== 'run') stop -= dt; }
-  const d = mode === 'run' || mode === 'pause' || mode === 'result' ? (R ? R.d : 0) : 0; if (mode === 'run') scenery(d);
+  const d = mode === 'run' || mode === 'pause' || mode === 'result' ? (R ? R.d : 0) : 0; if (mode === 'run') { bring(d); scenery(d); }
   for (let i = live.length - 1; i >= 0; i--) { const e = live[i], z = d - e.w; if (z > 14) { drop(i); continue; } if (e.fly && !e.gone) e.m.position.set(...e.fly); else e.m.position.set(e.x, e.y, z); e.m.visible = z > -SEE - 10; if (MESHES[e.kind + '~']) { const g = geoOf(farOf(e.kind, z)); if (e.m.geometry !== g) e.m.geometry = g; } }
   if (road.material.map) { road.material.map.offset.y = (d / road.userData.m) % 1; ground.material.map.offset.y = (d / ground.userData.m) % 1; } followLight(TH); if (greens[2]) greens[2].kerb.visible = !(SH && SH.field); DRIFT.go.value = d % STRIP; DRIFT.t.value = calmMotion ? 0 : T; moveGlows(live, T, camera, renderer.domElement.height, [.5, .9, .45, .5, .9][TH]);
   moveBits(dt, back);

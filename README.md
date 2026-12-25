@@ -59,6 +59,7 @@ Teachers: open [teacher-guide.html](https://ashadrian96.github.io/grammar-knight
 - `questions.js`: the 450 questions (30 for each chapter and Standard), and `PLAN`, which says what each Standard learns in each chapter.
 - `lessons.js`: what Wizard Moss teaches, for each topic.
 - `game.js`: the story and the run. `QT` is the answer time in seconds for each Standard. `START`, `GROW` and `TOP` set the speed.
+- `game.js`, the road: `segment` decides what stands up to the next gate, `lay` puts it in a list and `bring` puts it on the road when it comes into view (at most six things in a frame). All coins, obstacles and scenery share one pool (`stock`, `spawn`, `drop`), so a run makes no new objects.
 - `game.js`, points and coins: a right answer pays 10, 20 or 30 coins and 200, 400 or 600 points (`PAY`). `toGo` says when a chapter may end, and `trick` holds the special obstacles of each world.
 - `load.js`: which files come first. `shapes/` holds the 3D models in small sets, cut from `meshes.js` by `blender/split_meshes.py`. Do not edit them by hand.
 - `multi.js`: play with friends on other devices: servers (`PLACES`), the waiting room, and how friends are shown. `turns.js`: two players on one device.

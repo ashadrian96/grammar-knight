@@ -137,7 +137,7 @@ function scanMat(kind) {
 function scansReady() {
   for (const kind in SCANNED) {
     const [n, size] = SCANNED[kind], g = scanGeoOf(n).clone(); g.scale(size, size, size); g.translate(0, -.06 * size, 0); geoCache[kind] = g; delete CARDS[kind]; const m = scanMat(kind), t = +kind[1], i = +kind[3];
-    [...live.filter(e => e.kind === kind).map(e => e.m), ...(pools[kind] || [])].forEach(o => { o.geometry = g; o.material = m; o.customDepthMaterial = undefined; o.receiveShadow = true; }); if (THEMES[t].side.length === i) THEMES[t].side.push(null);
+    live.filter(e => e.kind === kind).map(e => e.m).forEach(o => { o.geometry = g; o.material = m; o.customDepthMaterial = undefined; o.receiveShadow = true; }); if (THEMES[t].side.length === i) THEMES[t].side.push(null);
   }
   for (const k in warmed) if (SCANNED[k]) delete warmed[k]; if (TH >= 0) soon(TH);
 }
