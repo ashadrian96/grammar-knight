@@ -90,10 +90,10 @@ def W_build():
     # ---------- glasses: two round rings of gold that sit on the nose ----------
     U = lambda x, y, z: Vector((x * SZ, .06 + y * SZ, z * SZ)); SZ = .56; g = []
     for s in S2:
-        R0, cx, cy, cz, tn = .118, .168, .418, .352, .30; ring = lambda a, r=R0: U(s * (cx + math.cos(a) * r * math.cos(tn)), cy + math.sin(a) * r * .98, cz - math.cos(a) * r * math.sin(tn))
+        R0, cx, cy, cz, tn = .146, .186, .420, .360, .30; ring = lambda a, r=R0: U(s * (cx + math.cos(a) * r * math.cos(tn)), cy + math.sin(a) * r * .98, cz - math.cos(a) * r * math.sin(tn))
         g.append(H_It(H_tube([tuple(ring(i * pi / 14)) for i in range(28)], .0052, 28, 6, closed=True), GO, 180))
-        g.append(H_It(H_tube([tuple(U(*q)) for q in ((s * .280, .430, .316), (s * .345, .440, .23), (s * .395, .440, .08), (s * .415, .43, -.06))], .0040, 12, 5), GO, 180))
-    g.append(H_It(H_tube([tuple(U(*q)) for q in ((-.058, .425, .386), (-.025, .446, .412), (.025, .446, .412), (.058, .425, .386))], .0052, 8, 6), GO, 180))
+        g.append(H_It(H_tube([tuple(U(*q)) for q in ((s * .325, .440, .316), (s * .385, .448, .23), (s * .425, .445, .08), (s * .435, .43, -.06))], .0040, 12, 5), GO, 180))
+    g.append(H_It(H_tube([tuple(U(*q)) for q in ((-.048, .430, .402), (-.022, .448, .418), (.022, .448, .418), (.048, .430, .402))], .0052, 8, 6), GO, 180))
     copy_ = lambda L: [H_It(i.bm.copy(), i.col, i.sharp) for i in L]
     # ---------- his hat: the old one, made for the smaller head ----------
     def brim(a): return .030 * math.sin(2 * a + .6) - .02 * math.cos(2 * a) + .022 * math.cos(3 * a)
@@ -110,7 +110,7 @@ def W_build():
     p, m = fr_hit(CT, 0, .8); hat += [P_(fr_on(fr_star(.15, .05), p, V3((0, .12, 1)), .035), HG), P_(fr_on(fr_lathe_z([(0, .045), (.022, .038), (.036, .018), (.036, 0)], 12), p, V3((0, .12, 1)), .06), '#6fe9ff|crystal')]
     for a, y, r in ((.75, .95, .055), (-.8, .92, .045), (-.2, 1.08, .04), (1.7, .88, .05), (-1.75, 1.0, .05), (2.6, .92, .06), (3.5, 1.05, .05), (4.0, .88, .04), (.35, 1.22, .035), (3.0, 1.2, .04)): hat.append(P_(fr_on(fr_star(r, .013), *fr_hit(CT, a, y), .006, a * 3), HG))
     hat += [P_(fr_tube([(.39, 1.13, -.37), (.395, 1.07, -.37)], .008, 4, 1), HG), P_(fr_join([fr_at(fr_star(.075, .03), .395, 1.0, -.37), fr_at(fr_star(.075, .03), .395, 1.0, -.37, 0, pi)]), HG)]
-    HK = .74; MH = Matrix.Translation(Vector((0, .478, -.058))) @ Matrix.Rotation(-.12, 4, 'X') @ Matrix.Scale(HK, 4) @ Matrix.Translation(Vector((0, -.655, 0))); hi = []
+    HK = .74; MH = Matrix.Translation(Vector((0, .470, -.052))) @ Matrix.Rotation(-.12, 4, 'X') @ Matrix.Scale(HK, 4) @ Matrix.Translation(Vector((0, -.655, 0))); hi = []
     for q in fr_fit(hat, 3600): bm = part_mesh(q) if q[0] != 'union' else q[2](); bm = bm.copy(); bm.transform(MH); hi.append(H_It(bm, q[1], 50))
     H_make('helm_wizard_0', copy_(g) + hi, ao=.4, reach=.25); H_make('helm_wizard_1', g, ao=.2, reach=.1)
     # ---------- the staff: three roots twisted round each other, that hold a blue crystal. Local y: 0 = where he holds it ----------

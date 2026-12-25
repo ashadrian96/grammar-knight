@@ -153,7 +153,7 @@ const HATS = [
 // How each hat sits on a head. down: how far below the top of the head its edge goes; r: the inside size of its edge; min, max: how much it may shrink or grow.
 const HATSIT = { party: { down: .075, r: .25, min: .85, max: 1.1 }, flower: { down: .2, r: .435, min: .8, max: 1.2 }, viking: { down: .25, r: .5, min: .8, max: 1.2 }, top: { down: .13, r: .365, min: .85, max: 1.15 }, crown: { down: .13, r: .355, min: .85, max: 1.2 } };
 // Small changes by hand for one head, or for one hat on one head ('panda' or 'panda_top'): [higher, z, size]
-const HATFIT = { robot_viking: [.05, -.01, 1.09], robot_flower: [.06, 0, 1.02], ninja_viking: [.03, 0, 1.04], leo_viking_a: [.03, .01, 1.08], leo_crown_a: [-.035, 0, 1.05], leo_top_a: [-.03, 0, 1.05], leo_party_a: [-.03, 0, 1.03] };
+const HATFIT = { wizard: [-.035, 0, 1.04], robot_viking: [.05, -.01, 1.09], robot_flower: [.06, 0, 1.02], ninja_viking: [.03, 0, 1.04], leo_viking_a: [.03, .01, 1.08], leo_crown_a: [-.035, 0, 1.05], leo_top_a: [-.03, 0, 1.05], leo_party_a: [-.03, 0, 1.03] };
 const hatFits = {};
 // Measure the head and find [height, z, size] for the hat, so that it touches the hair or helmet all round and never floats.
 function hatFit(id, hat) {

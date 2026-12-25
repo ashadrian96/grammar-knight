@@ -2,7 +2,7 @@
 // The shapes come from blender/cast_wizardbody.py (real/wizard_body.js), the face, hair and beard from tools/build_elders.py (real/wizard.js).
 // About 70, wise and kind and a little clumsy: slightly bent, he leans on his staff, strokes his beard, and his robe, sleeves, hair and beard follow late.
 ROLES.wizard = {
-  look: { size: .56, y: .06, z: 0, eyes: .9 }, freeHair: true,
+  look: { size: .56, y: .06, z: 0, eyes: 1.1 }, freeHair: true,
   rig: { leg: [.10, .96], body: .98, arm: [.232, 1.468], hand: .6, head: 1.545, cape: [1.5, -.17, .84], shield: .72, slide: -.12 },
   feet: [[-.115, -.02, -.22], [.15, .05, .34]], back: [-.02, -.10, -.42], clear: { leg: .18, torso: [[1.3, .28], [1.0, .3]], head: [.34, .42] },
   // Where his left hand goes: [out, up, forward] from the shoulder, then where the elbow points. His right hand always holds the staff (mossStaff).
@@ -11,7 +11,7 @@ ROLES.wizard = {
     wide: { L: [.42, -.12, .24, .5, -1, -.5], b: [-.06, 0, 0] }, shrug: { L: [.26, -.24, .28, .6, -1, -.6] }, think: { L: [-.17, -.03, .33, .8, -.9, .1], h: [.06, -.12, .08] }, clasp: { L: [-.20, -.26, .33, .9, -.5, -.2], h: [.07, 0, .06] },
     hips: { L: [.02, -.40, .14, 1, .1, -.5], b: [-.03, 0, 0] }, hug: { L: [-.24, -.16, .32, .8, -1, 0] }, beard: { L: [-.17, -.10, .34, .8, -.9, .1], h: [.05, .08, .05] }
   },
-  mix: { calm: { MTH_Fun: 1, BRW_Fun: .4, BRW_Surprised: .25, EYE_Joy: .1 }, happy: { MTH_Fun: 1.5, BRW_Fun: .5, BRW_Surprised: .3, EYE_Joy: .22 }, joy: { MTH_Joy: .85, EYE_Joy: 1, BRW_Fun: .8, BRW_Surprised: .6 }, brave: { MTH_Fun: .9, BRW_Angry: .8, EYE_Angry: .3 } },
+  mix: { calm: { MTH_Fun: 1.45, BRW_Fun: .4, BRW_Surprised: .2, EYE_Surprised: .2, EYE_Angry: -.45 }, happy: { MTH_Fun: 1.8, BRW_Fun: .5, BRW_Surprised: .4, EYE_Surprised: .3, EYE_Angry: -.45 }, joy: { MTH_Joy: .85, EYE_Joy: 1, BRW_Fun: .8, BRW_Surprised: .6 }, wow: { MTH_O: .9, BRW_Surprised: 1.4, EYE_Surprised: 1 }, brave: { MTH_Fun: .9, BRW_Angry: .8, EYE_Angry: .3 } },
   talk: ['open', 'offer', 'beard', 'chest', 'firm', 'open', 'shrug', 'offer'],
   act(u, r, m, dt) { // before the bones: his bent back
     const go = 1 - (r.l.still === undefined ? 1 : r.l.still), big = m.w; m.c[0] += .13 * (1 - big) - .03 * go; m.h[0] += .03 * (1 - big);
@@ -21,7 +21,7 @@ ROLES.wizard = {
   after(u, r, dt) {
     dt = Math.min(dt, .04); if (!r.ms && FACES.wizard) FACES.wizard.mix = r.C.mix; const g = r.ms || (r.ms = { q: null, vy: 0, y: 0, on: 0 }), y = u.g.position.y + r.b.hips.position.y; if (dt > 0) { if (g.on) g.vy += (Math.max(-9, Math.min(9, (y - g.y) / dt)) - g.vy) * Math.min(1, dt * 14); g.y = y; g.on = 1; }
     mossStaff(u, r, g, dt); mossSleeve(u, r, g, dt); mossRobe(u, r, g, dt); mossBeard(u, r, g, dt);
-    if (r.cape) { const k = r.cape.bones; k[0].rotation.x += .10; k[1].rotation.x += .07 + .4 * Math.max(0, g.q[4][0] - .2); k[2].rotation.x += .05; } // the cape lies outside of the robe
+    if (r.cape) { const k = r.cape.bones; k[0].rotation.x += .03; k[1].rotation.x += .02 + .4 * Math.max(0, g.q[4][0] - .2); } // the cape lies outside of the robe
   }
 };
 const wzA = new THREE.Vector3(), wzB = new THREE.Vector3(), wzC = new THREE.Vector3(), wzD = new THREE.Vector3(), wzP = new THREE.Vector3(), wzQ = new THREE.Quaternion(), wzR = new THREE.Quaternion(), wzH = new THREE.Quaternion(), wzT = new THREE.Quaternion(), wzE = new THREE.Euler(), wzM = new THREE.Matrix4(), wzN = new THREE.Matrix4();
@@ -90,9 +90,11 @@ function mossBeard(u, r, g, dt) {
   hang('hL', .8, S[1] * .5, S[4] * .6 + .02 * go * flap); hang('hR', .8, S[1] * .5, S[4] * .6 - .02 * go * flap); hang('hB', .8, -S[1] * .5 + .10 * go + .03 * go * flap, S[4] * .6);
   // The jaw takes the beard along when he talks; a smile lifts the moustache
   const W = f.w || {}, open = (W.MTH_A || 0) + (W.MTH_O || 0) * .8 + (W.MTH_Surprised || 0) + (W.MTH_Joy || 0) * .8, glad = Math.min(1, (W.MTH_Fun || 0) * .5 + (W.MTH_Joy || 0)), P = B.jaw.userData.at; B.jaw.position.set(P[0], P[1] - .020 * open, P[2] - .010 * open); B.mL.rotation.z = .10 * glad + .05 * open; B.mR.rotation.z = -.10 * glad - .05 * open;
+  // The brows: up for surprise, the inner ends down when he is angry, up when he is sad
+  const up = (W.BRW_Surprised || 0) * .036 + (W.BRW_Fun || 0) * .008 + (W.BRW_Joy || 0) * .012 - (W.BRW_Angry || 0) * .020, tilt = (W.BRW_Angry || 0) * .20 - (W.BRW_Sorrow || 0) * .19; for (const [n, s] of [['brL', 1], ['brR', -1]]) { const o = B[n], a = o.userData.at; o.position.set(a[0] - s * .012 * (W.BRW_Angry || 0), a[1] + up, a[2]); o.rotation.z = s * tilt; }
 }
 function growBeard(f) {
-  const d = f.A.d, K = d.beard, names = ['skull', 'jaw', 'b1', 'b2', 'b3', 'mL', 'mR', 'hL', 'hR', 'hB'], UPB = { jaw: 'skull', b1: 'jaw', b2: 'b1', b3: 'b2', mL: 'skull', mR: 'skull', hL: 'skull', hR: 'skull', hB: 'skull' }; if (!K) return null;
+  const d = f.A.d, K = d.beard, names = ['skull', 'jaw', 'b1', 'b2', 'b3', 'mL', 'mR', 'hL', 'hR', 'hB', 'brL', 'brR'], UPB = { jaw: 'skull', b1: 'jaw', b2: 'b1', b3: 'b2', mL: 'skull', mR: 'skull', hL: 'skull', hR: 'skull', hB: 'skull', brL: 'skull', brR: 'skull' }; if (!K) return null;
   if (!d.beardGeo) { const bin = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }, g = d.beardGeo = new THREE.BufferGeometry(), at = (n, a, k) => g.setAttribute(n, new THREE.BufferAttribute(a, k)); at('position', Float32Array.from(new Int16Array(bin(K[0]).buffer), v => v / d.s), 3); at('normal', Float32Array.from(new Int8Array(bin(K[1]).buffer), v => v / 127), 3); at('uv', Float32Array.from(new Uint16Array(bin(K[2]).buffer), v => v / 65535), 2); g.setIndex(new THREE.BufferAttribute(new Uint16Array(bin(K[3]).buffer), 1)); at('skinIndex', bin(K[4]), 4); at('skinWeight', Float32Array.from(bin(K[5]), v => v / 255), 4); }
   const at = d.beardBones, o = {}, L = names.map((n, i) => { const b = o[n] = new THREE.Bone(), p = UPB[n] ? at[names.indexOf(UPB[n])] : [0, 0, 0]; b.position.set(at[i][0] - p[0], at[i][1] - p[1], at[i][2] - p[2]); b.userData.at = b.position.toArray(); if (UPB[n]) o[UPB[n]].add(b); return b; });
   const mat = f.M.beard = animeMat('hair', f.A); mat.skinning = true; const m = new THREE.SkinnedMesh(d.beardGeo, mat); m.castShadow = true; m.frustumCulled = false; m.userData.vel = 1; f.g.add(o.skull, m); m.bind(new THREE.Skeleton(L, at.map(p => new THREE.Matrix4().makeTranslation(-p[0], -p[1], -p[2]))), new THREE.Matrix4()); return o;

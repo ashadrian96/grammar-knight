@@ -9,7 +9,7 @@ from PIL import Image, ImageFilter
 WHO = sys.argv[1]; D = sys.argv[3]; rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float); st = lambda a, b, v: (lambda q: q * q * (3 - 2 * q))(np.clip((np.asarray(v, float) - a) / (b - a), 0, 1)); G = lambda v, s: np.exp(-(np.asarray(v, float) / s) ** 2)
 LOOK = dict(
     gold=dict(eyes=(1.06, 1.08), iris=['#3a1c0c', '#8a4f22', '#e0a050'], pupil='#1c0d08', skin='#cc905f', shade='#a5633f', blush='#c4553c', line='#2e1710', brow=['#3b2013', '#6b3f22'], hair=['#2a140c', '#54301b', '#80502c', '#d59a5e'], ring=.55, jaw=.13, nose=(1.62, .022, .030)),
-    wizard=dict(eyes=(1.10, 1.10), iris=['#1d4684', '#4b8fd6', '#b4ecff'], pupil='#10203c', skin='#eec19b', shade='#cf9272', blush='#e5806c', line='#4a3a44', brow=['#aab2c8', '#f6f7fb'], hair=['#7683a6', '#abb5cd', '#dde2ec', '#ffffff'], ring=.7, jaw=.03, nose=(1.72, .034, .040)))[WHO]
+    wizard=dict(eyes=(1.34, 1.36), iris=['#1a4a94', '#4a9be6', '#c4f2ff'], pupil='#10203c', skin='#f6cfae', shade='#dda184', blush='#f0806e', line='#4a3a44', brow=['#aab2c8', '#f6f7fb'], hair=['#5f6da6', '#98a6d2', '#ccd5ec', '#fbfcff'], ring=1.2, fine=.35, tone=(1, .96, .87, .80), jaw=.05, nose=(1.45, .024, .010)))[WHO]
 KEEP = 'BRW_Fun BRW_Sorrow BRW_Angry BRW_Joy BRW_Surprised EYE_Close EYE_Joy EYE_Angry EYE_Sorrow EYE_Surprised MTH_Up MTH_Down MTH_A MTH_O MTH_E MTH_Fun MTH_Joy MTH_Sorrow MTH_Angry MTH_Surprised'.split()
 # ---------- the face ----------
 b = open(sys.argv[2], 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); raw = b[28 + n:]
@@ -57,7 +57,7 @@ def curve(pts, n):
     p = np.array([2 * np.array(pts[0]) - pts[1], *pts, 2 * np.array(pts[-1]) - pts[-2]], float); o = []
     for i in range(n + 1): t = i / n * (len(pts) - 1); k = min(int(t), len(pts) - 2); t -= k; a, b, c_, d_ = p[k:k + 4]; o.append(.5 * (2 * b + (c_ - a) * t + (2 * a - 5 * b + 4 * c_ - d_) * t * t + (3 * b - a - 3 * c_ + d_) * t ** 3))
     return np.array(o)
-SETS = {'hair': [], 'beard': []}; SEG = ((-1, -.12), (-.5, .72), (.12, 1), (.62, .62), (1, -.12))
+SETS = {'hair': [], 'beard': []}; SEG = ((-1, -.12), (-.5, .72), (.12, 1), (.62, .62), (1, -.12)) if WHO == 'gold' else ((-1, -.15), (-.72, .48), (-.3, .88), (.2, 1), (.66, .66), (1, -.15))
 def blade(pts, w, th=.4, u=0, n=8, mid=(0, .5, -.1), root=.6, to='hair', tip=1.7, bone=None):  # open below: nobody sees that side
     c_ = curve(pts, n); V, uv, F = [], [], []; m_ = len(SEG)
     for i, p in enumerate(c_):
@@ -94,7 +94,7 @@ def join(L):
     for v, m, t, f, bone in L: V.append(v); Nn.append(m); uv.append(t); F.append(f + o); o += len(v); B += [bone] * len(v)
     return np.concatenate(V), np.concatenate(Nn), np.concatenate(uv), np.concatenate(F).ravel(), B
 hP, hN, hU, hI, _ = join(SETS['hair']); bP, bN, bU, bI, bB = join(SETS['beard'])
-d = bP - np.array([0, .22, -.12]); d /= np.linalg.norm(d, axis=1, keepdims=True); bN = bN * .45 + d * .55
+d = bP - np.array([0, .22, -.12]); d /= np.linalg.norm(d, axis=1, keepdims=True); bN = bN * (.45 if WHO == 'gold' else .36) + d * (.55 if WHO == 'gold' else .64)
 si, sw = np.zeros((len(bP), 4), 'u1'), np.zeros((len(bP), 4))
 for i, (p, w) in enumerate(zip(bP, bB)):
     q = BW(p, w); k = sorted(q.items(), key=lambda e: -e[1])[:4]
@@ -137,7 +137,7 @@ a = load('M00_000_00_FaceEyeline_00'); g = np.asarray(a.convert('L')).astype(flo
 bh, bw_ = 256, 1024; o = np.zeros((bh, bw_, 4)); c0, c1 = map(rgb, LOOK['brow']); yy, xx = np.mgrid[0:bh, 0:bw_] + .5; ub = UVraw['FaceBrow']; bx = P[SP['FaceBrow']]; o[..., :3] = c0
 for half in (0, 1):
     m = (ub[:, 0] > .5) == bool(half); u0, u1, v0, v1 = ub[m, 0].min() * bw_, ub[m, 0].max() * bw_, ub[m, 1].min() * bh, ub[m, 1].max() * bh; inner = u1 if abs(bx[m][ub[m, 0].argmax(), 0]) < abs(bx[m][ub[m, 0].argmin(), 0]) else u0; outer = u0 + u1 - inner; L = outer - inner; mid_, hh = (v0 + v1) / 2, (v1 - v0) / 2
-    for i in range(BROW['n']):
+    for i in range(BROW.get('n', 0)):
         s = (i + .5) / BROW['n']; r1, r2 = rnd.rand(2); lane = ((i * 7) % 5 - 2) / 2; h0 = BROW['fat'](s) * hh; a0 = np.array([inner + L * (.04 + .74 * s), mid_ + lane * h0 * .55]); ln = L * BROW['len'] * (.8 + .4 * r1); a1 = a0 + np.array([ln, -hh * BROW['up'](s) * (.8 + .5 * r2)]); ctrl = (a0 + a1) / 2 + np.array([0, -hh * .12]); col = c0 + (c1 - c0) * (.25 + .75 * r2); wd = hh * BROW['w'] * (.8 + .4 * r1)
         for q in np.linspace(0, 1, 40): c = (1 - q) ** 2 * a0 + 2 * q * (1 - q) * ctrl + q * q * a1; R_ = wd * (1 - q ** 1.6 * .95) * min(1, .4 + q * 4); x0, x1, y0, y1 = [int(v) for v in (max(0, c[0] - R_ - 2), min(bw_, c[0] + R_ + 3), max(0, c[1] - R_ - 2), min(bh, c[1] + R_ + 3))]; k = np.clip(R_ + .7 - np.hypot(xx[y0:y1, x0:x1] - c[0], yy[y0:y1, x0:x1] - c[1]), 0, 1); z = o[y0:y1, x0:x1]; z[..., :3] += (col - z[..., :3]) * k[..., None]; z[..., 3] = np.maximum(z[..., 3], k * 255)
 pic['FaceBrow'] = Image.fromarray(o.clip(0, 255).astype('u1'), 'RGBA')
@@ -146,8 +146,8 @@ arr = np.asarray(at).copy(); m = arr[..., 3] == 0; arr[m, :3] = lin; arr[640:896
 # four painted blades of hair: dark at the root, light over the bend, a broken band of shine, fine lines
 hair = Image.new('RGB', (1024, 512)); rs = np.random.RandomState(7); yy, xx = np.mgrid[0:512, 0:256]; v, q = yy / 512, (xx + .5) / 256; c = [rgb(h) for h in LOOK['hair']]
 for i in range(4):
-    e = np.interp(q[0], np.linspace(0, 1, 30), rs.rand(30))[None]; e2 = np.interp(q[0], np.linspace(0, 1, 12), rs.rand(12))[None]; fold = np.interp(q, [0, .1, .32, .5 + .1 * (i % 2), .8, 1], [.10, .42, .62, .74, .50, .20]); t = fold + .26 * (e - .5) + .18 * (e2 - .5) + .22 * st(.2, .45, v) - .34 * st(.34, .08, v) - .12 * st(.8, 1, v); t = t.clip(0, 1)[..., None]; h = np.where(t < .5, c[0] + (c[1] - c[0]) * t * 2, c[1] + (c[2] - c[1]) * (t * 2 - 1))
-    e3 = np.interp(q[0], np.linspace(0, 1, 9), rs.rand(9))[None]; band = st((.012 + .032 * e3) * 1.5, (.012 + .032 * e3) * .5, np.abs(v - (.45 + .03 * np.sin(q * 5 + i)))) * st(.08, .3, q) * st(.95, .7, q); h = h + (c[3] - h) * (band * LOOK['ring'] * .6)[..., None]; hair.paste(Image.fromarray(h.clip(0, 255).astype('u1')), (i * 256, 0))
+    e = np.interp(q[0], np.linspace(0, 1, 30), rs.rand(30))[None]; e2 = np.interp(q[0], np.linspace(0, 1, 12), rs.rand(12))[None]; fold = np.interp(q, [0, .1, .32, .5 + .1 * (i % 2), .8, 1], [.10, .42, .62, .74, .50, .20]); t = fold + LOOK.get('fine', 1) * (.26 * (e - .5) + .18 * (e2 - .5)) + .22 * st(.2, .45, v) - .34 * st(.34, .08, v) - .12 * st(.8, 1, v); t = t.clip(0, 1)[..., None]; h = np.where(t < .5, c[0] + (c[1] - c[0]) * t * 2, c[1] + (c[2] - c[1]) * (t * 2 - 1))
+    e3 = np.interp(q[0], np.linspace(0, 1, 9), rs.rand(9))[None]; band = st((.012 + .032 * e3) * 1.5, (.012 + .032 * e3) * .5, np.abs(v - (.45 + .03 * np.sin(q * 5 + i)))) * st(.08, .3, q) * st(.95, .7, q); h = h + (c[3] - h) * (band * LOOK['ring'] * .6)[..., None]; h = h * np.array([1 - (1 - LOOK.get('tone', (1, 1, 1, 1))[i]) * k_ for k_ in (1.1, 1, .7)]); hair.paste(Image.fromarray(h.clip(0, 255).astype('u1')), (i * 256, 0))
 def webp(im, q): o = io.BytesIO(); im.save(o, 'WEBP', quality=q, method=6, alpha_quality=90, exact=True); return 'data:image/webp;base64,' + base64.b64encode(o.getvalue()).decode()
 out['pics'] = [webp(at, 88), webp(hair, 80)]
 who = dict(gold='King Aurum', wizard='Wizard Moss')[WHO]; s = f"// {who}'s painted face, hair and beard. The face is from a CC0 model by the VRoid Project, changed for this game. Made by tools/build_elders.py. Do not edit by hand.\nanimeData(" + json.dumps(out, separators=(',', ':')) + f", '{WHO}');\n"; open(f'real/{WHO}.js', 'w', newline='').write(s); print(f'real/{WHO}.js', len(s) // 1024, 'KB', 'face', len(I) // 3, 'hair', len(hI) // 3, 'beard', len(bI) // 3, 'pictures', [len(p) // 1024 for p in out['pics']])
