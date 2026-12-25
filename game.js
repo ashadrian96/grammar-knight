@@ -240,6 +240,7 @@ function setCam(mode) {
   if (mode === 'room') { const n = innerWidth <= 640 && tall < 1; camP.set(0, 2, n ? 14.5 : Math.max(9.5, 7.4 * innerHeight / (innerWidth * .46 - 12))); /* four knights fit beside the page */ camL.set(0, 1.3, 0); shift(n ? 0 : -.27, n ? -.3 : 0); }
   if (mode === 'scene') { camP.set(0, 2.7, tall < .8 ? 14 : tall < 1.3 ? 10.5 : 9); camL.set(0, 1.9, 0); shift(0, tall < .8 ? -.08 : -.13); }
   if (mode === 'lesson') { const n = tall < 1.1; camP.set(0, 2.3, n ? 13 : tall < 1.6 ? 9.6 : 7.8); camL.set(0, 1.6, 0); shift(n ? 0 : tall < 1.6 ? .27 : .25, n ? .035 : -.12); }
+  if (mode === 'win') { const n = tall < 1; camP.set(0, 1.9, n ? 11.5 : 7.4); camL.set(0, 1.3, 0); shift(n ? 0 : tall > 1.9 ? -.28 : -.26, n ? -.3 : .02); } // the winner stands above the card, or beside it
   if (mode === 'run') { camP.set(0, 4.7, 7.4); camL.set(0, 1.5, -6); shift(0, 0); }
   camera.updateProjectionMatrix(); camNow.copy(camP); lookNow.copy(camL);
 }
@@ -907,7 +908,13 @@ function results(title, text, stars, right, asked, coins, miss, next, fn) {
   hideStars(); mode = 'result'; arc.visible = dome.visible = rim.visible = dragon.visible = false; HA.slash = HA.block = HA.k = 0; $('slowmo').style.opacity = 0; Sound.tempo(1); $('quiz').hidden = true; $('rTitle').textContent = title; $('rText').textContent = text; $('stars').hidden = stars < 0; $('stars').innerHTML = [0, 1, 2].map(i => i < stars ? I.star : I.star.replace('class="ico"', 'class="ico off"')).join('');
   $('nums').innerHTML = `<div><b>${right} of ${asked}</b>right</div><div><b>${coins}</b>coins</div><div><b>${Math.round(R.score)}</b>points</div>`;
   const seen = [...new Map(miss.map(m => [m.s, m])).values()]; $('fix').hidden = !seen.length; $('fix').innerHTML = '<h3>Read these again</h3><ul>' + seen.map(m => `<li>${paint(m.s, `<span class="bad-w cross">${esc(m.bad)}</span> <span class="fill">${esc(m.a)}</span>`)}<small>${paint(m.tip)}</small></li>`).join('') + '</ul>';
-  $('rLearn').hidden = !(R.story && stars < 0); $('rNext').textContent = next; $('rNext').onclick = fn; show('result'); Sound.calm(true); save();
+  $('rLearn').hidden = !(R.story && stars < 0); $('rNext').textContent = next; $('rNext').onclick = fn; $('result').classList.toggle('won', R.won); if (R.won) winner(); show('result'); Sound.calm(true); save();
+}
+// The winner turns to us and cheers. Nothing on the road stands in front of him.
+function winner() {
+  hero.position.set(0, 0, 0); hero.rotation.set(0, 0, 0); hero.visible = true; hero.children[1].scale.setScalar(1.3); redden(hero, false); gates.visible = false; $('hint').hidden = true;
+  for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (e.type !== 'deco' || Math.abs(e.x) < 10 && Math.abs(R.d - e.w) < 14 && R.d - e.w > -3) drop(i); }
+  setCam('win'); for (let i = 0; i < 24; i++) bit(rnd(-1.6, 1.6), rnd(3, 4.4), rnd(-.8, .8), rnd(-1.2, 1.2), rnd(.5, 3), 0, pick(['#ffe14d', '#ffd23f', '#fff7c2']), rnd(.1, .2), rnd(1.4, 2.4), 3);
 }
 function chapterDone() {
   const ch = R.ch, r = R.chRight; P.open = Math.max(P.open, Math.min(4, ch + 1)); if (ch !== 4) Sound.fx('win'); const st = !R.chMiss.length ? 3 : R.chMiss.length < 2 ? 2 : 1; hero.visible = true;
