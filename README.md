@@ -64,7 +64,7 @@ Teachers: open [teacher-guide.html](https://ashadrian96.github.io/grammar-knight
 - `laser.js`: Artiea's hand laser and the explosions.
 - `act.js`: how the characters act: faces, feelings (`MOODS`), arm movements (`GESTURES`), and mouths that follow the voices.
 - `shows.js`: the short scenes in the story. `CUES` says which line starts which scene.
-- `audio.js`: sounds, music, and where each spoken line starts and ends. `voice.js` holds the recordings as data.
+- `audio.js`: sounds, music, and where each spoken line starts and ends. `voice1.js` (the story and the first lesson, loaded early) and `voice.js` (all the others) hold the recordings as data.
 - `music.js` and `music/`: the music and sound effects, and `CREDITS.md`, which says where they come from.
 - `voice/`: the recordings, and `RECORDING-SCRIPT.md` for adding lines.
 - `blender/build_models.py`: builds the 3D models and writes `meshes.js`. Run it with Blender 4.5:
@@ -73,7 +73,7 @@ Teachers: open [teacher-guide.html](https://ashadrian96.github.io/grammar-knight
 - `fx.js`: the best-looking extras and the **Graphics** screen (`EXTRAS`, `PRESETS`): puddles with ripples and reflections, deep road stones, sun beams, smoke, hot air, motion blur, sharp shadows, light through leaves. Add `?fx=0` to `?fx=3` to the address to test one preset.
 - **Slow devices:** on Auto, the game lowers its own graphics when it runs slowly (first `fxSlower` in `fx.js`, then `lessRich` in `look.js`, then `lighten` in `game.js`). A preset that somebody chose stays as it is.
 - `sw.js`: keeps the game's files on the device, so the next visit does not download them again and works without internet.
-- **After a change to a file in `real/`, `shapes/` or `lib/`, or to `music.js` or `voice.js`, run `python3 tools/stamp.py` (or `build.ps1`).** It marks the new files in `index.html`. Without it, devices keep using the old ones. The other files need no mark.
+- **After a change to a file in `real/`, `shapes/` or `lib/`, or to `music.js`, `voice1.js` or `voice.js`, run `python3 tools/stamp.py` (or `build.ps1`).** It marks the new files in `index.html`. Without it, devices keep using the old ones. The other files need no mark.
 - `icons/` and `manifest.webmanifest`: the game icon for browser tabs and home screens, and the picture for shared links. Made by `tools/build_icons.py`; after a change, raise the `?i=2` in `index.html`, `manifest.webmanifest` and `build.ps1`.
 - `build.ps1`: makes `grammar-knight-offline.html` again after you change something. Paste its contents into PowerShell in this folder, or run it.
 

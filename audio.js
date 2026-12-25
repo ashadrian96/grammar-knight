@@ -1,6 +1,6 @@
 // GRAMMAR KNIGHT: SOUND. Music and real effects come from music.js. The tunes and beeps made live here fill in until it has loaded. Story voices are recordings (voice.js); questions use the device's own voice.
 const Sound = (() => {
-  let ac, master, musicBus, noise, on = true, voice = true, tune = null, step = 0, next = 0, calm = false, tempo = 1, voiceBus, playing = null, pending = null, songs, musicOn = true, fed = false, wanted, ear, heardNow, mouth = { who: null, end: 0 }; const bufs = {};
+  let ac, master, musicBus, noise, on = true, voice = true, tune = null, step = 0, next = 0, calm = false, tempo = 1, voiceBus, playing = null, pending = null, songs, musicOn = true, fed = 0, late = 0, waits = false, wanted, ear, heardNow, mouth = { who: null, end: 0 }; const bufs = {};
   const hz = m => 440 * 2 ** ((m - 69) / 12);
 
   // The master volume. vol: 0 to 1 on the slider. Squared, because that is how ears hear it: half way sounds about half as loud. 1 is full.
@@ -83,7 +83,10 @@ const Sound = (() => {
 
   function schedule() {
     if (!ac || ac.state !== 'running') return; sing();
-    if (!fed && typeof VOICES !== 'undefined') { fed = true; const p = pending; pending = null; if (p) p(); moss(); } // voice.js arrives after the game has started
+    // voice1.js and voice.js arrive after the game has started, one after the other
+    const got = typeof VOICES === 'undefined' ? 0 : Object.keys(VOICES).length; if (got !== fed) { fed = got; const p = pending; pending = null; if (p) p(); moss(); }
+    // A line that waits for its recording: the button "Say it again" shows a speaker that gets bigger and smaller
+    late = pending ? late || Date.now() : 0; const wait = !!late && Date.now() - late > 400 && Date.now() - late < 60000; if (wait !== waits) { waits = wait; document.body.classList.toggle('voicelate', wait); }
     const live = song ? song.name === 'forest' : dead || !window.MUSIC && Date.now() - born > 8000; if (!live) return;
     if (tune === null || next < ac.currentTime - .3) next = ac.currentTime + .05;
     if (tune === null) return;
