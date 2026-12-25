@@ -988,7 +988,7 @@ function frame(t) {
       if (a > .03 && p > (LIGHT > 1 ? .6 : .8)) { renderer.setPixelRatio(p * .75); renderer.setSize(innerWidth, innerHeight, false); } }
     }
   }
-  warm(); update(dt); paintSky(); fxRender(mode === 'pause' ? 0 : dt);
+  warm(); update(dt); animeLight(); paintSky(); fxRender(mode === 'pause' ? 0 : dt);
 }
 
 Sound.set({ vol: DB.vol, on: DB.sound, music: DB.music, voice: DB.voice });
@@ -1010,4 +1010,4 @@ function keepFiles() {
   }).catch(() => {});
 }
 keepFiles();
-Promise.all([new Promise(ok => { const s = wearSets(P.eq); withShapes(s, ok); if (s.length) setTimeout(ok, FAST ? 6000 : 15000); }), Promise.race([Promise.all(['all', 0].map(k => REAL.wait && REAL.wait[k] || new Promise(ok => { const t = setInterval(() => { if (REAL.ok[k]) { clearInterval(t); ok(); } }, 100); }))), new Promise(ok => setTimeout(ok, FAST || typeof SHAPE_SETS === 'undefined' ? 6000 : 300))])]).then(begin);
+Promise.all([ANIME.wait, new Promise(ok => { const s = wearSets(P.eq); withShapes(s, ok); if (s.length) setTimeout(ok, FAST ? 6000 : 15000); }), Promise.race([Promise.all(['all', 0].map(k => REAL.wait && REAL.wait[k] || new Promise(ok => { const t = setInterval(() => { if (REAL.ok[k]) { clearInterval(t); ok(); } }, 100); }))), new Promise(ok => setTimeout(ok, FAST || typeof SHAPE_SETS === 'undefined' ? 6000 : 300))])]).then(begin);

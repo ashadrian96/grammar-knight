@@ -193,8 +193,9 @@ function buildHero(charId, eq = {}) {
   u.lL = limb([[own('h_leg', c.id), pal]], -.19, .64, 0); u.lR = limb([[own('h_leg', c.id), pal]], .19, .64, 0);
   u.body = limb([[own('h_body', c.id), pal], ...(c.robe && !MESHES['h_body_' + c.id] ? [['h_robe', pal]] : [])], 0, .66, 0);
   u.aL = limb([[own('h_arm', c.id), pal]], -.5, 1.27, 0); u.aR = limb([[own('h_arm', c.id), pal]], .5, 1.27, 0);
-  u.head = limb([[`head_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal], ...(hat.id === 'none' ? [] : [['hat_' + hat.id, pal, 0, ...hatFit(c.id, hat.id)]])], 0, 1.38, 0);
-  u.face = faceRig(`face_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal); u.head.add(u.face.g); // eyes, brows and mouth move (act.js)
+  const anime = c.id === 'leo' && ANIME.ok; // his face is painted (anime.js); helm_leo_0 is the helmet alone, helm_leo_1 the one that is worn under a hat
+  u.head = limb([[`${anime ? 'helm' : 'head'}_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal], ...(hat.id === 'none' ? [] : [['hat_' + hat.id, pal, 0, ...hatFit(c.id, hat.id)]])], 0, 1.38, 0);
+  u.face = anime ? buildAnime() : faceRig(`face_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal); u.head.add(u.face.g); // eyes, brows and mouth move (act.js)
   u.laser = c.laser ? 1 : 0; u.sword = c.laser ? laserHand(u) : limb([[own(c.staff ? 'staff' : 'sword', c.id), pal]], 0, -.47, .05); u.aR.add(u.sword); u.staff = !!c.staff; u.aim = AIM[c.staff ? 'staff' : 'rest'].slice();
   u.shield = c.laser ? digitalShield() : limb([[own('shield', c.id), pal]]); u.aL.rotation.z = -.2; u.aR.rotation.z = u.staff ? .5 : .2; grip(u, u.aim);
   // The arms hang in their own group. The other heroes hold the sword in the left hand; for Artiea the group is turned over, so his laser is in his right hand.
