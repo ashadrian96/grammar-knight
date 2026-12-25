@@ -15,16 +15,18 @@ const I = {
   run: svg('M13 1 4 14h6l-2 9 12-14h-7l3-8z'), who: svg('M12 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM2.500 22c0-5.500 4-8.500 9.500-8.500s9.500 3 9.500 8.500z'), shop: svg('M7 7a5 5 0 0 1 10 0h3l1 14H3L4 7zm2 0h6a3 3 0 0 0-6 0z'), cup: svg('M6 2h12v2h4v3a5 5 0 0 1-5 5 6 6 0 0 1-4 3v3h4v4H7v-4h4v-3a6 6 0 0 1-4-3 5 5 0 0 1-5-5V4h4zM4 6v1a3 3 0 0 0 2 2.800V6zm14 3.800A3 3 0 0 0 20 7V6h-2z'),
   send: svg('M18 2a4 4 0 1 1-3 6.600L9.900 11.200a4 4 0 0 1 0 1.600L15 15.400A4 4 0 1 1 14.100 17.200L9 14.600a4 4 0 1 1 0-5.200L14.100 6.800A4 4 0 0 1 18 2z'),
   sword: svg('M21 2v4L10.500 16.500l1.800 1.800-1.700 1.700-2.500-2.500L4.300 21.300 2.700 19.700l3.800-3.800L4 13.400l1.700-1.700 1.800 1.800L18 3z'), guard: svg('M12 1.500 21 4.500v7c0 5.500-4 9.500-9 11.500-5-2-9-6-9-11.500v-7z'),
+  off: svg('M3 9v6h4l6 5V4L7 9zm12.500.900 1.400-1.400 2.100 2.100 2.100-2.100 1.400 1.400-2.100 2.100 2.100 2.100-1.400 1.400-2.100-2.100-2.100 2.100-1.400-1.400 2.100-2.100z'),
   snd: svg('M3 9v6h4l6 5V4L7 9zm13-1v8a5 5 0 0 0 0-8zm0-4v2a7 7 0 0 1 0 12v2a9 9 0 0 0 0-16z'), mus: svg('M9 3v10.600a4 4 0 1 0 2 3.400V7h7V3z'), voice: svg('M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-6 5v-5H4a2 2 0 0 1-2-2V5c0-1.100.9-2 2-2zm3 4v2h10V7zm0 4v2h7v-2z')
 };
 
 // ---------- Saved data (this device only) ----------
 const KEY = 'grammar-knight-v1';
-let DB = { players: {}, cur: null, scores: [], sound: true, music: true, voice: true };
+let DB = { players: {}, cur: null, scores: [], sound: true, music: true, voice: true, vol: 1 };
 try { DB = { ...DB, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} };
 const newPlayer = (name, std = 1) => ({ name, std, coins: 0, owned: ['c:leo', 'h:none', 'k:none', 't:none'], eq: { char: 'leo', hat: 'none', cape: 'none', trail: 'none' }, open: 0, bags: {}, learned: {} });
 // An old or broken save must not stop the game: missing parts are filled in.
+if (typeof DB.vol !== 'number' || !(DB.vol > 0 && DB.vol <= 1)) DB.vol = 1;
 if (!DB.players || typeof DB.players !== 'object') DB.players = {}; if (!Array.isArray(DB.scores)) DB.scores = [];
 for (const k in DB.players) { const p = DB.players[k] = { ...newPlayer('Knight'), ...DB.players[k] }; p.eq = { ...newPlayer('').eq, ...p.eq }; p.std = [1, 2, 3].includes(p.std) ? p.std : 1; }
 if (!DB.players[DB.cur]) DB.cur = null;
@@ -253,8 +255,8 @@ function toMenu() {
 const purse = () => I.coin + (P.free ? '\u221e' : P.coins); // \u221e: a teacher turned on unlimited coins for this player
 function drawMenu() {
   $('whoBtn').innerHTML = `<img alt="" src="${charThumb(P.eq.char)}"><span>${esc(P.name)}<small>Standard ${P.std}</small></span>`;
-  $('purse').innerHTML = purse(); $('sndBtn').innerHTML = I.snd; $('voiceBtn').innerHTML = I.voice; $('musBtn').innerHTML = I.mus; $('musBtn').setAttribute('aria-pressed', DB.music);
-  $('sndBtn').setAttribute('aria-pressed', DB.sound); $('voiceBtn').setAttribute('aria-pressed', DB.voice);
+  $('purse').innerHTML = purse(); drawVol(); $('voiceBtn').innerHTML = I.voice; $('musBtn').innerHTML = I.mus; $('musBtn').setAttribute('aria-pressed', DB.music);
+  $('voiceBtn').setAttribute('aria-pressed', DB.voice);
 }
 $('playBtn').innerHTML = I.play + 'Play story'; $('endBtn').innerHTML = I.run + 'Endless run'; $('charBtn').innerHTML = I.who + 'Characters'; $('shopBtn').innerHTML = I.shop + 'Shop'; $('boardBtn').innerHTML = I.cup + 'Leaderboard'; $('shareBtn').innerHTML = I.send + 'Share'; $('sendBtn').innerHTML = I.send + 'Send'; $('pauseBtn').innerHTML = I.pause; $('swordBtn').innerHTML = I.sword + '<small><i>Space</i><b>Sword</b></small>'; gunName(); $('shieldBtn').innerHTML = I.guard + '<small><i>F</i><b>Shield</b></small>';
 document.querySelectorAll('[data-close]').forEach(b => { b.innerHTML = I.x; b.onclick = () => { if (!DB.cur) addPlayer('Knight'); toMenu(); }; });
@@ -282,7 +284,21 @@ async function addShortcut(showSteps) {
 $('addBtn').hidden = !canAdd(); $('addBtn').innerHTML = svg('M10.500 2h3v7H17l-5 5.500L7 9h3.500zM2 4h5v3H5v9h14V7h-2V4h5v15H2zM7 20h10v2.500H7z') + ADD_LABEL; $('addTitle').textContent = ADD_LABEL; $('addSteps').innerHTML = ADD_STEPS.map(s => `<li>${s}</li>`).join('');
 $('addBtn').onclick = () => addShortcut(() => show('addhow')); addEventListener('appinstalled', () => { $('addBtn').hidden = true; });
 $('gfxBtn').innerHTML = GEAR; $('gfxBtn').onclick = () => openGfx(toMenu); $('gfx2').onclick = () => openGfx(() => { show('hud', 'pause'); $('goOn').focus({ preventScroll: true }); }); $('gfxClose').innerHTML = I.x; $('gfxClose').onclick = () => gfxBack();
-$('sndBtn').onclick = () => { DB.sound = !DB.sound; Sound.set({ on: DB.sound }); save(); drawMenu(); };
+// The master volume: one slider for everything, behind the speaker button in the menu and in the pause screen. DB.sound false: muted, and the level is remembered.
+const VOLS = ['volMenu', 'volPause'].map(id => { const [mute, bar, num] = $(id).children; return { mute, bar, num }; });
+function drawVol() {
+  const v = DB.sound ? Math.round(DB.vol * 100) : 0; $('sndBtn').innerHTML = DB.sound ? I.snd : I.off; $('sndBtn').setAttribute('aria-pressed', DB.sound);
+  for (const { mute, bar, num } of VOLS) { mute.innerHTML = DB.sound ? I.snd : I.off; mute.setAttribute('aria-pressed', DB.sound); mute.setAttribute('aria-label', DB.sound ? 'Mute' : 'Sound on'); bar.value = v; num.textContent = v; }
+}
+function setVol(v, on) { DB.vol = v; DB.sound = on; Sound.set({ vol: v, on }); drawVol(); }
+for (const { mute, bar } of VOLS) {
+  mute.onclick = () => { setVol(DB.vol || .5, !DB.sound); save(); };
+  bar.oninput = () => { const v = bar.value / 100; setVol(v || DB.vol, v > 0); }; bar.onchange = () => { save(); Sound.fx('coin'); }; // a coin sound lets you hear the new level
+}
+function volOpen(on) { $('volMenu').hidden = !on; $('sndBtn').setAttribute('aria-expanded', on); }
+$('sndBtn').onclick = () => volOpen($('volMenu').hidden);
+addEventListener('pointerdown', e => { if (!$('volMenu').hidden && !e.target.closest('#volMenu, #sndBtn')) volOpen(false); }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('volMenu').hidden) { volOpen(false); $('sndBtn').focus(); } });
 $('musBtn').onclick = () => { DB.music = !DB.music; Sound.set({ music: DB.music }); save(); drawMenu(); };
 $('voiceBtn').onclick = () => { DB.voice = !DB.voice; Sound.set({ voice: DB.voice }); save(); drawMenu(); if (DB.voice) Sound.say('Well done!'); };
 
@@ -975,7 +991,7 @@ function frame(t) {
   warm(); update(dt); paintSky(); fxRender(mode === 'pause' ? 0 : dt);
 }
 
-Sound.set({ on: DB.sound, music: DB.music, voice: DB.voice });
+Sound.set({ vol: DB.vol, on: DB.sound, music: DB.music, voice: DB.voice });
 function begin() {
   if (REAL.on) return; REAL.on = 1; actorsReady(); for (const k in REAL.ok) realReady(isNaN(k) ? k : +k);
   fxStart(); if (wasSlow && fxAuto()) lighten(1); setTheme(0); renderer.setSize(innerWidth, innerHeight, false); MP.init(); TURNS.init(); toMenu(); $('load').hidden = true; MP.arrive(); requestAnimationFrame(frame); Sound.start(); // plays at once where the browser allows it

@@ -18,6 +18,7 @@ Based on the grammar lists in the Dokumen Kurikulum Tahun 1 (KP2027) and the DSK
 
 - **Online:** [ashadrian96.github.io/grammar-knight](https://ashadrian96.github.io/grammar-knight/). The menu opens after about 1 MB. The other models, pictures, music and voices (about 25 MB) follow while you are in the menu. They are then kept on the device: the next visit downloads only what has changed.
 - **Shortcut:** press **Add to desktop** in the menu (**Add to home screen** on a phone or tablet). After one full visit it also opens without internet, but playing with friends needs it.
+- **Volume:** press the speaker in the menu, or use the slider in the pause screen. It changes music, effects and voices together.
 - **Graphics:** press the gear in the menu, or **Graphics** in the pause screen. Choose Auto, Low, Medium, High or Ultra, or turn single effects on and off.
 - **Without internet:** download `grammar-knight-offline.html` and double-click it. It is the whole game in one file and works without internet.
 - **Editable copy:** open `index.html`.

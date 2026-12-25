@@ -3,11 +3,13 @@ const Sound = (() => {
   let ac, master, musicBus, noise, on = true, voice = true, tune = null, step = 0, next = 0, calm = false, tempo = 1, voiceBus, playing = null, pending = null, songs, musicOn = true, fed = false, wanted, ear, heardNow, mouth = { who: null, end: 0 }; const bufs = {};
   const hz = m => 440 * 2 ** ((m - 69) / 12);
 
+  // The master volume. vol: 0 to 1 on the slider. Squared, because that is how ears hear it: half way sounds about half as loud. 1 is full.
+  let vol = 1; const loud = () => on ? .5 * vol * vol : 0;
   function start() {
     try {
       if (!ac) {
         ac = new (window.AudioContext || window.webkitAudioContext)();
-        master = ac.createGain(); master.gain.value = on ? .5 : 0; master.connect(ac.destination);
+        master = ac.createGain(); master.gain.value = loud(); master.connect(ac.destination);
         musicBus = ac.createGain(); musicBus.gain.value = .5; songs = ac.createGain(); songs.gain.value = musicOn ? 1 : 0; musicBus.connect(songs); songs.connect(master); born = Date.now();
         noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
         const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -550,7 +552,7 @@ const Sound = (() => {
   }
   function speak(text, who) {
     const man = who && who !== 'Princess Aria' && who !== 'Story', parts = clean(text).match(/[^.?!]+[.?!]*["']?/g) || [text];
-    lines = parts.map(s => s.trim()).filter(Boolean).map((s, i) => { const u = new SpeechSynthesisUtterance(s), [p, r] = TONE[who] || teach(s, i); u.voice = voiceFor(man); u.lang = u.voice ? u.voice.lang : 'en-GB'; u.pitch = p; u.rate = r; return u; });
+    lines = parts.map(s => s.trim()).filter(Boolean).map((s, i) => { const u = new SpeechSynthesisUtterance(s), [p, r] = TONE[who] || teach(s, i); u.voice = voiceFor(man); u.lang = u.voice ? u.voice.lang : 'en-GB'; u.pitch = p; u.rate = r; u.volume = vol * vol; return u; });
     const mine = lines; if (ac) musicBus.gain.setTargetAtTime(.2, ac.currentTime, .1);
     mine[mine.length - 1].onend = mine[mine.length - 1].onerror = () => { if (lines === mine && !playing && ac) musicBus.gain.setTargetAtTime(.5, ac.currentTime, .2); };
     mine.forEach(u => speechSynthesis.speak(u));
@@ -578,6 +580,6 @@ const Sound = (() => {
       return { who: mouth.who, level: Math.min(1, Math.sqrt(n / 128) / 26) };
     },
     clip(text, rate) { if (voice && on) play(text, rate); }, // a short shout over everything else
-    set(o) { if ('on' in o) { on = o.on; if (master) master.gain.value = on ? .5 : 0; if (!on) hush(); } if ('music' in o) { musicOn = o.music; if (songs) songs.gain.value = musicOn ? 1 : 0; } if ('voice' in o) { voice = o.voice; if (!voice) hush(); } }
+    set(o) { if ('vol' in o) vol = o.vol; if ('on' in o) { on = o.on; if (!on) hush(); } if (master) { master.gain.cancelScheduledValues(ac.currentTime); master.gain.setTargetAtTime(loud(), ac.currentTime, .015); } if ('music' in o) { musicOn = o.music; if (songs) songs.gain.value = musicOn ? 1 : 0; } if ('voice' in o) { voice = o.voice; if (!voice) hush(); } }
   };
 })();
