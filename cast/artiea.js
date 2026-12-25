@@ -53,9 +53,9 @@ function eagleArms(u, r, a, dt) {
 // ---------- the face ----------
 // up, lo: how far the lids are shut (0 = open, 1 = to the middle); at: where they meet (+ high: glad, - low: tight or asleep); by, bt: brows up, brows to anger (+) or worry (-); c: corners of the beak; o: beak open; cr: the crest stands up; iris: size
 const EAGLE = {
-  calm: { up: .10, lo: .06, by: .1, bt: .10, c: .15, o: 0, cr: .1 }, happy: { up: .04, lo: .22, by: .5, bt: -.10, c: .9, o: .12, cr: .45 }, joy: { up: 1, lo: 1, at: .42, by: .9, bt: -.2, c: 1.1, o: .62, cr: .9 }, brave: { up: .22, lo: .14, by: -.25, bt: .55, c: .35, o: 0, cr: .6 }, angry: { up: .36, lo: .20, by: -.7, bt: 1, c: -.5, o: .12, cr: 1.1, iris: .92 },
-  scared: { up: -.12, lo: -.14, by: .9, bt: -.95, c: -.7, o: .32, cr: -.7, iris: .68 }, sad: { up: .34, lo: .04, by: .35, bt: -1.05, c: -1, o: 0, cr: -.8 }, wow: { up: -.14, lo: -.14, by: 1.25, bt: -.2, c: .1, o: .85, cr: 1.2, iris: 1.04 }, think: { up: .20, lo: .12, by: .35, bt: .2, c: -.1, o: 0, cr: .0, odd: .5 }, smug: { up: .42, lo: .26, by: .0, bt: .25, c: .9, o: 0, cr: .3, odd: .45 },
-  shy: { up: .24, lo: .12, by: .6, bt: -.7, c: .4, o: 0, cr: -.4 }, cold: { up: .30, lo: .24, by: .2, bt: -.6, c: -.5, o: .12, cr: -.9 }, hurt: { up: 1, lo: 1, at: .05, by: .1, bt: -.8, c: -.8, o: .5, cr: -.5 }, asleep: { up: 1, lo: 1, at: -.40, by: .2, bt: -.2, c: .2, o: 0, cr: -.6 }
+  calm: { up: .08, lo: .06, by: .35, bt: -.35, c: .3, o: 0, cr: .1 }, happy: { up: .04, lo: .22, by: .6, bt: -.6, c: .9, o: .12, cr: .45 }, joy: { up: 1, lo: 1, at: .42, by: 1, bt: -.8, c: 1.1, o: .62, cr: .9 }, brave: { up: .22, lo: .14, by: -.25, bt: .55, c: .35, o: 0, cr: .6 }, angry: { up: .36, lo: .20, by: -.7, bt: 1, c: -.5, o: .12, cr: 1.1, iris: .92 },
+  scared: { up: -.12, lo: -.14, by: 1, bt: -1.5, c: -.7, o: .32, cr: -.7, iris: .68 }, sad: { up: .34, lo: .04, by: .5, bt: -1.6, c: -1, o: 0, cr: -.8 }, wow: { up: -.14, lo: -.14, by: 1.3, bt: -.8, c: .1, o: .85, cr: 1.2, iris: 1.04 }, think: { up: .20, lo: .12, by: .35, bt: .2, c: -.1, o: 0, cr: .0, odd: .5 }, smug: { up: .42, lo: .26, by: .0, bt: .25, c: .9, o: 0, cr: .3, odd: .45 },
+  shy: { up: .24, lo: .12, by: .7, bt: -1.2, c: .4, o: 0, cr: -.4 }, cold: { up: .30, lo: .24, by: .3, bt: -1.2, c: -.5, o: .12, cr: -.9 }, hurt: { up: 1, lo: 1, at: .05, by: .2, bt: -1.2, c: -.8, o: .5, cr: -.5 }, asleep: { up: 1, lo: 1, at: -.40, by: .3, bt: -.7, c: .2, o: 0, cr: -.6 }
 };
 function eagleHead(u, r, a, dt) {
   const b = r.b, f = u.face, D = BODIES[r.id].d.eyes, W = a.face, P = EAGLE[f.mood] || EAGLE.calm, hat = u.hat && u.hat !== 'none'; if (!b.eyL.set) { b.eyL.set = 1; for (const s of 'LR') for (const n of ['ey', 'ir', 'lu', 'ld']) b[n + s].matrixAutoUpdate = false; }
@@ -68,10 +68,10 @@ function eagleHead(u, r, a, dt) {
     const i = s === 'L' ? -1 : 1, [x, y, z, yaw, rx, ry, rz] = D[s], odd = W.odd * (i > 0 ? 1 : -.3), o = r.at.skull;
     // The eye is a ball that is pressed flat and turned to the side (A). M = A * turn * A^-1, so the lids slide on it
     const A = eM.makeRotationY(yaw).scale(eA.set(rx, ry, rz)), put = (n, m) => { const B = b[n + s]; B.matrix.copy(A).multiply(m).multiply(eN.copy(A).invert()); B.matrix.setPosition(x - o[0], y - o[1], z - o[2]); B.matrixWorldNeedsUpdate = true; };
-    const lx = f.look[0] * .34, ly = f.look[1] * .24, R = a.R || (a.R = new THREE.Matrix4()), S = a.S || (a.S = new THREE.Matrix4()), k = W.iris; put('ey', R.makeRotationFromEuler(eE.set(-ly, lx, 0))); put('ir', R.multiply(S.makeScale(k, k, 1 + (1 - k) * .45)));
-    const c1 = Math.max(W.up - odd * .3, shut), c2 = Math.max(W.lo, shut * .9), at = W.at * Math.max(W.up, .3); // 0 = 62 degrees up, 1 = shut
+    const lx = f.look[0] * .34, ly = f.look[1] * .24, R = a.R || (a.R = new THREE.Matrix4()), S = a.S || (a.S = new THREE.Matrix4()), k = W.iris; const c1 = Math.max(W.up - odd * .3, shut), c2 = Math.max(W.lo, shut * .9), at = W.at * Math.max(W.up, .3), in1 = 1 - .10 * smooth(.6, .95, Math.min(c1, c2)); // 0 = 62 degrees up, 1 = shut. Behind shut lids the eye goes in a little
+    R.makeRotationFromEuler(eE.set(-ly, lx, 0)).scale(eA.set(in1, in1, in1)); put('ey', R); put('ir', R.multiply(S.makeScale(k, k, 1 + (1 - k) * .45)));
     put('lu', R.makeRotationX(-(1.12 * (1 - c1) + at * c1))); put('ld', R.makeRotationX(1.02 * (1 - c2) - at * c2));
-    const B = b['br' + s], q = r.at['br' + s]; B.position.set(q[0] - o[0], q[1] - o[1] + (W.by + odd * .9) * .020 + talk * .008 - .010 * shut, q[2] - o[2]); B.quaternion.setFromAxisAngle(AXZ, i * (W.bt * .30 - .05)); // + : the inner end goes down
+    const B = b['br' + s], q = r.at['br' + s]; B.position.set(q[0] - o[0], q[1] - o[1] + (W.by + odd * .9) * .020 + talk * .008 - .010 * shut, q[2] - o[2]); B.quaternion.setFromAxisAngle(AXZ, i * (W.bt * .40 - .05)); // + : the inner end goes down
     b['gc' + s].quaternion.setFromEuler(eE.set(0, 0, i * (W.c * .38 - open * .25)));
   }
   // The crest: it stands up when he is surprised, glad or angry, and falls behind when the head moves

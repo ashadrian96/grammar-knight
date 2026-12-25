@@ -101,7 +101,7 @@ class Body:
                         if h[0] is not None: q += 1 - h[3] / reach * .6
                 ao.append(H_cl(1 - dark * it.ao * min(1, q / len(DIRS) * 1.25), .05, 1)); W = s.weights(w, p); k = np.argsort(-W)[:4]; wt.append((k, W[k] / W[k].sum()))
             for k, f in enumerate(me.polygons):
-                c = it.col; c = c(f.center) if callable(c) else c[f.material_index] if isinstance(c, (list, tuple)) else c; vv, ii, seen = parts.setdefault(c.lower(), ([], [], {})); big[c] = big.get(c, 0) + 1
+                c = it.col; c = c(f.center) if callable(c) else c[f.material_index] if isinstance(c, (list, tuple)) else c; hold = {wt[i][0][0] for i in f.vertices if wt[i][1][0] > .999}; hold = hold.pop() if len(hold) == 1 and all(wt[i][1][0] > .999 for i in f.vertices) else -1; vv, ii, seen = parts.setdefault((c.lower(), hold), ([], [], {})); big[c] = big.get(c, 0) + 1
                 for i in f.vertices:  # the normal: the big faces count more than the small ones (this keeps flat plates flat, right up to their round edge)
                     n = Vector((0, 0, 0))
                     for j in at[i]:
@@ -110,9 +110,9 @@ class Body:
                     if key not in seen: seen[key] = len(vv); vv.append((P[i], n, ao[i], wt[i]))
                     ii.append(seen[key])
         b64 = lambda a: base64.b64encode(a.tobytes()).decode(); out = []
-        for c, (vv, ii, _) in parts.items():
+        for (c, hold), (vv, ii, _) in parts.items():
             assert len(vv) < 65536; q = np.array([[round(x * 255) for x in v[3][1]] for v in vv]); q[:, 0] += 255 - q.sum(1); tris += len(ii) // 3
-            out.append([c, b64(np.round(np.array([v[0][:] for v in vv]) * S).astype('<i2')), b64(np.round(np.array([v[1][:] for v in vv]) * 127).clip(-127, 127).astype('i1')), b64(np.round(np.array([v[2] for v in vv]) * 255).astype('u1')), b64(np.array([v[3][0] for v in vv]).astype('u1')), b64(q.astype('u1')), b64(np.array(ii).astype('<u2'))])
+            out.append([c, b64(np.round(np.array([v[0][:] for v in vv]) * S).astype('<i2')), b64(np.round(np.array([v[1][:] for v in vv]) * 127).clip(-127, 127).astype('i1')), b64(np.round(np.array([v[2] for v in vv]) * 255).astype('u1')), *((int(hold), 0) if hold >= 0 else (b64(np.array([v[3][0] for v in vv]).astype('u1')), b64(q.astype('u1')))), b64(np.array(ii).astype('<u2'))])
         d = dict(s=S, bones=s.N, joints=[[round(float(x), 4) for x in s.J[b]] for b in s.N], up=s.up, parts=out, pieces=pieces, **(extra or {}))
         t = f"// {name}: bones, body and pieces. Made by blender/cast_{who}body.py. Do not edit by hand.\nanimeBodyData(" + json.dumps(d, separators=(',', ':')) + f", '{who}');\n"
         open(os.path.join(HERE, '..', 'real', who + '_body.js'), 'w', newline='').write(t); n = {k: sum(m[2] for m in v[1]) // 3 for k, v in pieces.items()}
