@@ -153,7 +153,7 @@ const HATS = [
 // How each hat sits on a head. down: how far below the top of the head its edge goes; r: the inside size of its edge; min, max: how much it may shrink or grow.
 const HATSIT = { party: { down: .075, r: .25, min: .85, max: 1.1 }, flower: { down: .2, r: .435, min: .8, max: 1.2 }, viking: { down: .25, r: .5, min: .8, max: 1.2 }, top: { down: .13, r: .365, min: .85, max: 1.15 }, crown: { down: .13, r: .355, min: .85, max: 1.2 } };
 // Small changes by hand for one head, or for one hat on one head ('panda' or 'panda_top'): [higher, z, size]
-const HATFIT = { robot_viking: [.05, -.01, 1.09], robot_flower: [.06, 0, 1.02], ninja_viking: [.03, 0, 1.04], leo_viking_a: [.03, .01, 1.08], leo_crown_a: [-.035, 0, 1.05], leo_top_a: [-.03, 0, 1.05], leo_party_a: [-.03, 0, 1.03] };
+const HATFIT = { robot_viking: [.05, -.01, 1.09], robot_flower: [.06, 0, 1.02], ninja_viking: [.03, 0, 1.04], robot_viking_a: [.055, 0, 1.06], robot_crown_a: [.03, -.02, 1], robot_flower_a: [.03, 0, 1.03], leo_viking_a: [.03, .01, 1.08], leo_crown_a: [-.035, 0, 1.05], leo_top_a: [-.03, 0, 1.05], leo_party_a: [-.03, 0, 1.03] };
 const hatFits = {};
 // Measure the head and find [height, z, size] for the hat, so that it touches the hair or helmet all round and never floats.
 function hatFit(id, hat) {
@@ -198,7 +198,7 @@ function buildHero(charId, eq = {}) {
   u.body = limb(anime ? none : [[own('h_body', c.id), pal], ...(c.robe && !MESHES['h_body_' + c.id] ? [['h_robe', pal]] : [])], 0, rig.body, 0);
   u.aL = limb(anime ? none : [[own('h_arm', c.id), pal]], -rig.arm[0], rig.arm[1], 0); u.aR = limb(anime ? none : [[MESHES['h_armR_' + c.id] ? 'h_armR_' + c.id : own('h_arm', c.id), pal]], ...rig.arm, 0);
   u.head = limb([[`${painted ? 'helm' : 'head'}_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal], ...(hat.id === 'none' ? [] : [['hat_' + hat.id, pal, 0, ...hatFit(c.id, hat.id)]])], 0, rig.head, 0);
-  if (c.id === 'leo' && !anime) u.head.scale.setScalar(.7); u.face = painted ? buildAnime(hat.id === 'none' && !roleOf(c.id).freeHair, c.id) : faceRig(`face_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal); u.head.add(u.face.g); // eyes, brows and mouth move (act.js)
+  if (c.id === 'leo' && !anime) u.head.scale.setScalar(.7); else if (anime && roleOf(c.id).headSize) u.head.scale.setScalar(roleOf(c.id).headSize); u.face = painted ? buildAnime(hat.id === 'none' && !roleOf(c.id).freeHair, c.id) : anime && roleOf(c.id).makeFace ? roleOf(c.id).makeFace(u) : faceRig(`face_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal); u.head.add(u.face.g); // eyes, brows and mouth move (act.js)
   u.laser = c.laser ? 1 : 0; u.sword = c.laser ? laserHand(u) : limb([[own(c.staff ? 'staff' : 'sword', c.id), pal]], 0, -.47, .05); u.aR.add(u.sword); u.staff = !!c.staff; u.aim = AIM[c.staff ? 'staff' : 'rest'].slice();
   u.shield = c.laser ? digitalShield() : limb([[own('shield', c.id), pal]]); u.aL.rotation.z = -.2; u.aR.rotation.z = u.staff ? .5 : .2; grip(u, u.aim);
   // The arms hang in their own group. The other heroes hold the sword in the left hand; for Artiea the group is turned over, so his laser is in his right hand.

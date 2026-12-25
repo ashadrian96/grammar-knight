@@ -68,6 +68,7 @@ const MOODS = {
 };
 function moveFace(f, dt, talk = 0) {
   if (f.anime) return moveAnime(f, dt, talk); // Sir Leo (anime.js)
+  if (f.move) return f.move(dt, talk); // a face with its own code: cast/robot.js
   const m = MOODS[f.mood] || MOODS.calm, v = f.v, q = Math.min(1, dt * 13), G2 = f.dragon ? 1.9 : 1; for (const k in m) v[k] += (m[k] - v[k]) * q;
   f.blink -= dt; if (f.blink < -.15) f.blink = Math.random() < .18 ? .12 : rnd01(1.6, 4.6); const wink = f.blink < 0 ? Math.abs(f.blink + .075) / .075 : 1, closed = Math.abs(v.shut) > .5;
   f.lid = closed ? .02 : Math.max(.06, v.eye * wink); const line = closed || f.lid < .2;
