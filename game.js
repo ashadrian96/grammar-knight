@@ -592,15 +592,15 @@ const hideStars = () => starRing.forEach(m => { m.visible = false; });
 // Pace: the run starts quick and gets faster all the time, as in Subway Surfers. A question turns on slow motion.
 let R = null, TS = 1; const PER = 5, MAXH = 5, GHP = 10, ASKD = 44;
 // QT is the shortest answer time. A long sentence gets more: see ask(). NEED: right answers that finish a chapter. Extra gates come until the pupil has them.
-const NEED = 4, QT = [0, 8, 6.5, 5], START = [0, 15, 17.5, 20], GROW = [0, .17, .2, .24], TOP = [0, 29, 34, 39], ROWT = [0, 1.3, 1.12, .96], ROWN = [0, 5, 6, 7];
+const NEED = 4, PAY = 3, ROWC = 2, QT = [0, 8, 6.5, 5], START = [0, 15, 17.5, 20], GROW = [0, .17, .2, .24], TOP = [0, 29, 34, 39], ROWT = [0, 1.3, 1.12, .96], ROWN = [0, 5, 6, 7];
 const topSpeed = (n = R.n) => R.road ? Math.min(TOP[R.road], START[R.road] + n * 9 * GROW[R.road]) : Math.min(TOP[R.std], START[R.std] + (R.story ? R.ch : 0) + R.secs * GROW[R.std]); // with friends: the same for everybody at the same gate
-const fresh = (story, ch) => ({ story, ch, std: P.std, score: 0, coins: 0, right: 0, asked: 0, hearts: MAXH, streak: 0, miss: [], slain: 0, blocked: 0, secs: 0, pow: {}, armour: 0, clue: 0, gh: GHP });
+const fresh = (story, ch) => ({ story, ch, std: P.std, score: 0, coins: 0, right: 0, asked: 0, hearts: MAXH, streak: 0, miss: [], slain: 0, blocked: 0, secs: 0, pow: {}, armour: 0, clue: 0, gh: GHP, form: [] });
 // friends: { road, seed } when friends run together (multi.js). road: the Standard of the road. seed: makes the same road on every device.
 function newRun(story, ch, friends) { R = Object.assign(fresh(story, ch), friends); if (story) startScene(CHAPTERS[ch], ch, `Chapter ${ch + 1}: ${THEMES[ch].name}`, () => beginRun(ch)); else beginRun(ch); }
 function newRunQuick(ch) { R = fresh(true, ch); beginRun(ch); }
 function beginRun(ch) {
   if (![...roadSets(ch), ...wearSets(P.eq)].every(hasSet)) return loadThen([...roadSets(ch), ...wearSets(P.eq)], () => beginRun(ch));
-  stopShow(); wizard.visible = princess.visible = false; flash(); Sound.hush(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: 0, chMiss: [], wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], coach: '', look: 0, secs: 0, dx: 0, dy: 9, spit: 0, stars: 0, spin: 0, flee: 0, moss: null, again: 0 });
+  stopShow(); wizard.visible = princess.visible = false; flash(); Sound.hush(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: 0, chMiss: [], form: [], wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], coach: '', look: 0, secs: 0, dx: 0, dy: 9, spit: 0, stars: 0, spin: 0, flee: 0, moss: null, again: 0 });
   Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); teach(P.coached || R.road ? 0 : 1); coach(''); liveStart(); R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
   setTheme(ch); clearAll(); scenery(0); dress(); setCam('run'); Sound.music(ch); Sound.calm(false); $('quiz').hidden = true; R.gate = segment(); placeGate(); show('hud'); hudKey = ''; hud();
   dragon.visible = true; dragon.scale.setScalar(1.15); if (document.activeElement) document.activeElement.blur(); if (R.road) { R.hold = 3; R.count = 0; TS = 0; } else if (!R.teach) hint(R.safe ? 'Warm up! The first gate is safe.' : THEMES[ch].name, 2.4);
@@ -637,7 +637,7 @@ function layRoad(at) {
       if (c !== 'W') free.push(i);
     });
     const l = pick(free), c = row[l];
-    for (let i = -3; i <= 3; i++) { const y = c === 'L' ? .7 + Math.max(0, 1.9 - i * i * .28) : .8; if ('HFC'.includes(c) && i === 0) continue; spawn('coin', w + i * 1.7, (l - 1) * LANE, y, { type: 'coin' }); }
+    for (let i = -ROWC; i <= ROWC; i++) { const y = c === 'L' ? .7 + Math.max(0, 1.9 - i * i * .28) : .8; if ('HFC'.includes(c) && i === 0) continue; spawn('coin', w + i * 1.7, (l - 1) * LANE, y, { type: 'coin' }); }
     // One power-up is on the road before each question.
     if (r === pr) { const luck = Math.random() < .5, other = pick(['magnet', 'double', 'armour', 'clue', 'clue', 'magnet']), k = R.hearts < MAXH - 1 && luck ? 'heart' : other; spawn('pow_' + k, w + gap * .5, (pick(free) - 1) * LANE, 1.15, { type: 'pow', k, s: 1.25 }); }
   });
@@ -686,21 +686,25 @@ function choose() { R.chose = true; if (R.live) liveDid('pick'); $('goBtn').hidd
 $('goBtn').onclick = () => { $('goBtn').blur(); dash(); };
 function dash() { runOn(); if (mode !== 'run' || R.phase !== 'ask' || R.dash) return; R.dash = true; if (R.live) liveDid('go'); $('goBtn').classList.add('gone'); R.bonus = Math.round(Math.min(R.q, QT[R.std]) * 10); Sound.fx('dash'); }
 // The chapter is not finished yet, so the road goes on to one more gate.
-function moreGate() { R.n--; R.next = segment(); const k = NEED - R.chRight; $('tip').innerHTML += `<small>${k > 0 ? `Grumble is still strong! ${k} more right ${k > 1 ? 'answers' : 'answer'} to go.` : 'Grumble is still flying. Hit him one more time!'}</small>`; }
+// Its road has no coins and no hearts, so wrong answers do not pay.
+function moreGate() { R.n--; R.next = segment(); for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (e.w > R.gate.w && (e.type === 'coin' || e.type === 'pow' && e.k === 'heart')) drop(i); } const k = toGo(); $('tip').innerHTML += `<small>${k > 1 ? `Grumble is still strong! ${k} more right answers to go.` : 'Grumble is still flying. Hit him one more time!'}</small>`; }
+// How many right answers the chapter still needs: four in all, and three of the last four, so that lucky guesses do not finish it.
+const strong = f => f.length >= NEED && f.slice(-4).filter(Boolean).length >= 3;
+function toGo() { let k = 0; while (R.chRight + k < NEED || !strong([...R.form, ...Array(k).fill(true)])) k++; return Math.max(1, k); }
 function judge() {
   const g = R.gate, q = g.q, mine = g.words[R.lane], ok = mine === q.a, x = (R.lane - 1) * LANE, quiz = $('quiz');
   // The safe gate: a wrong word only pushes the knight back, Moss explains, and the pupil tries again.
   if (R.safe && !ok) { R.dash = false; $('goBtn').classList.remove('gone'); R.back = 15; Sound.fx('no'); $('answers').children[R.lane].classList.add('crossed'); sign(R.lane, mine, 'bad'); $('tip').hidden = false; $('tip').innerHTML = `<b>No heart lost. Look again!</b>Wizard Moss: ${paint(TIPS[q.tip])}`; Sound.say(plain(TIPS[q.tip]), 1, 'Wizard Moss'); return; }
   if (R.safe) R.n--;
-  R.phase = 'told'; R.n++; $('hint').hidden = true; $('slowmo').style.opacity = 0; $('answers').hidden = $('goBtn').hidden = true; $('tip').hidden = false;
+  if (!R.safe) R.form.push(ok); R.phase = 'told'; R.n++; $('hint').hidden = true; $('slowmo').style.opacity = 0; $('answers').hidden = $('goBtn').hidden = true; $('tip').hidden = false;
   gateBits[R.lane].door.visible = false; g.words.forEach((w, i) => sign(i, w, w === q.a ? 'good' : i === R.lane ? 'bad' : '', true));
   $('q').innerHTML = paint(q.s, (ok ? '' : `<span class="bad-w cross">${esc(mine)}</span> `) + `<span class="fill">${esc(q.a)}</span>`);
   if (R.safe) { R.safe = 0; R.wait = 2.8; quiz.className = 'good'; addCoins(5); Sound.fx('right'); burst(x, 2, 0, ['#ffe14d', '#fff', '#7dff9a', '#6fd6ff'], 30, 8); $('tip').innerHTML = '<b>You are ready!</b>Now the clock is on, and Grumble fights back.'; Sound.say(full(q)); }
   else if (ok) {
-    const b = R.dash ? R.bonus : 0; R.right++; R.chRight++; R.streak++; R.score += 100 + b; addCoins(5); R.wait = 2; quiz.className = 'good'; Sound.fx('right'); burst(x, 2, 0, ['#ffe14d', '#fff', '#7dff9a', '#6fd6ff'], 30, 8);
-    let m = b ? `Fast answer! ${b} bonus points.` : 'That hurts Grumble! You get 5 coins.'; if (R.streak % 3 === 0 && R.hearts < MAXH) { R.hearts++; Sound.fx('heart'); m = '3 in a row! You get a heart back.'; }
+    const b = R.dash ? R.bonus : 0; R.right++; R.chRight++; R.streak++; const pay = Math.min(PAY, R.streak), had = R.coins; R.score += 200 * pay + b; addCoins(10 * pay); R.wait = 2; quiz.className = 'good'; Sound.fx('right'); burst(x, 2, 0, ['#ffe14d', '#fff', '#7dff9a', '#6fd6ff'], 30, 8);
+    let m = b ? `Fast answer! ${b} bonus points.` : `That hurts Grumble! You get ${R.coins - had} coins.`; if (R.streak % 3 === 0 && R.hearts < MAXH) { R.hearts++; Sound.fx('heart'); m = '3 in a row! You get a heart back.'; }
     $('tip').innerHTML = `<b>${pick(['Correct!', 'Well done!', 'Great job!', 'Brilliant!'])}</b>${m}`; Sound.say(full(q));
-    HA.slash = SLASH; if (!hero.userData.laser) Sound.fx('slash'); const end = R.story && R.n >= PER, last = end && R.chRight >= NEED; if (last) R.wait = 3; else if (end) moreGate(); R.spin = hero.userData.laser ? 0 : .62; if (R.y <= 0) { R.vy = 9; R.y = .02; } if (R.story) R.stars = Math.min(PER, (R.stars || 0) + 1); starShot(x, 1.6, -1, () => { wound(2, last); hurtDragon(true); if (last && hero.userData.laser) boom(dragon.position.x, dragon.position.y + 2.4, dragon.position.z + 1.2, 3); });
+    HA.slash = SLASH; if (!hero.userData.laser) Sound.fx('slash'); const end = R.story && R.n >= PER, last = end && R.chRight >= NEED && strong(R.form); if (last) R.wait = 3; else if (end) moreGate(); R.spin = hero.userData.laser ? 0 : .62; if (R.y <= 0) { R.vy = 9; R.y = .02; } if (R.story) R.stars = Math.min(PER, (R.stars || 0) + 1); starShot(x, 1.6, -1, () => { wound(2, last); hurtDragon(true); if (last && hero.userData.laser) boom(dragon.position.x, dragon.position.y + 2.4, dragon.position.z + 1.2, 3); });
   } else {
     R.streak = 0; R.hearts--; HA.red = RED; const say = plain(TIPS[q.tip]), c = Sound.clips[say], long = c && DB.voice && DB.sound ? (c[2] - c[1]) / .94 : say.split(' ').length * .34; R.wait = Math.max(3.8, .9 + long + .8); R.moss = { t: .9, say }; quiz.className = 'bad'; Sound.fx('wrong'); if (!calmMotion) shake = .5; burst(x, 2, 0, ['#e33a36', '#888'], 26, 7); R.trip = .8;
     const seen = { q, s: q.s, a: q.a, bad: mine, tip: TIPS[q.tip] }; R.miss.push(seen); R.chMiss.push(seen); { const b = P.bags[q.key] = P.bags[q.key] || []; if (!b.includes(q.i)) b.unshift(q.i); } save();
@@ -818,7 +822,7 @@ function runStep(dt) {
   if (R.teach && R.phase === 'ask') { R.look += dt; coach(R.dash ? '' : R.chose || R.look > 7 ? 'go' : 'pick'); }
   if (R.live) liveStep();
   if (R.over > 0 || R.hold > 0) want = 0; TS = R.phase === 'ask' && !R.dash && R.q < R.qt - .4 ? want : lerp(TS, want, dt * (want < TS ? 11 : 4)); const s = stop > 0 ? 0 : dt * TS;
-  if (R.phase === 'run') R.secs += s; R.sp = lerp(R.sp, goal, dt * 1.5); const v = R.sp * s; R.v = dt > 0 ? v / dt : 0; R.d += v; if (!R.safe || R.phase !== 'ask') R.score += v * .5; R.step += v; left -= v;
+  if (R.phase === 'run') R.secs += s; R.sp = lerp(R.sp, goal, dt * 1.5); const v = R.sp * s; R.v = dt > 0 ? v / dt : 0; R.d += v; if (!R.safe || R.phase !== 'ask') R.score += v * .1; R.step += v; left -= v;
   for (const k in R.pow) if (R.phase !== 'ask') R.pow[k] -= s; R.inv -= dt; R.trip -= dt;
   // The knight
   R.x = lerp(R.x, (R.lane - 1) * LANE, dt * 14); if (R.y > 0) { const j = R.phase === 'ask' || R.coach ? dt * .6 : s; R.vy -= 31 * j; R.y += R.vy * j; if (R.y <= 0) { R.y = 0; R.land = .2; burst(R.x, .1, .2, by(TRAILS, P.eq.trail).cols, 5, 2); } } R.slide -= R.phase === 'ask' || R.coach ? dt * .6 : s;
@@ -849,7 +853,7 @@ function runStep(dt) {
     if (e.type === 'coin') {
       e.m.rotation.y = T * 3.4 + e.w * .25;
       if (R.pow.magnet > 0 && z > -11 && z < 1) { e.x = lerp(e.x, R.x, dt * 11); e.y = lerp(e.y, R.y + 1, dt * 11); }
-      if (Math.abs(z) < .9 && dx < 1.05 && Math.abs(e.y - (R.y + (sl ? .5 : 1))) < 1.35) { addCoins(1); R.score += 5; Sound.fx('coin'); burst(e.x, e.y, 0, ['#ffe14d', '#fff7c2'], 4, 3); drop(i); }
+      if (Math.abs(z) < .9 && dx < 1.05 && Math.abs(e.y - (R.y + (sl ? .5 : 1))) < 1.35) { addCoins(1); R.score += 1; Sound.fx('coin'); burst(e.x, e.y, 0, ['#ffe14d', '#fff7c2'], 4, 3); drop(i); }
     } else if (e.type === 'pow') {
       e.m.rotation.y = Math.sin(T * 2.4) * .7; e.y = 1.2 + Math.sin(T * 3) * .16; if (Math.random() < dt * 9 && z > -40) bit(e.x + rnd(-.6, .6), e.y + rnd(-.6, .6), z, 0, 1, 0, '#fff7c2', .14, .5, 0);
       if (Math.abs(z) < 1 && dx < 1.3) { gain(e.k); drop(i); }
