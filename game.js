@@ -538,7 +538,10 @@ $('nextBtn').onclick = () => S && nextLine(); $('skip').onclick = () => S && ski
 // ---------- Grumble gets hurt ----------
 // A right answer sends a gold star at him. When it lands: the world stops for a moment, he flashes red, is pushed back,
 // wobbles, shuts his eyes, sees stars, cries out, and his health bar drops. At half health he has a bump and a plaster.
-const DG = { hurt: 0, red: 0, bump: false, ko: 0 }, HURT = 1.25, shots = []; let stop = 0;
+const DG = { hurt: 0, red: 0, bump: false, ko: 0 }, HURT = 1.25, shots = []; let stop = 0, stopN = 0, shakeT = 0;
+// A hit stops the picture for a moment: at least two frames, so that it is also there on a slow phone. buzz(): the phone shakes a little, only with the sound on.
+function freeze(s) { if (!calmMotion) { stop = Math.max(stop, s); stopN = 2; } }
+function buzz(ms) { try { if (!calmMotion && DB.sound && byTouch && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 function starShot(x, y, z, land, cols) { if (hero.userData.laser && !cols) return blastDragon(land); cols = cols || ['#ffe14d', '#ffffff']; shots.push({ t: 0, x, y, z, land, cols }); }
 function moveShots(dt) {
   for (let i = shots.length - 1; i >= 0; i--) {
@@ -548,7 +551,7 @@ function moveShots(dt) {
   }
 }
 function hurtDragon(big, cols = ['#ffe14d', '#ff8a3c', '#ffffff']) {
-  const p = dragon.position; DG.hurt = big ? HURT : .7; DG.red = RED; stop = calmMotion ? 0 : big ? .1 : .05; if (!calmMotion) shake = big ? .55 : .3;
+  const p = dragon.position; DG.hurt = big ? HURT : .7; DG.red = RED; freeze(big ? .1 : .05); if (!calmMotion) shake = big ? .55 : .3;
   Sound.fx('thud'); Sound.clip(big && S ? 'Ouch!' : pick(['Ouch!', 'Argh! My head!', 'Not again!'])); burst(p.x, p.y + 2.2, p.z + 1.6, cols, big ? 44 : 20, big ? 9 : 6);
   for (let i = 0; i < 6; i++) bit(p.x + rnd(-1, 1), p.y + rnd(1, 3), p.z + 1, rnd(-3, 3), rnd(2, 5), rnd(0, 3), '#b48cf0', .26, 1.1, 9);
 }
@@ -740,11 +743,11 @@ const act = { left: () => goLane(R.lane - 1), right: () => goLane(R.lane + 1), u
 
 function hit(e) {
   if (R.live && P.known[LIVEFOR[e.type]]) { delete P.known[LIVEFOR[e.type]]; save(); }
-  R.guard = !R.safe && R.armour > 0; if (!R.guard) HA.red = RED; R.trip = .7; R.inv = 1.5; R.buf = 0; e.gone = .01; Sound.fx('hit'); if (!calmMotion) shake = .6; burst(e.x, 1, 0, ['#fff', '#ffe14d', '#c9d3e6'], 16, 6); R.sp *= .6; R.secs = Math.max(0, R.secs - 6);
+  R.guard = !R.safe && R.armour > 0; if (!R.guard) HA.red = RED; R.trip = .7; R.inv = 1.5; R.buf = 0; e.gone = .01; Sound.fx('hit'); freeze(.09); buzz(60); if (!calmMotion) shake = .6; burst(e.x, 1, 0, ['#fff', '#ffe14d', '#c9d3e6'], 16, 6); R.sp *= .6; R.secs = Math.max(0, R.secs - 6);
   if (R.safe) hint(e.type === 'foe' || e.type === 'crate' ? 'No heart lost. ' + useSword : e.type === 'ball' ? 'No heart lost. ' + useShield : 'No heart lost. Try the next one!', 1.4); else if (R.armour > 0) { R.armour--; hint('Magic armour saved you!', 1.2); } else { R.hearts--; if (e.type === 'foe' || e.type === 'crate') hint(useSword, 1.4); if (e.type === 'ball') hint(useShield, 1.4); if (R.hearts <= 0) R.over = 1.6; } hud();
 }
 function smash(e) {
-  const foe = e.type === 'foe'; if (foe) redden(e.m, true); e.gone = .01; R.slain++; addCoins(3); R.score += 20; if (hero.userData.laser) boom(e.x, 1.1, e.m.position.z + .4, foe ? 1.8 : 1.5, e.w); else Sound.fx(foe ? 'bonk' : 'crack'); stop = Math.max(stop, calmMotion ? 0 : .035); burst(e.x, 1, e.m.position.z, foe ? ['#23a890', '#a8f0d2', '#fff'] : ['#b87742', '#ffc928', '#7a4a26'], 18, 7);
+  const foe = e.type === 'foe'; if (foe) redden(e.m, true); e.gone = .01; R.slain++; addCoins(3); R.score += 20; if (hero.userData.laser) boom(e.x, 1.1, e.m.position.z + .4, foe ? 1.8 : 1.5, e.w); else Sound.fx(foe ? 'bonk' : 'crack'); freeze(.06); buzz(20); if (!calmMotion) shake = Math.max(shake, .18); burst(e.x, 1, e.m.position.z, foe ? ['#23a890', '#a8f0d2', '#fff'] : ['#b87742', '#ffc928', '#7a4a26'], 18, 7);
   if (!R.said && foe) { R.said = 1; Sound.clip('Take that!', by(CHARS, P.eq.char).rate); }
 }
 const TOUCH = matchMedia('(pointer: coarse)').matches, useSword = 'Use your sword!' + (TOUCH ? ' Tap the right side.' : ''), useShield = 'Use your shield!' + (TOUCH ? ' Tap the left side.' : '');
@@ -810,7 +813,7 @@ function liveKnow(k) { P.known[k] = (P.known[k] || 0) + 1; if (liveAt.e) liveAt.
 
 function runStep(dt) {
   // Speed of time. A question slows the world so that the gate arrives exactly when the time is up.
-  const goal = topSpeed() * (R.road ? MP.pace() : 1); let want = 1, left = R.gate.w - R.d; stop -= dt;
+  const goal = topSpeed() * (R.road ? MP.pace() : 1); let want = 1, left = R.gate.w - R.d; stop -= dt; const still = stop > 0 || stopN > 0, go = still ? 0 : dt; stopN--;
   // With friends: 3, 2, 1, go! Everybody starts together.
   if (R.hold > 0) { if (R.turns) R.hold -= dt; else { R.from = R.from || performance.now(); R.hold = 3 - (performance.now() - R.from) / 1000; } const n = Math.ceil(R.hold); if (n <= 0) { $('turn').hidden = true; hint('Go!', .9); Sound.fx('faster'); } else if (n !== R.count) { R.count = n; $('turnNum').textContent = n; Sound.fx('tick'); } }
   if (R.phase === 'ask') { R.still += dt; if (R.still > 2 && !R.chose && !R.safe && !R.told && $('hint').hidden && !R.live) pickHint(); } // R.still: how long he has been in this lane
@@ -820,7 +823,7 @@ function runStep(dt) {
   if (R.phase === 'run' && R.tut.length) { const t = R.tut[0], z = t.w - R.d; if (z < -1) R.tut.shift(); else if (R.coach || z < (t.k === 'sword' ? 4 : .6 + R.sp * .36) + R.sp / 10 && !(t.k === 'move' && R.lane !== 1)) { want = 0; if (!R.coach) coach(R.coach = t.k); R.step += dt * 7; } }
   if (R.teach && R.phase === 'ask') { R.look += dt; coach(R.dash ? '' : R.chose || R.look > 7 ? 'go' : 'pick'); }
   if (R.live) liveStep();
-  if (R.over > 0 || R.hold > 0) want = 0; TS = R.phase === 'ask' && !R.dash && R.q < R.qt - .4 ? want : lerp(TS, want, dt * (want < TS ? 11 : 4)); const s = stop > 0 ? 0 : dt * TS;
+  if (R.over > 0 || R.hold > 0) want = 0; TS = R.phase === 'ask' && !R.dash && R.q < R.qt - .4 ? want : lerp(TS, want, dt * (want < TS ? 11 : 4)); const s = still ? 0 : dt * TS;
   if (R.phase === 'run') R.secs += s; R.sp = lerp(R.sp, goal, dt * 1.5); const v = R.sp * s; R.v = dt > 0 ? v / dt : 0; R.d += v; if (!R.safe || R.phase !== 'ask') R.score += v * .5; R.step += v; left -= v;
   for (const k in R.pow) if (R.phase !== 'ask') R.pow[k] -= s; R.inv -= dt; R.trip -= dt;
   // The knight
@@ -837,7 +840,7 @@ function runStep(dt) {
   else armsTo(u, [-sw * .75, 0, -.24], [sw * .55, 0, .34], st || AIM.run, dt * 24);
   u.head.rotation.set(sl ? .8 - HA.k * .75 : air ? -.12 - up * .12 : -.08, 0, 0);
   wings(u, air ? 1 : R.over > 0 ? .1 : 0, dt, air ? Math.sin(T * 16) * .1 : run * Math.sin(ph) * .03);
-  if (u.cape) u.cape.rotation.x = .35 + run * .5 + Math.sin(R.step * .8) * .1; hero.children[1].scale.setScalar(1.3 - Math.min(.7, R.y * .3)); poseArms(dt);
+  if (u.cape) u.cape.rotation.x = .35 + run * .5 + Math.sin(R.step * .8) * .1; hero.children[1].scale.setScalar(1.3 - Math.min(.7, R.y * .3)); poseArms(go);
   if (u.bones) { u.body.rotation.y = 0; u.head.rotation.set(-.08, 0, 0); u.act = { t: T, y: R.y, vy: R.vy, run, sl, bob: Math.abs(Math.sin(ph)) * .15 * run, cut: HA.slash, trip: R.trip, lean: (R.x - (R.lane - 1) * LANE) * -.15, hits: R.blocked, spin: R.spin > 0, left: R.slide }; } // Sir Leo's bones do the rest: actMix() in anime.js
   if (Math.random() < s * (P.eq.trail === 'none' ? 9 : 42) && R.y < .2) bit(R.x + rnd(-.35, .35), rnd(.1, P.eq.trail === 'none' ? .2 : .7), .5, rnd(-.6, .6), rnd(.5, 2.2), 0, pick(by(TRAILS, P.eq.trail).cols), P.eq.trail === 'none' ? .16 : .27, .6, 3);
   if (R.sp > 21 && TS > .8 && !calmMotion && Math.random() < s * (R.sp - 18) * 2) bit(pick([-1, 1]) * rnd(4.5, 8), rnd(1, 6), -28, 0, 0, 20, '#ffffff', .1, 1, 0);
@@ -848,7 +851,7 @@ function runStep(dt) {
   const reach = 3.2 + R.sp * .15, gun = hero.userData.laser ? aimGun(reach * 2.2) : null; let fire = false, foeNear = false;
   for (let i = live.length - 1; i >= 0; i--) {
     const e = live[i], z = R.d - e.w, dx = Math.abs(e.x - R.x); if (e.type === 'deco') continue;
-    if (e.gone) { e.gone += dt; e.y += dt * 14; e.x += dt * (e.x >= R.x ? 11 : -11); e.w += dt * 14; e.m.rotation.x += dt * 11; e.m.rotation.z += dt * 7; if (e.gone > .8) drop(i); continue; }
+    if (e.gone) { e.gone += go; e.y += go * 14; e.x += go * (e.x >= R.x ? 11 : -11); e.w += go * 14; e.m.rotation.x += go * 11; e.m.rotation.z += go * 7; if (e.gone > .8) drop(i); continue; }
     if (e.type === 'coin') {
       e.m.rotation.y = T * 3.4 + e.w * .25;
       if (R.pow.magnet > 0 && z > -11 && z < 1) { e.x = lerp(e.x, R.x, dt * 11); e.y = lerp(e.y, R.y + 1, dt * 11); }
@@ -861,12 +864,12 @@ function runStep(dt) {
       const far = Math.max(34, R.sp * 1.7), k = -z / far; if (k > 1) { e.y = -50; continue; } if (dx < 1.4 && z < 0) fire = true; if (!e.lit) { e.lit = 1; R.spit = .45; Sound.fx('fire'); }
       e.fly = [lerp(e.x, dragon.position.x, k), 1.2 + (dragon.position.y + 1.4) * k * k, dragon.position.z * k]; e.y = e.fly[1]; e.m.rotation.z = T * 9; if (Math.random() < dt * 40) bit(...e.fly, rnd(-1, 1), rnd(0, 2), -4, pick(['#ff5a1f', '#ffb02e', '#ffe14d']), .3, .4, 0);
       if (z > -1.1 && dx < 1.4 && R.over <= 0) {
-        if (HA.block > 0) { R.blocked++; R.score += 30; addCoins(3); Sound.fx('clang'); stop = calmMotion ? 0 : .05; burst(R.x, 1.3, -1.2, ['#6fd6ff', '#fff', '#ffb02e'], 22, 7); starShot(R.x, 1.4, -1.4, () => { wound(.5); hurtDragon(false, ['#ff5a1f', '#ffb02e', '#ffe14d']); }, ['#ff5a1f', '#ffb02e']); drop(i); }
+        if (HA.block > 0) { R.blocked++; R.score += 30; addCoins(3); Sound.fx('clang'); freeze(.07); buzz(25); if (!calmMotion) shake = Math.max(shake, .25); burst(R.x, 1.3, -1.2, ['#6fd6ff', '#fff', '#ffb02e'], 22, 7); starShot(R.x, 1.4, -1.4, () => { wound(.5); hurtDragon(false, ['#ff5a1f', '#ffb02e', '#ffe14d']); }, ['#ff5a1f', '#ffb02e']); drop(i); }
         else if (R.inv <= 0 && z > -.4) { hit(e); drop(i); }
       } else if (z > 2) drop(i);
     } else {
       // The cut has caught it: it cannot hurt him any more. It comes to the blade, and breaks when the blade is there.
-      if (e.cut) { e.cut += dt; if (z < -3) e.w -= dt * 8; else if (z > -1.7) e.w = R.d + 1.7; if (SLASH - HA.slash >= .15 && z > -2.6 - R.sp * .03 || e.cut > .24) smash(e); continue; }
+      if (e.cut) { e.cut += go; if (z < -3) e.w -= go * 8; else if (z > -1.7) e.w = R.d + 1.7; if (SLASH - HA.slash >= .15 && z > -2.6 - R.sp * .03 || e.cut > .24) smash(e); continue; }
       const foe = e.type === 'foe'; if (foe && !e.gone) { e.y = Math.abs(Math.sin(T * 7 + e.x)) * .22; e.m.rotation.z = Math.sin(T * 7 + e.x) * .08; }
       if ((foe || e.type === 'crate') && dx < 1.4 && z > -reach * 2.2 && z < 0) foeNear = true;
       if ((foe || e.type === 'crate') && (hero.userData.laser ? e === gun : !e.cut && HA.slash > .02 && z > -reach && z < 1 && dx < 1.7)) { if (hero.userData.laser || z > -1.7) smash(e); else e.cut = .001; continue; }
@@ -971,7 +974,7 @@ addEventListener('pointercancel', e => fingers.delete(e.pointerId));
 $('shieldBtn').addEventListener('pointerdown', shield); $('swordBtn').addEventListener('pointerdown', sword);
 // ---------- Main loop ----------
 function update(dt) {
-  T += mode === 'run' ? dt * Math.max(TS, .25) : dt; let back = 0;
+  T += mode === 'run' ? dt * (stop > dt || stopN > 0 ? .02 : Math.max(TS, .25)) : dt; shakeT += dt; let back = 0;
   if (mode === 'run') { runStep(dt); back = R.v || 0; }
   else if (mode !== 'pause') {
     const v = voiceNow(); if (S) S.talk -= dt; hero.visible = true;
@@ -993,7 +996,7 @@ function update(dt) {
   shake = Math.max(0, shake - dt * 1.6); const sh = shake * .3;
   if (camMode === 'run' && R) { camP.x = R.x * .62; camL.x = R.x * .5; camP.y = 4.7 + R.y * .16; const tall = innerWidth / innerHeight, f = (tall < .8 ? 72 : tall < 1.2 ? 64 : 56) + (calmMotion ? 0 : Math.min(12, (R.sp - 15) * .7) * Math.min(1, TS)); if (Math.abs(f - camera.fov) > .05) { camera.fov = lerp(camera.fov, f, dt * 3); camera.updateProjectionMatrix(); } }
   if (camMode === 'run') { camNow.copy(camP); lookNow.copy(camL); } else { const c = camTo, q = Math.min(1, dt * (c ? c.sp : 4)); camNow.lerp(c ? VA.set(...c.p) : camP, c || camHome ? q : 1); lookNow.lerp(c ? VA.set(...c.l) : camL, c || camHome ? q : 1); }
-  camera.position.set(camNow.x + Math.sin(T * 60) * sh, camNow.y + Math.cos(T * 53) * sh, camNow.z); camera.lookAt(lookNow);
+  camera.position.set(camNow.x + Math.sin(shakeT * 60) * sh, camNow.y + Math.cos(shakeT * 53) * sh, camNow.z); camera.lookAt(lookNow);
 }
 let last = 0, slow = 0, frames = 0, worn = 0, dull = 0, settle = 1;
 function frame(t) {
