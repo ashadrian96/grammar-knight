@@ -2,7 +2,7 @@
 (() => { // private names: nothing in this file can clash with another file
 // Calm, strong and friendly: he rolls from foot to foot when he runs, his belly follows a little late, he pats it, and he bows with his paw on his fist.
 ROLES.panda = {
-  combo: { big: 1.1, low: .2, jump: .8 }, // heavy: deep knees, a low leap
+  combo: { big: 1.1, low: .14, jump: .8 }, // heavy: deep knees, a low leap
   plainFace: true,
   rig: { leg: [.195, .76], body: .8, arm: [.372, 1.312], hand: .7, head: 1.455, cape: [1.465, -.205, 1.02], shield: .78, slide: -.12 },
   feet: [[-.15, -.03, -.22], [.195, .05, .42]], seat: .27, strap: .05, back: [-.03, -.06, -.43],
