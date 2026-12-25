@@ -48,7 +48,7 @@ A new player's very first game starts with a short run: five obstacles that teac
 3. **Fix the sentence:** the pupil repairs what Grumble said.
 4. **The run:** one safe gate with no clock, then five gates with a clock. Long sentences get more time.
 
-A wrong answer costs a heart, and Wizard Moss explains the rule. The last gate brings back that rule in a new sentence. A chapter ends after at least four right answers, so extra gates come if they are needed. Chapter 5 ends only with a right answer.
+A wrong answer costs a heart, and Wizard Moss explains the rule. The last gate brings back that rule in a new sentence (the last two gates, if two rules were wrong). In the endless run, every fourth question does this. A chapter ends after at least four right answers, with three of the last four right, so extra gates come if they are needed. After the third mistake, one wrong gate closes. In the story, obstacles never take the last two hearts. Chapter 5 ends only with a right answer.
 
 Each topic is matched to KP2027 (Standard 1) and DSKP KSSR (Standard 2 and 3), with page numbers: [syllabus-match.html](https://ashadrian96.github.io/grammar-knight/syllabus-match.html).
 
@@ -59,6 +59,7 @@ Teachers: open [teacher-guide.html](https://ashadrian96.github.io/grammar-knight
 - `questions.js`: the 450 questions (30 for each chapter and Standard), and `PLAN`, which says what each Standard learns in each chapter.
 - `lessons.js`: what Wizard Moss teaches, for each topic.
 - `game.js`: the story and the run. `QT` is the answer time in seconds for each Standard. `START`, `GROW` and `TOP` set the speed.
+- `game.js`, points and coins: a right answer pays 10, 20 or 30 coins and 200, 400 or 600 points (`PAY`). `toGo` says when a chapter may end, and `trick` holds the special obstacles of each world.
 - `load.js`: which files come first. `shapes/` holds the 3D models in small sets, cut from `meshes.js` by `blender/split_meshes.py`. Do not edit them by hand.
 - `multi.js`: play with friends on other devices: servers (`PLACES`), the waiting room, and how friends are shown. `turns.js`: two players on one device.
 - `models.js`: characters, hats, capes, and how they hold the sword and shield.
