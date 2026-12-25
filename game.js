@@ -324,8 +324,12 @@ $('playBtn').onclick = needPlayer(() => { if (P.open === 0) startStory(0); else 
 $('endBtn').onclick = needPlayer(() => { newRun(false, Math.floor(Math.random() * 5)); });
 $('charBtn').onclick = needPlayer(() => openShop(0)); $('shopBtn').onclick = needPlayer(() => openShop(1)); $('boardBtn').onclick = () => { bTab = P.std; drawBoard(); show('board'); };
 
+// The best stars of each chapter and Standard (P.stars, for example { '1-0': 3 }: Standard 1, first chapter). 15 stars in one Standard give a gold frame on the leaderboard.
+const starsOf = (p, std, ch) => Math.max(0, Math.min(3, Math.floor(+(p && p.stars || {})[std + '-' + ch]) || 0)), starSum = (p, std) => [0, 1, 2, 3, 4].reduce((a, c) => a + starsOf(p, std, c), 0);
+const starRow = n => [0, 1, 2].map(i => i < n ? I.star : I.star.replace('class="ico"', 'class="ico off"')).join('');
 function drawMap() {
-  $('chapters').innerHTML = CHAPTERS.map((c, i) => `<li><button ${i > P.open ? 'disabled' : ''} style="background:${c.col};box-shadow:inset 0 -6px 0 #0003"><span class="n">${i + 1}</span><span><b>${THEMES[i].name}</b>${esc(planOf(i).topic)}</span><span>${i > P.open ? 'Locked' : I.play}</span></button></li>`).join('');
+  const sum = starSum(P, P.std); $('starSum').innerHTML = `${I.star}<b>${sum} of 15</b> ${sum > 14 ? 'You have a gold frame!' : '15 stars give you a gold frame.'}`;
+  $('chapters').innerHTML = CHAPTERS.map((c, i) => `<li><button ${i > P.open ? 'disabled' : ''} style="background:${c.col};box-shadow:inset 0 -6px 0 #0003"><span class="n">${i + 1}</span><span><b>${THEMES[i].name}</b>${esc(planOf(i).topic)}</span><span class="go">${i > P.open ? 'Locked' : `<i role="img" aria-label="${starsOf(P, P.std, i)} of 3 stars">${starRow(starsOf(P, P.std, i))}</i>` + I.play}</span></button></li>`).join('');
   [...$('chapters').querySelectorAll('button')].forEach((b, i) => b.onclick = () => startStory(i));
 }
 
@@ -372,7 +376,7 @@ function drawBoard() {
   [...$('boardTabs').children].forEach((b, i) => b.onclick = () => { bTab = i; drawBoard(); });
   const best = {}; DB.scores.filter(s => !bTab || s.std === bTab).forEach(s => { if (!best[s.id] || s.score > best[s.id].score) best[s.id] = s; });
   const top = Object.values(best).sort((a, b) => b.score - a.score).slice(0, 10); $('noRanks').hidden = top.length > 0;
-  $('ranks').innerHTML = top.map((s, i) => `<li class="${s.id === DB.cur ? 'me' : ''}"><span class="r">${i + 1}</span><img alt="" src="${charThumb(s.char)}"><span><b>${esc(s.name)}</b><small>Standard ${+s.std}, ${+s.right} right answers</small></span><span class="s">${+s.score}</span></li>`).join('');
+  $('ranks').innerHTML = top.map((s, i) => `<li class="${s.id === DB.cur ? 'me' : ''}${starSum(DB.players[s.id], s.std) > 14 ? ' gold' : ''}"><span class="r">${i + 1}</span><img alt="" src="${charThumb(s.char)}"><span><b>${esc(s.name)}</b><small>Standard ${+s.std}, ${+s.right} right answers</small></span><span class="s">${+s.score}</span></li>`).join('');
 }
 function postScore() {
   if (!R || R.posted || R.score <= 0) return; R.posted = true;
@@ -735,9 +739,9 @@ function gain(k) {
 let hudKey = ''; const shown = {}, put = (id, h) => { if (shown[id] !== h) $(id).innerHTML = shown[id] = h; }; // the page is changed only where something is new
 const powThumb = k => thumb('p' + k, () => new THREE.Mesh(forge([['pow_' + k]]), toon), 0, 2.3);
 function hud() {
-  const k = [R.hearts, R.coins, Math.round(R.score), Math.ceil(R.pow.magnet || 0), Math.ceil(R.pow.double || 0), R.armour, R.clue, R.gh].join(); if (k === hudKey) return; hudKey = k;
+  const k = [R.hearts, R.coins, Math.round(R.score), Math.ceil(R.pow.magnet || 0), Math.ceil(R.pow.double || 0), R.armour, R.clue, R.gh, R.streak].join(); if (k === hudKey) return; hudKey = k;
   put('hearts', Array.from({ length: MAXH }, (_, i) => i < R.hearts ? I.heart : I.heart.replace('class="ico"', 'class="ico off"')).join('')); $('hearts').setAttribute('aria-label', R.hearts + ' hearts');
-  put('hCoins', I.coin + R.coins); put('hScore', I.star + '0'); $('hScore').lastChild.data = Math.round(R.score); $('gbar').style.width = $('glag').style.width = R.gh / GHP * 100 + '%';
+  put('hCoins', I.coin + R.coins); put('hScore', I.star + '0'); $('hScore').lastChild.data = Math.round(R.score); const pay = Math.min(PAY, R.streak); $('hStreak').hidden = pay < 2; $('hStreak').textContent = 'x' + pay; $('gbar').style.width = $('glag').style.width = R.gh / GHP * 100 + '%';
   const on = [['magnet', R.pow.magnet], ['double', R.pow.double], ['armour', R.armour], ['clue', R.clue]].filter(x => x[1] > 0);
   put('pows', on.map(([k, v]) => `<span class="chip"><img alt="" src="${powThumb(k)}">${POWERS[k].name}${POWERS[k].secs ? ' ' + Math.ceil(v) : v > 1 ? ' x' + v : ''}</span>`).join(''));
 }
@@ -921,7 +925,7 @@ function results(title, text, stars, right, asked, coins, miss, next, fn) {
   $('rLearn').hidden = !(R.story && stars < 0); $('rNext').textContent = next; $('rNext').onclick = fn; show('result'); Sound.calm(true); save();
 }
 function chapterDone() {
-  const ch = R.ch, r = R.chRight; P.open = Math.max(P.open, Math.min(4, ch + 1)); if (ch !== 4) Sound.fx('win'); const st = !R.chMiss.length ? 3 : R.chMiss.length < 2 ? 2 : 1; hero.visible = true;
+  const ch = R.ch, r = R.chRight; P.open = Math.max(P.open, Math.min(4, ch + 1)); if (ch !== 4) Sound.fx('win'); const st = !R.chMiss.length ? 3 : R.chMiss.length < 2 ? 2 : 1; hero.visible = true; P.stars = { ...P.stars, [R.std + '-' + ch]: Math.max(st, starsOf(P, R.std, ch)) }; save();
   if (ch === 4) { P.coins += 50; R.coins += 50; save(); return playShow('final', () => startScene(ENDING, 4, 'The end of the road', () => { mode = 'result'; postScore(); R.party = 1; hero.position.set(0, 0, 0); hero.rotation.y = 0; results('You saved the princess!', 'Thank you, brave knight! A bonus of 50 coins is yours.', st, R.right, R.asked, R.coins, R.miss, 'Leaderboard', () => { toMenu(); bTab = P.std; drawBoard(); show('board'); }); })); }
   results(`${THEMES[ch].name}: done!`, 'Wizard Moss says: ' + lessonOf(ch).wise, st, r, r + R.chMiss.length, R.chCoins, R.chMiss, 'Next chapter', () => { R.hearts = Math.min(MAXH, R.hearts + 2); startScene(CHAPTERS[ch + 1], ch + 1, `Chapter ${ch + 2}: ${THEMES[ch + 1].name}`, () => beginRun(ch + 1)); });
 }
