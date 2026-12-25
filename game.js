@@ -685,7 +685,7 @@ function ask() {
 }
 function mark() { [...$('answers').children].forEach((b, i) => b.classList.toggle('on', i === R.lane && (R.chose || !!R.safe))); gateBits.forEach((b, i) => { b.door.material.opacity = i === R.lane ? .75 : .3; }); }
 // The Go button comes when the pupil has chosen a word, so nobody runs before looking at the answers. It goes away in a dash.
-function choose() { if (!R.chose && !R.safe) { if (R.shut < 0 && (P.up || 0) < 3) { P.up = (P.up || 0) + 1; hint(byTouch ? 'Swipe up to go fast!' : 'Press ↑ to go fast!', 4); } else if (R.told) $('hint').hidden = true; } R.chose = true; R.still = 0; mark(); if (R.live) liveDid('pick'); $('goBtn').hidden = false; $('goBtn').classList.remove('gone'); }
+function choose() { if (!R.chose && !R.safe) { if (R.shut < 0 && (P.up || 0) < 3) { P.up = (P.up || 0) + 1; hint(byTouch ? 'Swipe up to go fast!' : 'Press ↑ to go fast!', 4); } else if (R.told) $('hint').hidden = true; } R.chose = true; R.still = 0; R.haste = 1; /* a new lane ends the faster run at once */ mark(); if (R.live) liveDid('pick'); $('goBtn').hidden = false; $('goBtn').classList.remove('gone'); }
 $('goBtn').onclick = () => { $('goBtn').blur(); dash(); };
 // At a gate with a clock nobody can go before he has chosen a word. A tap on the word in front of him is a choice too.
 function pickHint() { R.told = 1; hint('Choose a word! ' + (byTouch ? 'Tap it.' : 'Press 1, 2 or 3.'), 2); }
