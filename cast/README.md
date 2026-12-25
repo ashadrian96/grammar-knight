@@ -11,7 +11,7 @@ Sir Leo was first; every character now uses the same code (anime.js). A characte
 `python3 tools/stamp.py` (after every change) lets load.js fetch these files together with the set of that character.
 
 ROLES fields (all optional):
-- `look: { size, y, z, eyes }` size of the painted head (Leo .5, .06, 0) and how far the irises move
+- `look: { size, y, z, eyes }` size of the painted head (Leo .5, .06, 0) and how far the irises move; `shade: '.60, .50, .56'` the colour of the hair's shadow side (white hair needs a lighter one)
 - `plainFace: true` no painted face: `head_<id>_0/1` and `face_<id>_0/1` are used on the new body (animals, robots)
 - `freeHair: true` the hair is not pulled under a helmet when no shop hat is worn (tiaras, crowns)
 - `headSize` the head (and its hat) is drawn at the old size and shown this much smaller; `makeFace(u)` own face: an object with `g` (a group) and `move(dt, talk)` (see cast/robot.js)
