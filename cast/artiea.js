@@ -3,7 +3,7 @@
 // flip: his laser is in his right hand (x < 0) and his shield of light in his left hand. In this file L and R are the bones, so the laser is on L.
 ROLES.artiea = {
   plainFace: true, flip: true, noSword: true,
-  rig: { leg: [.132, 1.005], body: 1.05, arm: [.296, 1.515], hand: .61, head: 1.64, cape: [1.6, -.2, .72], shield: .74, slide: -.12 },
+  rig: { leg: [.132, 1.005], body: 1.05, arm: [.315, 1.515], hand: .62, head: 1.64, cape: [1.6, -.2, .72], shield: .74, slide: -.12 },
   feet: [[-.125, -.02, -.2], [.185, .06, .42]], seat: .24,
   // [out, up, forward] of the hand from its shoulder, then where the elbow points. L = shield hand, R = laser hand
   poses: {
@@ -30,7 +30,7 @@ const boneQ = (b, q) => { q.copy(b.quaternion); for (let o = b.parent; o && o.is
 // ---------- arms: the open hand that shoots, the hand that holds up the shield of light, and the fingers ----------
 const HANDSHAPE = { fist: [1.35, 1.5, .8, 1.4, 1.5, .8, 1], loose: [.38, .52, .3, .55, .66, .38, .45], open: [.02, .10, .06, .12, .18, .10, 0], point: [.0, .04, .02, 1.4, 1.5, .8, 1], stop: [-.10, .06, .04, -.06, .10, .05, -.2] };
 function eagleFrame(r, s) { // the hand of the plain body: x = its back, y = up to the arm, z = to the thumb
-  const at = r.at, y = new THREE.Vector3(...at['fa' + s]).sub(new THREE.Vector3(...at['ha' + s])).normalize(), z = new THREE.Vector3(0, 0, 1).addScaledVector(y, -y.z).normalize(), x = y.clone().cross(z); if (x.x * (s === 'L' ? -1 : 1) < 0) x.negate(); return { x, y, z, inv: new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)).transpose(), palm: x.clone().multiplyScalar(-.032).addScaledVector(y, -.064) };
+  const at = r.at, y = new THREE.Vector3(...at['fa' + s]).sub(new THREE.Vector3(...at['ha' + s])).normalize(), z = new THREE.Vector3(0, 0, 1).addScaledVector(y, -y.z).normalize(), x = y.clone().cross(z); if (x.x * (s === 'L' ? -1 : 1) < 0) x.negate(); return { x, y, z, inv: new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)).transpose(), palm: x.clone().multiplyScalar(-.036).addScaledVector(y, -.083) };
 }
 function eagleArms(u, r, a, dt) {
   const b = r.b, F = a.fr || (a.fr = { L: eagleFrame(r, 'L'), R: eagleFrame(r, 'R') }), mine = u === hero.userData && Z.t >= 0, on = u.power > .02 ? 1 : 0, gk = u.gk || 0; a.fire += (on - a.fire) * Math.min(1, dt * (on ? 40 : 9)); if (!on && a.fire < .01) a.fire = 0; a.kick = mine && Z.t > Z.warm ? Math.exp(-(Z.t - Z.warm) * 7) * Math.min(1.5, Z.big * .6) : 0;

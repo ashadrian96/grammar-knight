@@ -20,6 +20,9 @@ ROLES fields (all optional):
 - `feet` [[side, front, turn] left, right]; `clear` body balls for the blade, like CLEAR
 - a body that is not built like Leo's: `belly: [[height, forward, size], ...]` balls that elbows and hands stay out of; `strap` how much thicker the arm under the shield is; `back: [x, y, z]` where the shield hangs, from the chest bone; `seat` height of the hips in a slide; `hands` own finger bends, like HANDS; `palm` (in the body data) from the wrist to the middle of the grip. `clear.torso` rows may have a third number: forward
 - `act(u, r, m, dt)` before the bones are set: change m.h, m.c (lean, turn, tilt of hips and chest), m.y (height)
+- `flip: true` his weapon is in the other hand (Artiea's laser): poses are made as for the others, then flipPose() turns the whole body into its mirror picture. In `act` you are before the flip, in `after` you are behind it
 - `after(u, r, dt)` called after each pose: tail, ears, beard, wings, dress bones, own way of moving (r.b = bones, u.act = run state, r.l.still = 1 when standing)
 
 Bones that must exist: hips spine chest head uaL faL haL uaR faR haR thL shL ftL thR shR ftR. Optional: clF clB (cloth in front/back), skL skR and the fingers of the left hand (see cast_leobody.py), and your own ones with `up: { bone: parent }` in the body data. L is at x < 0. The character looks to +z. The sword is in hand R.
+
+In `parts` of the body data, a number in place of the list of bones means: this whole part is fixed to that one bone (smaller file; metal_tools.py writes it).

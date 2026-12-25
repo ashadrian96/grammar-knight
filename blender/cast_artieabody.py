@@ -5,7 +5,7 @@ exec(compile(open(__import__('os').path.join(__import__('os').path.dirname(__imp
 # Light versions of the tools: his many plates and lamps must fit in 26,000 triangles
 _lathe, _box, _slab, _ring, _path = mt_lathe, mt_box, mt_slab, mt_ring, mt_path
 def mt_lathe(prof, n=20, r=.006, sc=(1, 1), axis='Y', k=2):  # only real corners get a round edge
-    P = [V(p) for p in prof]; R = [0] + [r if (P[i] - P[i - 1]).angle(P[i + 1] - P[i], 0) > .75 else 0 for i in range(1, len(P) - 1)] + [0]; return _lathe(prof, max(8, int(n * .63)), R, sc, axis, k)
+    P = [V(p) for p in prof]; R = [0] + [r if (P[i] - P[i - 1]).angle(P[i + 1] - P[i], 0) > .75 else 0 for i in range(1, len(P) - 1)] + [0]; return _lathe(prof, max(8, int(n * .61)), R, sc, axis, k)
 def mt_box(w, h, d, b=.008, at=(0, 0, 0), top=(1, 1), rot=None, seg=1): return _box(w, h, d, b, at, top, rot, seg)
 def mt_slab(pts, d, bev=.006, dome=0, seg=1): return _slab(pts, d, bev, dome, seg)
 def mt_ring(pts, r, n=2): return _ring(pts, r, 2)
@@ -62,7 +62,7 @@ FEA, FEB, FEC, BEK, BEL, CLW, LIN = '#eff3fb|plain', '#dbe5f5|plain', '#cbd7ee|p
 Ty = lambda x=0, y=0, z=0: Matrix.Translation((x, y, z)); Rx = lambda a: Matrix.Rotation(a, 4, 'X'); Ry = lambda a: Matrix.Rotation(a, 4, 'Y'); Rz = lambda a: Matrix.Rotation(a, 4, 'Z')
 sidek = ((-1, 'L'), (1, 'R'))
 # ---------- the head: numbers are in head units (chin 0, crown .95); K makes them real ----------
-K = .655; HD = V((0, 1.640, 0)); hp = lambda x, y, z: HD + V((x, y, z)) * K
+K = .705; HD = V((0, 1.640, 0)); hp = lambda x, y, z: HD + V((x, y, z)) * K
 EYE = dict(x=.222, y=.505, r=(.128, .158, .115), yaw=.50, deep=.050)
 # ---------- wings: (angle open, angle folded) in degrees in the plane of the wing; 0 = straight out, 90 = up ----------
 WR = V((.125, 1.475, -.205)); WARM = [(.185, 48, 66), (.235, 50, 62), (.150, 14, -62)]  # upper arm, forearm, hand: length, open, folded
@@ -76,7 +76,7 @@ def body():
     J = dict(hips=(0, 1.085, 0), spine=(0, 1.20, 0), chest=(0, 1.325, 0), head=(0, 1.615, -.012), skull=tuple(HD)); up = dict(skull='head', jaw='skull', crM='skull', crL='skull', crR='skull')
     J['jaw'] = tuple(hp(0, .385, .16)); J['crM'] = tuple(hp(0, .86, -.12)); J['crL'] = tuple(hp(-.13, .82, -.15)); J['crR'] = tuple(hp(.13, .82, -.15))
     for s, k in sidek:
-        J.update({'ua' + k: (s * .296, 1.515, -.005), 'fa' + k: (s * .338, 1.262, -.002), 'ha' + k: (s * .372, 1.005, .028), 'th' + k: (s * .132, 1.005, 0), 'sh' + k: (s * .138, .605, .006), 'ft' + k: (s * .140, .150, -.022)})
+        J.update({'ua' + k: (s * .315, 1.515, -.005), 'fa' + k: (s * .364, 1.262, -.002), 'ha' + k: (s * .404, 1.000, .028), 'th' + k: (s * .132, 1.005, 0), 'sh' + k: (s * .138, .605, .006), 'ft' + k: (s * .140, .150, -.022)})
     for s, k in sidek:
         for n, o in (('f1A', 'ha'), ('f1B', 'f1A'), ('f1C', 'f1B'), ('f2A', 'ha'), ('f2B', 'f2A'), ('f2C', 'f2B'), ('t1', 'ha'), ('t2', 't1')): J[n + k] = (0, 0, 0); up[n + k] = o + k
         for n in ('ey', 'ir', 'lu', 'ld', 'br', 'gc'): J[n + k] = (0, 0, 0); up[n + k] = 'skull'
@@ -88,13 +88,13 @@ def body():
 
 def trunk_part(B):
     TR = [(1.190, .134, .110, .106), (1.215, .160, .130, .122), (1.26, .182, .150, .132), (1.34, .212, .178, .146), (1.42, .238, .198, .154), (1.49, .245, .194, .156), (1.545, .226, .164, .146), (1.585, .178, .126, .120), (1.602, .128, .098, .098)]; CO = [[(r[0], r[i]) for r in TR] for i in (1, 2, 3)]
-    def trunk(a, y, o=0): w, f, b = [H_cr(c, y) for c in CO]; e = .80; s, c = math.sin(a), math.cos(a); return V((math.copysign(abs(s) ** e, s) * (w + o), y, math.copysign(abs(c) ** e, c) * ((f if c > 0 else b) + o)))
+    def trunk(a, y, o=0): w, f, b = [H_cr(c, y) for c in CO]; w *= 1.07; e = .80; s, c = math.sin(a), math.cos(a); return V((math.copysign(abs(s) ** e, s) * (w + o), y, math.copysign(abs(c) ** e, c) * ((f if c > 0 else b) + o)))
     ys = [1.190, 1.21, 1.24, 1.29, 1.35, 1.42, 1.48, 1.53, 1.57, 1.602]; sh = H_grid(lambda u, v: trunk(u * 2 * pi, ys[int(round(v * 9))]), 28, 9, cu=True, ref=lambda c: V((0, c.y, 0))); T = H_tree(sh.copy()); B.add(sh, NAV, 'chest', 50, hard=0)
     fr = lambda x, y, o=0: H_on(T, x, y)[0] + V((0, 0, o)); bk = lambda x, y, o=0: H_on(T, x, y, back=True)[0] - V((0, 0, o)); grow = lambda P, k, c: [(c[0] + (x - c[0]) * k, c[1] + (y - c[1]) * k) for x, y in P]
     # the shield of the school on his chest: an orange frame, a white plate, SRSC and orange lines
     O0 = [(-.045, 1.226), (.045, 1.226), (.098, 1.268), (.166, 1.36), (.196, 1.455), (.186, 1.520), (.140, 1.556), (.046, 1.536), (-.046, 1.536), (-.140, 1.556), (-.186, 1.520), (-.196, 1.455), (-.166, 1.36), (-.098, 1.268)]; ol = mt_ring(O0, .016, 3)
     B.add(mt_plate(fr, grow(ol, 1.085, (0, 1.41)), .012, bev=.005, rings=(.9,)), ORA, 'chest', 64); pl = mt_plate(fr, ol, .027, bev=.007); PT = H_tree(pl.copy()); B.add(pl, WHT, 'chest', 64); on = lambda x, y, o=0: H_on(PT, x, y)[0] + V((0, 0, o))
-    B.add(srsc(lambda x, y: on(x, y + 1.468, .0032), .320, .098, 1), TXT, 'chest', 180, ao=0); line = lambda pts, r, c, n=10: B.add(mt_path([on(*p, .0008) for p in pts], r, n, 6), c, 'chest', 180, ao=.3); line([(x, 1.405) for x in (-.135, -.07, 0, .07, .135)], .0052, ORA, 12)
+    B.add(srsc(lambda x, y: on(x, y + 1.468, .0060), .320, .098, 1), TXT, 'chest', 180, ao=0); line = lambda pts, r, c, n=10: B.add(mt_path([on(*p, .0008) for p in pts], r, n, 6), c, 'chest', 180, ao=.3); line([(x, 1.405) for x in (-.135, -.07, 0, .07, .135)], .0052, ORA, 12)
     for s, k in sidek:
         line([(s * .138, 1.374), (s * .092, 1.344), (s * .076, 1.294), (s * .064, 1.262)], .0055, ORA)
         # collar: two navy wings with a blue light, orange plates at his sides, blue lines
@@ -103,7 +103,7 @@ def trunk_part(B):
         for a0, a1, y0, y1, c in ((1.02, 1.62, 1.375, 1.445, ORA), (1.02, 1.55, 1.262, 1.335, ORA), (1.04, 1.40, 1.470, 1.515, AMB)):
             q = mt_ring([(s * a0, y0 - .012), (s * a1, y0 + .016), (s * a1, y1 + .016), (s * a0, y1 - .012)], .012, 3); B.add(mt_plate(trunk, q, .013, .01, .0045, rings=(.6,)), c, 'chest', 64)
         B.add(mt_path([trunk(s * a, y, .001) for a, y in ((1.02, 1.354), (1.3, 1.366), (1.62, 1.38))], .005, 8, 6), BLU, 'chest', 180, ao=.3)
-        B.add(mt_lathe([(0, .03), (.068, .03), (.082, .014), (.082, -.02), (0, -.02)], 18, .006, axis='X'), JNT, 'chest', 64, Ty(s * .216, 1.515, -.005) @ Ry(0 if s > 0 else pi))
+        B.add(mt_lathe([(0, .03), (.068, .03), (.082, .014), (.082, -.02), (0, -.02)], 18, .006, axis='X'), JNT, 'chest', 64, Ty(s * .232, 1.515, -.005) @ Ry(0 if s > 0 else pi))
         # the socket of the wing
         B.add(mt_lathe([(0, .012), (.050, .012), (.062, 0), (.064, -.05), (0, -.05)], 18, .006, axis='Z'), JNT, 'chest', 64, Ty(s * WR.x, WR.y, WR.z + .012) @ Ry(pi)); B.add(mt_lathe([(.030, .016), (.036, .024), (.044, .016)], 18, .002, axis='Z'), BLU, 'chest', 60, Ty(s * WR.x, WR.y, WR.z + .012) @ Ry(pi), ao=0)
     # the back: the white plate with SRSC again
@@ -128,7 +128,7 @@ def limbs(B):
     HX = [(-.030, .028), (0, .050), (.030, .028), (.034, -.026), (0, -.052), (-.034, -.026)][::-1]
     for s, k in sidek:
         ua, fa, ha, th, sh_, ft = [b + k for b in ('ua', 'fa', 'ha', 'th', 'sh', 'ft')]; M, L = B.limb(ua, fa, s); MF, LF = B.limb(fa, ha, s); fz = lambda a: Ry(a)
-        B.add(mt_ball((-.012, 0, 0), .066, 12), JNT, ua, 180, M, hard=0); cap = {ua: .62, 'chest': .38}; MP = M @ Ty(.014, .006, 0) @ Rz(-.26)
+        B.add(mt_ball((-.012, 0, 0), .066, 12), JNT, ua, 180, M, hard=0); cap = {ua: .62, 'chest': .38}; MP = M @ Ty(.014, .006, 0) @ Rz(-.26) @ Matrix.Scale(1.09, 4)
         B.add(mt_lathe([(0, .116), (.050, .108), (.088, .082), (.113, .040), (.119, .0), (.116, -.020), (.104, -.022), (.098, 0)], 23, .010), NAV, cap, 60, MP, hard=0); B.add(mt_lathe([(.100, .004), (.125, .002), (.130, -.012), (.127, -.034), (.100, -.036)], 26, .006), ORA, cap, 64, MP)
         for a in (0, pi / 2, pi): light(B, cap, MP @ Ry(a) @ Ty(0, .050, .1075) @ Rx(-.34), .027)
         B.add(mt_lathe([(.036, -.046), (.062, -.052), (.070, -.070), (.066, -.142), (.055, -.152), (.034, -.152)], 18, .007), WHT, ua, 64, M); B.add(mt_lathe([(.060, -.112), (.0715, -.113), (.0695, -.127), (.060, -.128)], 18, .003), ORA, ua, 64, M)
@@ -138,13 +138,14 @@ def limbs(B):
         B.add(mt_lathe([(0, -.050), (.044, -.050), (.044, .050), (0, .050)], 16, .006, axis='X'), JNT, ua, 64, M @ Ty(0, -L, 0))
         for q in S2: B.add(mt_lathe([(0, .012), (.024, .012), (.040, .006), (.043, -.006), (0, -.006)], 16, .003, axis='X'), NAV2, fa, 64, MF @ Ty(q * .056, 0, 0) @ Ry(0 if q > 0 else pi)); B.add(mt_box(.012, .092, .050, .005, (q * .055, -.050, 0)), STL, fa, 64, MF)
         light(B, fa, MF @ Ty(.068, 0, 0) @ Ry(pi / 2), .017)
+        MF0 = MF; MF = MF @ Matrix.Diagonal((1.15, 1, 1.15, 1))
         # forearm: navy, white six-sided plates, blue lines, an orange cuff
         FO = [(-.216, .072), (-.190, .080), (-.135, .083), (-.085, .076), (-.062, .062)]; B.add(mt_lathe([(.03, -.058), (.058, -.056), (.074, -.076), (.083, -.125), (.081, -.178), (.073, -.208), (.040, -.212)], 24, .009), NAV, fa, 64, MF)
         fo = lambda a, y, o=0: (lambda r: V((math.sin(a) * (r + o), y, math.cos(a) * (r + o))))(H_cr(FO, y))
         for a in (0, pi / 2, pi): B.add(mt_plate(lambda x, y, o: fo(x / .082 + a, y, o), mt_ring([(x * .98, y - .137) for x, y in HX], .008, 3), .013, .01, .0045, rings=(.62,)), WHT, fa, 64, MF)
         for a in (pi / 4, 3 * pi / 4, -pi / 4): B.add(mt_path([fo(a, y, .0008) for y in (-.092, -.138, -.184)], .0050, 6, 6), BLU, fa, 180, MF, ao=0)
         B.add(mt_lathe([(.040, -.196), (.078, -.196), (.086, -.205), (.084, -.228), (.070, -.238), (.030, -.236)], 24, .006), ORA, fa, 64, MF)
-        hand(B, s, k, MF @ Ty(0, -LF, 0) @ Matrix.Scale(1.2, 4), fa, ha)
+        hand(B, s, k, MF0 @ Ty(0, -LF, 0) @ Matrix.Scale(1.3, 4), fa, ha)
         # ---------- legs ----------
         M, L = B.limb(th, sh_, s); MS, LS = B.limb(sh_, ft, s); B.add(mt_ball((0, 0, 0), .080, 14), JNT, th, 180, M, hard=0)
         B.add(mt_lathe([(.04, .010), (.074, .002), (.102, -.036), (.112, -.120), (.101, -.225), (.082, -.300), (.066, -.316), (.03, -.316)], 21, .012, (1, 1.05)), NAV, th, 64, M); B.add(mt_lathe([(.090, -.244), (.1070, -.245), (.1020, -.276), (.086, -.278)], 24, .005, (1, 1.05)), ORA, th, 64, M)
@@ -201,7 +202,7 @@ def head(B):
     Mh = Matrix.Translation(HD) @ Matrix.Scale(K, 4); C = V((0, .48, -.05)); soft = lambda p, n: (n * .45 + ((p - HD) / K - V((0, min(.5, max(-.1, ((p - HD) / K).y)), -.05))).normalized() * .55).normalized()
     def nk(p): y = (p.y - HD.y) / K; a = H_st(-.02, .20, y); b = H_st(-.22, -.02, y); return {'skull': a, 'head': (1 - a) * b, 'chest': (1 - a) * (1 - b)}
     def add(bm, col, w, sharp=180, nor=None, **k): it = B.add(bm, col, w, sharp, Mh, **k); it.nor = nor; return it
-    add(fr_dec(sk.copy(), 330), FEA, nk, nor=soft, hard=0)
+    add(fr_dec(sk.copy(), 260), FEA, nk, nor=soft, hard=0)
     def on(q): h = T0.find_nearest(q); n = h[1] if h[1].dot(h[0] - V((0, min(.5, h[0].y), -.05))) > 0 else -h[1]; return h[0], n
     # feathers: even places all over the head, each one lies the way the wind would press it
     def flow(p): t = H_st(.25, .80, p.y) * (1 - .85 * H_st(.10, .42, -p.z)); return V((p.x * .55, H_mix(-1, -.10, t), H_mix(-.22, -1, t))).normalized()
@@ -210,7 +211,7 @@ def head(B):
     for f in cand:
         p = f.calc_center_median(); y = p.y
         if y < -.02: continue
-        r = H_mix(.118, .086, H_st(.05, .75, y)) * (1 if p.z < .15 else .92)
+        r = H_mix(.124, .090, H_st(.05, .75, y)) * (1 if p.z < .15 else .92)
         if p.z > .05 and (((abs(p.x) - ex) / .185) ** 2 + ((y - ey) / .185) ** 2 < 1 or (abs(p.x) < .15 and .27 < y < .60) or (abs(p.x) < .09 and y < .68 and p.z > .12)): continue
         if all((p - q).length > r for q in P): P.append(p.copy())
     P.sort(key=lambda p: p.y); print('feathers', len(P))
