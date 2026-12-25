@@ -284,7 +284,7 @@ function openGfx(back) { gfxBack = back; drawGfx(); show('gfx'); }
 // A thin ribbon follows the real blade of whoever is playing, so it always fits the move. Around it runs a big crescent, turned to the move, that a pupil can read on a small phone:
 // 1 down from the right, 2 flat and back, 3 up beside him, 4 a thrust, 5 all the way round. The thrust line, the wave on the road after the fifth hit and the stars of the hits
 // are in the same mesh: one mesh, made once, one draw. Each of the five is a little bigger than the one before. HA.step 0 (a gate or a scene) has none of this: it keeps the old arc.
-const TRAILTINT = { leo: '#ffe071', rosa: '#ff86b8', panda: '#7fe494', ninja: '#ff5f52', wizard: '#b48cff', robot: '#5de4f2', gold: '#ffc52e', artiea: '#7fd4ff' };
+const TRAILTINT = { leo: '#ffb81c', rosa: '#ff4f97', panda: '#3fcf62', ninja: '#ff3b30', wizard: '#9258ff', robot: '#19c8e0', gold: '#ff9d0a', artiea: '#7fd4ff' };
 const SHOCK = { far: 14, T: .5, t: 9, x: 0 }; // the wave of the fifth hit: how far it runs along the road (metres) and how long it takes
 const TR_N = 16, TR_SUB = 3, TR_ARC = 28, TR_V = (TR_N - 1) * TR_SUB * 6 + TR_ARC * 6 * 2 + 18 + 24 * 6 * 2 + 3 * 36, TR = { m: null, n: 0, step: 0, at: 0, hit: 0, big: -9, clock: 0 };
 const trS = Array.from({ length: TR_N }, () => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), age: 9 })), trHits = Array.from({ length: 3 }, () => ({ x: 0, y: 0, z: 0, t: 9, T: .1, s: 1, r: 0 }));
@@ -293,7 +293,7 @@ function makeTrail() {
   const g = new THREE.BufferGeometry(); trP = new Float32Array(TR_V * 3); trQ = new Float32Array(TR_V * 3); g.setAttribute('position', new THREE.BufferAttribute(trP, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('q', new THREE.BufferAttribute(trQ, 3).setUsage(THREE.DynamicDrawUsage)); g.setDrawRange(0, 0);
   // q: how bright, where across (0 to 1), and the kind: 0 a blade (bright at its point), 1 a line (bright in the middle)
   const m = TR.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { tint: { value: new THREE.Color() } }, vertexShader: 'attribute vec3 q; varying vec3 v; void main() { v = q; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: 'uniform vec3 tint; varying vec3 v; void main() { float mid = 1. - abs(v.y * 2. - 1.), blade = smoothstep(0., .75, v.y) * smoothstep(1., .94, v.y), a = mix(blade, mid * mid * (3. - 2. * mid), v.z), w = mix(smoothstep(.62, .9, v.y), mid * mid, v.z); gl_FragColor = vec4(mix(tint, vec3(1., 1., .97), w * .85), a * v.x); }' }));
+    fragmentShader: 'uniform vec3 tint; varying vec3 v; void main() { float mid = 1. - abs(v.y * 2. - 1.), blade = smoothstep(0., .5, v.y) * smoothstep(1., .95, v.y), a = mix(blade, mid * mid * (3. - 2. * mid), v.z), w = mix(smoothstep(.55, .85, v.y), mid * mid, v.z); gl_FragColor = vec4(mix(tint, vec3(1., 1., .97), w * .9), min(1., a * v.x * 1.15)); }' }));
   m.frustumCulled = false; m.renderOrder = 5; m.visible = false; scene.add(m);
 }
 function trV(p, a, y, kind) { const i = trW++ * 3; trP[i] = p.x; trP[i + 1] = p.y; trP[i + 2] = p.z; trQ[i] = a; trQ[i + 1] = y; trQ[i + 2] = kind; }
@@ -303,13 +303,13 @@ const trBend = (o, p0, p1, p2, p3, k) => { for (const c of 'xyz') { const a = p0
 const trLine = (px, py, pz, dx, dy, dz, w, k0, k1) => { trU.set(dx, dy, dz); trR.copy(trU).cross(trC.set(px, py, pz).sub(camera.position)).setLength(w); const q = (o, e, s) => o.set(px + dx * e, py + dy * e, pz + dz * e).addScaledVector(trR, s); trQuad(q(trA, 0, -1), q(trB, 0, 1), q(trC, 1, -1), q(trD, 1, 1), k0, k1, 1); };
 
 // The crescents, seen from behind him: from the direction a, through b. to: how far round. r: how wide. y: how high. T: how long.
-const v3 = (...p) => new THREE.Vector3(...p).normalize(), CRESCENT = [0, { a: v3(.8, .6, .1), b: v3(-.1, .1, -1), to: 3.3, r: 1.95, y: 1.35, T: .3 }, { a: v3(-.98, -.16, .1), b: v3(.05, .22, -1), to: 3.3, r: 2.1, y: 1.2, T: .3 }, { a: v3(.15, -1, -.1), b: v3(1, .1, -.25), to: 3, r: 2, y: 1.6, T: .3 }, 0, { a: v3(.9, .1, .5), b: v3(-.45, .12, -.95), to: 6.6, r: 2.6, y: 1.2, T: .46 }];
+const v3 = (...p) => new THREE.Vector3(...p).normalize(), CRESCENT = [0, { a: v3(.8, .6, .1), b: v3(-.1, .42, -1), to: 3.3, r: 1.95, y: 1.35, T: .3 }, { a: v3(-.98, -.16, .1), b: v3(.05, .42, -1), to: 3.3, r: 2.1, y: 1.2, T: .3 }, { a: v3(.15, -1, -.1), b: v3(1, .1, -.25), to: 3, r: 2, y: 1.6, T: .3 }, 0, { a: v3(.9, .1, .5), b: v3(-.45, .12, -.95), to: 6.6, r: 2.6, y: 1.2, T: .46 }];
 const arcs = [0, 1].map(() => ({ c: 0, t: 9 })); // two, so that the last one can fade while the next one starts
 // swing() calls this at the start of each swing.
-function comboSwing(step) { TR.step = step; TR.at = 0; TR.hit = 0; if (CRESCENT[step] && !(hero && hero.userData.laser)) { arcs.reverse(); arcs[0].c = CRESCENT[step]; arcs[0].t = 0; } TR.tint = TRAILTINT[P.eq.char] || '#ffe071'; }
+function comboSwing(step) { TR.step = step; TR.at = 0; TR.hit = 0; if (CRESCENT[step] && !(hero && hero.userData.laser)) { arcs.reverse(); arcs[0].c = CRESCENT[step]; arcs[0].t = 0; } TR.tint = TRAILTINT[P.eq.char] || '#ffb81c'; }
 // A swing has hit something at x, y, z. The first four grow a little, the fifth is big. When it hits three at once, only the first one is big.
 function comboFx(step, x, y, z) {
-  step = Math.max(1, step);   const big = step >= 5 && TR.clock - TR.big > .3, s = step >= 5 ? big ? 2.1 : .9 : .55 + step * .16, low = !FXL || LIGHT, tint = TRAILTINT[P.eq.char] || '#ffe071'; if (big) TR.big = TR.clock;
+  step = Math.max(1, step);   const big = step >= 5 && TR.clock - TR.big > .3, s = step >= 5 ? big ? 2.1 : .9 : .55 + step * .16, low = !FXL || LIGHT, tint = TRAILTINT[P.eq.char] || '#ffb81c'; if (big) TR.big = TR.clock;
   let h = trHits[0]; for (const q of trHits) if (q.t - q.T > h.t - h.T) h = q; Object.assign(h, { x, y, z: z + .5, t: 0, T: step >= 5 ? .2 : .13, s, r: step * .7 });
   const n = Math.round((big ? 22 : 4 + step * 2) * (low ? .5 : 1)), p = big ? 8 : 3.4 + step * .6; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + step, v = p * rnd(.6, 1.1); bit(x, y, z + .3, Math.cos(a) * v, Math.sin(a) * v + 1.5, rnd(-1.5, 1.5), i % 3 ? tint : '#ffffff', rnd(.1, .16) * (.8 + s * .5), big ? .55 : .36, 9); }
   freeze(big ? .11 : .025 + step * .009); if (!calmMotion) shake = Math.max(shake, big ? .5 : .06 + step * .035);
@@ -329,18 +329,18 @@ function moveTrail(dt) {
     for (let j = 0; j < sub; j++) { const k = j / sub, l = (j + 1) / sub, f = q => top * (1 - (p1.age + (p2.age - p1.age) * q) / life); trBend(trA, p0.a, p1.a, p2.a, p3.a, k).x += hx; trBend(trB, p0.b, p1.b, p2.b, p3.b, k).x += hx; trBend(trC, p0.a, p1.a, p2.a, p3.a, l).x += hx; trBend(trD, p0.b, p1.b, p2.b, p3.b, l).x += hx; trQuad(trA, trB, trC, trD, f(k), f(l), 0); }
   }
   for (const q of arcs) {
-    const c = q.c; if (!c || q.t >= c.T) continue; q.t += dt; const k = Math.min(1, q.t / c.T), head = smooth(.04, .62, k), tail = smooth(.3, 1, k), seg = low ? TR_ARC >> 1 : TR_ARC, span = head - tail; if (span < .01) continue;
-    const at = (o, e, r) => { const w = (tail + span * e) * c.to; return o.copy(c.a).multiplyScalar(Math.cos(w) * r).addScaledVector(c.b, Math.sin(w) * r).add(trU.set(hx, c.y + u.g.position.y * .7, -.25)); }, f = e => .88 * e ** .8 * (1 - smooth(.72, 1, k) * .6), inn = e => c.r * (1 - .42 * Math.sin(Math.min(1, e * 1.08) * 2.9)); // thin at both ends
+    const c = q.c; if (!c || q.t >= c.T) continue; q.t += dt; const k = Math.min(1, q.t / c.T), head = smooth(0, .5, k), tail = smooth(.38, 1, k), seg = low ? TR_ARC >> 1 : TR_ARC, span = head - tail; if (span < .01) continue;
+    const at = (o, e, r) => { const w = (tail + span * e) * c.to; return o.copy(c.a).multiplyScalar(Math.cos(w) * r).addScaledVector(c.b, Math.sin(w) * r).add(trU.set(hx, c.y + u.g.position.y * .7, -.25)); }, f = e => .95 * e ** .55 * (1 - smooth(.72, 1, k) * .6), inn = e => c.r * (1 - .52 * Math.sin(Math.min(1, e * 1.08) * 2.9)); // thin at both ends
     for (let i = 0; i < seg; i++) { const e = i / seg, g = (i + 1) / seg; trQuad(at(trA, e, inn(e)), at(trB, e, c.r), at(trC, g, inn(g)), at(trD, g, c.r), f(e), f(g), 0); }
   }
   // The fourth is a thrust: a line shoots forward, with a shorter one on each side
-  if (step === 4 && !u.laser && HA.slash > 0) { const k = (TR.at - .05) / .2; if (k > 0 && k < 1.2) { const e = Math.min(1, (1.2 - k) * 2), y = 1.45 + u.g.position.y, l = Math.min(1, k * 1.8), z = -.2 - 2.2 * Math.max(0, k - .4); for (let i = -1; i < 2; i++) trLine(hx + .42 + i * .36, y - Math.abs(i) * .12, z + Math.abs(i) * .5, -.32 * l - i * .2, .5 * l, (i ? -2.6 : -5) * l, i ? .1 : .22, (i ? .3 : .5) * e, .95 * e); } }
+  if (step === 4 && !u.laser && HA.slash > 0) { const k = (TR.at - .05) / .2; if (k > 0 && k < 1.2) { const e = Math.min(1, (1.2 - k) * 2), y = 1.45 + u.g.position.y, l = Math.min(1, k * 1.8), z = -.2 - 2.2 * Math.max(0, k - .4); for (let i = -1; i < 2; i++) trLine(hx + .5 + i * .62, y - Math.abs(i) * .3, z + Math.abs(i) * .4, (-.45 - i * .35) * l, .9 * l, (i ? -3 : -5) * l, i ? .16 : .3, (i ? .3 : .5) * e, .95 * e); } }
   // The wave of the fifth: low on the road, so that everything in front can still be seen
   if (SHOCK.t < SHOCK.T) {
     SHOCK.t += dt; const k = Math.min(1, SHOCK.t / SHOCK.T), e = 1 - (1 - k) ** 1.7, wide = 1.1 + 3 * Math.min(1, k * 2.2), z0 = -1 - SHOCK.far * e, fade = (1 - k) ** .8, seg = low ? 10 : 24;
-    for (let w = 0; w < (low ? 1 : 2); w++) for (let i = 0; i < seg; i++) { const at = (o, q, d) => { const c = (q / seg * 2 - 1); return o.set(Math.max(-4.2, Math.min(4.2, SHOCK.x + c * wide)), .1, z0 + w * 1.5 + c * c * wide * .6 + -d * (2.6 - w)); }, f = q => (w ? .45 : .95) * fade * Math.sqrt(Math.max(0, 1 - Math.abs(q / seg * 2 - 1))); trQuad(at(trA, i, 0), at(trB, i, 1), at(trC, i + 1, 0), at(trD, i + 1, 1), f(i), f(i + 1), 0); }
+    for (let w = 0; w < (low ? 1 : 2); w++) for (let i = 0; i < seg; i++) { const at = (o, q, d) => { const c = (q / seg * 2 - 1); return o.set(Math.max(-4.2, Math.min(4.2, SHOCK.x + c * wide)), .08 + d * (.75 - w * .4) * (1 - k * .5), z0 + w * 1.5 + c * c * wide * .6 + -d * (3 - w)); }, f = q => (w ? .55 : 1) * fade * Math.sqrt(Math.max(0, 1 - Math.abs(q / seg * 2 - 1))); trQuad(at(trA, i, 0), at(trB, i, 1), at(trC, i + 1, 0), at(trD, i + 1, 1), f(i), f(i + 1), 0); }
   }
   // Stars where something was hit
   for (const h of trHits) { if (h.t >= h.T) continue; h.t += dt; const k = Math.min(1, h.t / h.T), s = h.s * (.55 + .75 * k), f = .9 * (1 - k * k); for (let i = 0; i < 3; i++) { const a = h.r + i * 1.047, l = s * (i ? .75 : 1.15); trR.set(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(Math.cos(a) * l); trU.set(0, 1, 0).applyQuaternion(camera.quaternion).multiplyScalar(Math.sin(a) * l).add(trR); const x = trU.x, y = trU.y, z = trU.z; trLine(h.x, h.y, h.z, x, y, z, .1 * s, f, 0); trLine(h.x, h.y, h.z, -x, -y, -z, .1 * s, f, 0); } }
-  m.visible = trW > 0; if (!trW) return; m.material.uniforms.tint.value.set(TR.tint || '#ffe071'); const g = m.geometry; g.setDrawRange(0, trW); for (const k of ['position', 'q']) { const a = g.attributes[k]; a.updateRange.count = trW * 3; a.needsUpdate = true; }
+  m.visible = trW > 0; if (!trW) return; m.material.uniforms.tint.value.set(TR.tint || '#ffb81c'); const g = m.geometry; g.setDrawRange(0, trW); for (const k of ['position', 'q']) { const a = g.attributes[k]; a.updateRange.count = trW * 3; a.needsUpdate = true; }
 }
