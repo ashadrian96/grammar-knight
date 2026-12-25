@@ -89,10 +89,10 @@ function poseBody(u) {
     if (s === 'R') { // The sword: the wrist turns to it. When he only stands there, the point goes down.
       BLADE.set(0, 1, 0).applyQuaternion(u.sword.quaternion).applyQuaternion(a.quaternion); if (M.w > .01) { bQ.identity().slerp(bR.setFromUnitVectors(BLADE, M.b), M.w); BLADE.applyQuaternion(bQ); u.sword.quaternion.premultiply(bR.copy(a.quaternion)).premultiply(bQ).premultiply(bR.invert()); } if (!u.staff && !u.laser) { const A = AIM.rest, low = ease('low', (act ? 1 : still) * hang * (1 - M.w) * clamp01(1.3 - 5 * (Math.abs(u.aim[0] - A[0]) + Math.abs(u.aim[1] - A[1]))), 7); if (low > .01) { bQ.identity().slerp(bR.setFromUnitVectors(BLADE, POINTDOWN), low); BLADE.applyQuaternion(bQ); u.sword.quaternion.premultiply(bR.copy(a.quaternion)).premultiply(bQ).premultiply(bR.invert()); } }
       // Running: the sword goes with the forearm, up beside the shoulder. It does not hang still in the air while the arm swings.
-      const free = u.staff || u.laser ? 0 : go * hang * (1 - M.w); if (free > .01) { bV.set(.3, 0, 1).normalize().applyQuaternion(qAR); BLADE.lerp(bV, .8 * free).normalize(); }
-      bQ.setFromUnitVectors(AXZ, bV.copy(BLADE).applyQuaternion(bR.copy(qAR).invert())); const w = 2 * Math.acos(Math.min(1, Math.abs(bQ.w))); if (w > 1.1) bQ.copy(bR.identity().slerp(bQ, 1.1 / w)); b.haR.quaternion.copy(r.faR).invert().multiply(bQ).multiply(r.faR);
+      const sh = u.staff || u.laser ? 0 : ease('sh', m.on ? 1 : 0, 10), free = u.staff || u.laser ? 0 : go * hang * (1 - M.w); if (free > .01) { bV.set(.3, 0, 1).normalize().applyQuaternion(qAR); BLADE.lerp(bV, .8 * free).normalize(); }
+      bQ.setFromUnitVectors(AXZ, bV.copy(BLADE).applyQuaternion(bR.copy(qAR).invert())); const w = 2 * Math.acos(Math.min(1, Math.abs(bQ.w))); if (w > 1.1) bQ.copy(bR.identity().slerp(bQ, 1.1 / w)); if (sh > .01) swordWrist(m, sh, dt, b, r); b.haR.quaternion.copy(r.faR).invert().multiply(bQ).multiply(r.faR);
       // The edge of the blade is in line with the knuckles
-      if (!u.staff && !u.laser) { bX.set(0, 1, 0).applyQuaternion(bQ).applyQuaternion(qAR).addScaledVector(BLADE, -bX.dot(BLADE)).normalize(); bV.crossVectors(bX, BLADE); bM.makeBasis(bX, BLADE, bV); u.sword.quaternion.setFromRotationMatrix(bM).premultiply(bR.copy(a.quaternion).invert()); u.sword.scale.setScalar(.9); }
+      if (!u.staff && !u.laser) { bX.set(0, 1, 0).applyQuaternion(bQ); if (sh > .01) bX.applyAxisAngle(AXY, m.half); bX.applyQuaternion(qAR).addScaledVector(BLADE, -bX.dot(BLADE)).normalize(); bV.crossVectors(bX, BLADE); if (sh > .01) edgeFirst(m, sh, dt); bM.makeBasis(bX, BLADE, bV); u.sword.quaternion.setFromRotationMatrix(bM).premultiply(bR.copy(a.quaternion).invert()); u.sword.scale.setScalar(.9); }
     } else b.haL.quaternion.setFromAxisAngle(AXX, -.12 - .25 * own);
     onBone(b['ha' + s], bV.copy(r['palm' + s])); if (s === 'R') { bV.sub(a.position).applyQuaternion(bR.copy(a.quaternion).invert()); if (u.staff) bV.add(u.sword.position).sub(HANDY.set(0, -u.rig.hand, .02)); if (!u.laser) u.sword.position.copy(bV); }
     else strapShield(u, bV, m, Math.max(still, own) * (1 - Math.min(1, gk * 2)), gk);
@@ -122,31 +122,46 @@ const stance = (hips, chest, legL, legR, armL, armR, blade, front) => [...hips, 
 // The jump. From -1 (his feet leave the road) over 0 (highest point) to 1 (he touches the road).
 const JUMP = [
   [-1, stance([0, 0, .3, .1, 0], [.35, -.1, 0], [-.95, 1.4, -.4, 0, 0], [-.55, 1.3, -.6, 0, 0], [-.45, -.8, -.5, -.25, -.75, .5], [.5, -.75, -.5, .3, -.6, .6], [.75, .3, -.5], 0)],
-  [-.72, stance([0, 0, .02, -.18, 0], [-.04, .22, 0], [-1.2, 1.35, .25, 0, 0], [.42, .12, .75, 0, 0], [-.5, -.45, .6, -.1, .3, .9], [.75, -.4, .1, .5, .7, .3], [.45, .85, -.1], .1)],
-  [-.3, stance([0, 0, .1, -.14, 0], [.08, .18, .03], [-1.42, 1.65, .35, .05, 0], [.12, 1.05, .7, 0, 0], [-.7, -.3, .5, -.35, .25, .85], [.9, -.1, .05, .5, .8, .2], [.35, .9, -.2], .1)],
-  [.12, stance([0, 0, .2, -.06, 0], [.2, .08, .03], [-1.35, 1.7, .3, .08, 0], [-.55, 1.6, .55, .05, 0], [-.85, -.2, .35, -.55, .1, .8], [.95, 0, .05, .6, .75, .2], [.45, .85, -.15], .05)],
-  [.6, stance([0, 0, .12, .04, 0], [.14, -.04, 0], [-.85, .75, -.05, .05, 0], [-.2, 1, .2, .03, 0], [-.92, -.1, .2, -.75, .1, .6], [.96, -.05, .1, .75, .5, .35], [.6, .75, 0], 0)],
-  [1, stance([0, 0, .1, .08, 0], [.12, -.08, 0], [-.5, .3, 0, .03, 0], [.02, .5, -.1, .02, 0], [-.85, -.4, .2, -.6, -.2, .7], [.85, -.4, .15, .7, .1, .65], [.7, .6, .2], 0)]];
+  [-.72, stance([0, 0, .02, -.18, 0], [-.04, .22, 0], [-1.2, 1.35, .25, 0, 0], [.42, .12, .75, 0, 0], [-.5, -.45, .6, -.1, .3, .9], [.75, -.4, .1, .5, .7, .3], [.7, .6, -.5], .1)],
+  [-.3, stance([0, 0, .1, -.14, 0], [.08, .18, .03], [-1.42, 1.65, .35, .05, 0], [.12, 1.05, .7, 0, 0], [-.7, -.3, .5, -.35, .25, .85], [.9, -.1, .05, .5, .8, .2], [.6, .6, -.6], .1)],
+  [.12, stance([0, 0, .2, -.06, 0], [.2, .08, .03], [-1.35, 1.7, .3, .08, 0], [-.55, 1.6, .55, .05, 0], [-.85, -.2, .35, -.55, .1, .8], [.95, 0, .05, .6, .75, .2], [.6, .6, -.55], .05)],
+  [.6, stance([0, 0, .12, .04, 0], [.14, -.04, 0], [-.85, .75, -.05, .05, 0], [-.2, 1, .2, .03, 0], [-.92, -.1, .2, -.75, .1, .6], [.96, -.05, .1, .75, .5, .35], [.5, .75, -.45], 0)],
+  [1, stance([0, 0, .1, .08, 0], [.12, -.08, 0], [-.5, .3, 0, .03, 0], [.02, .5, -.1, .02, 0], [-.85, -.4, .2, -.6, -.2, .7], [.85, -.4, .15, .7, .1, .65], [.55, .75, -.1], 0)]];
 // He lands: seconds after his feet touch the road. The knees take the weight, then push him back into the run.
 const LAND = [
   [0, JUMP[5][1]],
   [.09, stance([0, .03, .42, .1, 0], [.42, -.1, 0], [-1.3, 1.95, -.62, .06, 0], [-.6, 1.75, -.35, .06, 0], [-.65, -.75, .1, -.35, -.6, .7], [.7, -.7, -.05, .55, -.5, .65], [.82, .2, .4], .1)],
   [.18, stance([0, .03, .34, .04, 0], [.3, -.04, 0], [-.85, 1.45, -.55, .04, 0], [-.15, 1.2, .05, .04, 0], [-.5, -.85, .05, -.25, -.5, .8], [.5, -.85, -.1, .4, -.45, .8], [.78, .35, .4], 0)],
-  [.3, stance([0, .02, .2, -.04, 0], [.16, .06, 0], [-.35, .75, -.35, .02, 0], [.34, .4, .45, .02, 0], [-.4, -.9, .15, -.2, -.35, .9], [.4, -.9, -.15, .3, -.4, .85], [.72, .55, .36], 0)]];
+  [.3, stance([0, .02, .2, -.04, 0], [.16, .06, 0], [-.35, .75, -.35, .02, 0], [.34, .4, .45, .02, 0], [-.4, -.9, .15, -.2, -.35, .9], [.4, -.9, -.15, .3, -.4, .85], [.65, .7, .1], 0)]];
 // The slide: he sits on one hip, one leg reaches forward, the other is folded under him, the shield covers him and the sword trails.
 const SLIDE = [
-  [0, stance([-.84, -.14, -.74, .1, .1], [-.1, .2, .1], [-1.42, .1, -.3, .08, 0], [-1.3, 1.95, .5, .3, -1.25], [-.5, -.2, .85, .2, .45, .87], [.75, -.6, -.35, .85, -.35, .35], [.75, .5, -.45], .6)],
-  [.5, stance([-.85, -.12, -.62, .12, .07], [-.14, .14, .08], [-1.47, .18, -.25, .08, 0], [-1.3, 1.95, .5, .3, -1.25], [-.45, -.28, .85, .25, .33, .9], [.72, -.62, -.38, .85, -.38, .33], [.76, .4, -.5], .55)],
-  [1, stance([-.8, -.08, -.38, .1, .03], [.12, .06, .02], [-1.42, .5, -.3, .06, 0], [-1.2, 2.05, .4, .25, -1], [-.45, -.45, .78, .15, .1, .95], [.7, -.68, -.3, .75, -.45, .5], [.8, .38, -.35], .4)]];
+  [0, stance([-.82, -.16, -.8, .14, .12], [.02, .24, .12], [-1.36, .22, -.35, .1, 0], [-1.25, 1.95, .5, .3, -1.25], [-.6, -.1, .8, .05, .6, .8], [.78, -.55, .1, .9, .05, -.05], [.62, .66, -.42], .6)],
+  [.2, stance([-.86, -.13, -.7, .1, .12], [-.2, .2, .1], [-1.5, .06, -.2, .08, 0], [-1.33, 2, .5, .32, -1.3], [-.45, -.3, .85, .3, .3, .9], [.62, -.75, .05, .92, -.25, -.12], [.74, .3, -.6], .62)],
+  [.42, stance([-.82, -.1, -.5, -.04, .02], [.1, -.06, -.02], [-1.36, .42, -.4, .12, 0], [-1.28, 1.98, .5, .3, -1.2], [-.52, -.18, .84, .15, .48, .88], [.85, -.42, .15, .9, .12, .05], [.55, .74, -.38], .5)],
+  [.66, stance([-.86, -.1, -.56, .16, .1], [-.16, .24, .12], [-1.52, .1, -.22, .07, 0], [-1.3, 2.03, .45, .28, -1.15], [-.42, -.42, .8, .22, .22, .94], [.66, -.72, .02, .9, -.22, 0], [.74, .4, -.52], .5)],
+  [1, stance([-.78, -.05, -.26, .1, .02], [.24, .04, 0], [-1.4, .72, -.35, .06, 0], [-1.15, 2.05, .4, .22, -.9], [-.45, -.5, .74, .1, .05, .97], [.6, -.78, -.1, .85, -.3, .35], [.72, .56, -.3], .4)]];
+// The trip, seconds after his foot catches: the caught foot stays behind, the other leg is thrown forward and takes his weight in a deep knee, then two quick steps bring him back under his body.
+const TRIP = [
+  [0, stance([0, 0, .25, .1, 0], [.25, -.1, 0], [-.4, .5, -.1, 0, 0], [.35, .9, .7, 0, 0], [-.6, -.6, .4, -.3, .1, .9], [.65, -.65, .1, .5, .1, .85], [.7, .65, .1], .1)],
+  [.1, stance([0, .06, .52, .2, .06], [.5, -.25, .08], [-1.25, 1.1, -.1, .06, 0], [.5, .75, .75, 0, 0], [-.85, .05, .5, -.6, .55, .55], [.95, -.1, .15, .8, .3, .5], [.6, .7, -.4], .1)],
+  [.21, stance([0, .1, .6, .24, -.05], [.55, -.2, -.1], [-1.45, 1.45, -.55, .1, 0], [.62, .5, .7, .06, 0], [-.9, -.15, .4, -.7, .1, .65], [.95, -.25, .05, .8, .0, .6], [.75, .6, -.2], .1)],
+  [.34, stance([0, .06, .5, -.05, .06], [.45, .15, .1], [-.55, 1.1, -.55, .06, 0], [-.75, 1.85, .4, .04, 0], [-.75, -.35, .5, -.5, .2, .8], [.85, -.45, -.1, .65, -.15, .7], [.75, .6, .1], .1)],
+  [.46, stance([0, .03, .38, -.18, .03], [.32, .2, .04], [.35, .75, .55, .03, 0], [-1.05, 1.15, -.35, .04, 0], [-.55, -.6, .5, -.3, .1, .9], [.6, -.7, -.35, .45, -.3, .8], [.68, .68, .1], .1)],
+  [.62, stance([0, .02, .22, .08, 0], [.18, -.1, 0], [-.75, 1.35, .1, .02, 0], [.05, .5, .1, .02, 0], [-.45, -.8, .2, -.25, -.1, .95], [.45, -.85, 0, .3, -.1, .95], [.62, .74, 0], .05)]];
 // The cut, on top of the run: hips first, then the chest, then the arm, and the blade last. [part of the cut, [hips lean turn, chest lean turn tilt, sword arm, blade, shield arm]]
-const CUT = [
+const CUT = [ // the elbow drops first and leads, the palm is up and the blade comes behind the hand, so that the edge meets the enemy
   [0, [0, .1, 0, .1, 0, .6, -.5, 0, .5, .2, .6, .5, .8, -.2, -.5, -.8, .1, -.25, -.45, .85]],
-  [.2, [-.03, .32, -.08, .5, -.1, .85, .25, -.45, .55, .8, -.1, .1, .75, -.65, -.45, -.55, .7, .05, -.1, .95]],
-  [.42, [.05, -.2, .1, .2, 0, .75, .1, .65, .45, .15, .85, .75, .6, .3, -.55, -.7, .4, -.2, -.25, .9]],
-  [.62, [.1, -.42, .26, -.4, .1, .1, -.3, .95, -.35, -.25, .9, -.6, -.1, .8, -.6, -.75, -.1, -.4, -.5, .75]],
-  [.85, [.1, -.42, .32, -.62, .12, -.2, -.6, .75, -.7, -.35, .6, -.95, -.35, .05, -.6, -.7, -.35, -.45, -.6, .65]],
-  [1.15, [.08, -.34, .28, -.55, .1, -.15, -.7, .65, -.65, -.45, .6, -.9, -.4, -.1, -.6, -.7, -.35, -.45, -.6, .65]]];
-const GUARD = { L: [-.28, -.55, .78, .93, .2, .32], R: [.5, -.78, -.38, .4, -.62, .68], b: [.7, .7, -.12] }, TRIPL = [-.85, -.15, .5, -.55, .4, .75], TRIPR = [.95, -.05, .3, .75, .5, .5], TRIPB = [.75, .6, .3];
+  [.2, [-.03, .32, -.08, .5, -.1, .85, .2, -.45, .55, .8, -.1, .2, .8, -.55, -.45, -.55, .7, .05, -.1, .95]],
+  [.42, [.05, -.2, .1, .2, 0, .62, -.3, .58, .45, .15, .88, .85, .5, .12, -.55, -.7, .4, -.2, -.25, .9]],
+  [.62, [.1, -.42, .26, -.4, .1, .3, -.55, .78, 0, -.1, 1, .55, .1, .8, -.6, -.75, -.1, -.4, -.5, .75]],
+  [.82, [.11, -.46, .33, -.62, .12, .05, -.66, .75, -.52, -.24, .82, .0, -.22, 1, -.6, -.7, -.35, -.45, -.6, .65]],
+  [1.02, [.1, -.44, .33, -.7, .12, -.3, -.6, .74, -.92, -.3, .32, -.72, -.26, .66, -.6, -.7, -.35, -.45, -.6, .65]],
+  [1.2, [.08, -.34, .28, -.56, .1, -.22, -.68, .7, -.85, -.32, .42, -.62, -.24, .74, -.6, -.72, -.28, -.45, -.57, .7]],
+  [1.48, [.05, -.1, .16, -.2, .04, .22, -.82, .38, -.18, -.2, .95, .28, .1, .94, -.55, -.75, -.05, -.38, -.45, .78]],
+  [1.72, [.02, 0, .08, -.05, 0, .42, -.85, .1, .25, -.05, .96, .6, .5, .4, -.45, -.8, .1, -.3, -.4, .85]]];
+// The run: the sword arm swings less than the shield arm, because the sword is heavy. The blade stands up and out, beside him. [arm back, arm in front]: upper arm, forearm, blade
+const RUNARM = [[.4, -.78, -.46, .32, -.32, .9, .64, .74, .02], [.44, -.88, .08, .24, .12, .97, .62, .74, -.22]];
+const GUARD = { L: [-.28, -.55, .78, .93, .2, .32], R: [.5, -.78, -.38, .4, -.62, .68], b: [.7, .7, -.12] };
 // A smooth line through the rows of a table: no stop at each row
 function along(K, x, out) {
   let i = 0; while (i < K.length - 2 && x > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], z = K[i - 1] || a, y = K[i + 2] || b, h = b[0] - a[0], t = clamp01((x - a[0]) / h), t2 = t * t, t3 = t2 * t, h1 = 2 * t3 - 3 * t2 + 1, h2 = t3 - 2 * t2 + t, h3 = t3 - t2;
@@ -154,33 +169,49 @@ function along(K, x, out) {
 }
 const smooth = (a, b, x) => { x = clamp01((x - a) / (b - a)); return x * x * (3 - 2 * x); }, aX = new THREE.Vector3(), aY = new THREE.Vector3(), aZ = new THREE.Vector3(), aM = new THREE.Matrix4();
 // An arm from two directions: where the upper arm points and where the forearm points
-function armTo(M) { const d = M.d; aY.set(-d[0], -d[1], -d[2]).normalize(); aX.set(d[3], d[4], d[5]).normalize(); M.e = Math.acos(Math.max(-1, Math.min(1, -aX.dot(aY)))); aZ.copy(aX).addScaledVector(aY, -aX.dot(aY)); if (aZ.lengthSq() < 1e-4) aZ.set(0, 0, 1).addScaledVector(aY, -aY.z); aZ.normalize(); aX.crossVectors(aY, aZ); M.q.setFromRotationMatrix(aM.makeBasis(aX, aY, aZ)); }
+function armTo(M) { const d = M.d; aY.set(-d[0], -d[1], -d[2]).normalize(); aX.set(d[3], d[4], d[5]).normalize(); M.e = Math.max(.32, Math.acos(Math.max(-1, Math.min(1, -aX.dot(aY))))); aZ.copy(aX).addScaledVector(aY, -aX.dot(aY)); if (aZ.lengthSq() < 1e-4) aZ.set(0, 0, 1).addScaledVector(aY, -aY.z); aZ.normalize(); aX.crossVectors(aY, aZ); M.q.setFromRotationMatrix(aM.makeBasis(aX, aY, aZ)); }
 // Lays one more pose of an arm over what is there already. w: how much of it.
 function over(M, w, d, at = 0) { if (w < .001) return; const W = w + M.w * (1 - w), k = w / W; for (let i = 0; i < 6; i++) M.d[i] += (d[at + i] - M.d[i]) * k; M.w = W; }
 function overBlade(m, w, d, at = 0) { if (w < .001) return; const W = w + m.bw * (1 - w), k = w / W; for (let i = 0; i < 3; i++) m.bd[i] += (d[at + i] - m.bd[i]) * k; m.bw = W; }
 function actMix(u, r, dt) {
-  const m = r.m || (r.m = { P: SLIDE[0][1].slice(), N: [], C: [], w: 0, touch: 1, sat: 0, cut: 0, kick: 0, lean: 0, land: 9, ct: 9, was: 0, wasY: 0, hits: 0, v0: 11.6, h: [0, 0, 0], c: [0, 0, 0], leg: { L: [], R: [] }, L: { d: [0, -1, 0, 0, -1, 0], q: new THREE.Quaternion(), e: 0, w: 0 }, R: { d: [0, -1, 0, 0, -1, 0], q: new THREE.Quaternion(), e: 0, w: 0, b: new THREE.Vector3(0, 1, 0) }, bd: [0, 1, 0], bw: 0 });
+  const m = r.m || (r.m = { P: SLIDE[0][1].slice(), N: [], C: [], w: 0, touch: 1, sat: 0, cut: 0, from: 0, tt: 9, tr: 0, run: 0, A: [], kick: 0, lean: 0, land: 9, ct: 9, was: 0, wasY: 0, hits: 0, v0: 11.6, h: [0, 0, 0], c: [0, 0, 0], leg: { L: [], R: [] }, L: { d: [0, -1, 0, 0, -1, 0], q: new THREE.Quaternion(), e: 0, w: 0 }, R: { d: [0, -1, 0, 0, -1, 0], q: new THREE.Quaternion(), e: 0, w: 0, b: new THREE.Vector3(0, 1, 0) }, bd: [0, 1, 0], bw: 0 });
   const o = u.act, on = m.on = !!o && (T - o.t < .1 || mode === 'pause'), gk = u.gk || 0, air = on && o.y > 0, to = (k, v, sp) => { m[k] += (v - m[k]) * Math.min(1, dt * sp); }, P = m.P, mix = i => P[i] * m.w;
   // Which move is it?
   if (air) { if (m.wasY <= 0) m.v0 = Math.max(8, o.vy); m.land = 0; } else m.land += dt; m.wasY = on ? o.y : 0;
-  const up = air ? (m.v0 - o.vy) / 31 : 1, sl = on && o.sl, ground = on && !air && !sl && (m.sat && (m.land = .06), m.land < .28); let touch = 1; m.sat = sl; // up: seconds since the take-off. After a slide he gets up with the same push as after a jump.
-  if (air) { along(JUMP, Math.max(-1, Math.min(1, -o.vy / m.v0)), m.N); touch = 1 - smooth(.03, .1, up); } else if (sl) { along(SLIDE, 1 - (o.left === undefined ? .4 : o.left / .75), m.N); const j = /* the stones shake him */ Math.sin(T * 31) * .6 + Math.sin(T * 47) * .4; m.N[0] += j * .007; m.N[5] += j * .02; m.N[29] += j * .03; touch = 0; } else if (ground) along(LAND, m.land, m.N);
-  if (air || sl || ground) { const k = m.w < .02 ? 1 : Math.min(1, dt * (sl ? 16 : 26)); for (let i = 0; i < P.length; i++) P[i] += (m.N[i] - P[i]) * k; } to('w', air || sl || (ground && m.land < .17) ? 1 : 0, air && up < .1 ? 34 : sl ? 15 : air ? 22 : 13); if (m.w < .004) m.w = 0; m.touch = air ? touch : m.touch + (touch - m.touch) * Math.min(1, dt * 22);
+  const up = air ? (m.v0 - o.vy) / 31 : 1, sl = on && o.sl, ground = on && !air && !sl && (m.sat && (m.land = .06), m.land < .28); let touch = 1; m.sat = sl; if (on && o.trip > m.tr + .01) m.tt = 0; m.tr = on ? o.trip : 0; const trip = on && !air && !sl && m.tt < .62; m.tt += dt; // up: seconds since the take-off. After a slide he gets up with the same push as after a jump.
+  if (air) { along(JUMP, Math.max(-1, Math.min(1, -o.vy / m.v0)), m.N); touch = 1 - smooth(.03, .1, up); } else if (sl) { along(SLIDE, 1 - (o.left === undefined ? .4 : o.left / .75), m.N); const j = /* the stones shake him */ Math.sin(T * 31) * .6 + Math.sin(T * 47) * .4; m.N[0] += Math.abs(j) * .018; m.N[5] += j * .035; m.N[9] -= j * .05; m.N[19] += j * .05; m.N[31] += j * .06; touch = 0; } else if (trip) { along(TRIP, m.tt, m.N); } else if (ground) along(LAND, m.land, m.N);
+  if (air || sl || ground || trip) { const k = m.w < .02 ? 1 : Math.min(1, dt * (sl ? 16 : 26)); for (let i = 0; i < P.length; i++) P[i] += (m.N[i] - P[i]) * k; } to('w', air || sl || trip || (ground && m.land < .17) ? 1 : 0, air && up < .1 ? 34 : sl ? 15 : air ? 22 : 13); if (m.w < .004) m.w = 0; m.touch = air ? touch : m.touch + (touch - m.touch) * Math.min(1, dt * 22);
   // The cut. It starts again whenever game.js starts it, and he needs a moment to come back from it.
-  if (on && o.cut > m.was + .01) m.ct = 0; m.was = on ? o.cut : 0; along(CUT, Math.min(1.15, m.ct), m.C); m.cut = m.ct < 1.15 ? smooth(0, .14, m.ct) : 1 - smooth(1.15, 1.95, m.ct); m.ct += dt / SLASH; const C = m.C, cw = m.cut;
-  // Trip: he falls forward, catches himself and stands up again. Block: a hit pushes him back. Lane: he leans in and out again.
-  const tr = on && o.trip > 0 ? .7 - o.trip : 9, tw = smooth(0, .1, tr) * (1 - smooth(.28, .68, tr)), sway = Math.sin(tr * 11) * tw; if (on && o.hits > m.hits) m.kick = 1; m.hits = on ? o.hits : 0; m.kick *= Math.exp(-dt * 9); to('lean', on ? o.lean * 1.45 : 0, 13); const L = m.lean, bk = on ? gk : gk * .5; m.low = bk * (1 - m.w) + tw;
-  m.h[0] = mix(2) + C[0] * cw + .1 * bk + .42 * tw; m.h[1] = mix(3) + C[1] * cw + .2 * bk + .12 * sway; m.h[2] = mix(4) + .1 * sway; m.c[0] = mix(5) + C[2] * cw + .14 * bk + .5 * tw - .1 * m.kick; m.c[1] = mix(6) + C[3] * cw + .3 * bk - .3 * sway; m.c[2] = mix(7) + C[4] * cw - L * .6 - .15 * sway;
+  if (on && o.cut > m.was + .01) { m.ct = 0; m.from = m.cut; } m.was = on ? o.cut : 0; along(CUT, Math.min(1.72, m.ct), m.C); m.cut = m.ct < 1.38 ? lerp(m.from, 1, smooth(0, .14, m.ct)) : 1 - smooth(1.38, 2.05, m.ct); if (m.ct > .7 && m.ct < 1.38 && (sl || gk > .3)) m.ct = 1.38; m.ct += dt / SLASH * (sl || gk > .3 ? 1.6 : 1); const C = m.C, cw = m.cut;
+  // Block: a hit pushes him back. Lane: he leans in and out again.
+  if (on && o.hits > m.hits) m.kick = 1; m.hits = on ? o.hits : 0; m.kick *= Math.exp(-dt * 9); to('lean', on ? o.lean * 1.45 : 0, 13); const L = m.lean, bk = on ? gk : gk * .5; m.low = bk * (1 - m.w);
+  m.h[0] = mix(2) + C[0] * cw + .1 * bk; m.h[1] = mix(3) + C[1] * cw + .2 * bk; m.h[2] = mix(4); m.c[0] = mix(5) + C[2] * cw + .14 * bk - .1 * m.kick; m.c[1] = mix(6) + C[3] * cw + .3 * bk; m.c[2] = mix(7) + C[4] * cw - L * .6;
   for (let i = 0; i < 5; i++) { m.leg.L[i] = P[8 + i]; m.leg.R[i] = P[13 + i]; }
   // How high his hips can be with these bent knees, so that the lower foot is just on the road
   let reach = 0; for (const s of 'LR') { const G = m.leg[s]; reach = Math.max(reach, r.len['th' + s] * Math.cos(G[0]) + r.len['sh' + s] * Math.cos(G[0] + G[1]) + .16 * Math.max(0, Math.sin(G[0] + G[1] + G[2]))); }
   m.y = m.w * lerp(P[0], reach - .9, m.touch) - .075 * m.low - .03 * cw * (1 - m.w); m.z = mix(1) - .1 * m.kick;
-  // The arms: first the big move, then the trip, the cut and the block on top
-  m.L.w = m.R.w = m.bw = 0; over(m.L, m.w, P, 18); over(m.R, m.w, P, 24); overBlade(m, m.w, P, 30); over(m.L, tw, TRIPL); over(m.R, tw, TRIPR); overBlade(m, tw, TRIPB); over(m.R, cw, C, 5); overBlade(m, cw, C, 11); over(m.L, cw * .9, C, 14); over(m.L, gk, GUARD.L); over(m.R, gk * .9, GUARD.R); overBlade(m, gk * .9, GUARD.b);
+  // The arms: the run, the big move, the cut and the block, each on top of the one before
+  m.L.w = m.R.w = m.bw = 0; to('run', on && o.run ? 1 : 0, 12); if (!u.staff && !u.laser) { const f = .5 - .5 * Math.max(-1, Math.min(1, (u.lL.rotation.x - u.lR.rotation.x) / 2.1)); for (let i = 0; i < 9; i++) m.A[i] = lerp(RUNARM[0][i], RUNARM[1][i], f); over(m.R, m.run, m.A); overBlade(m, m.run, m.A, 6); } over(m.L, m.w, P, 18); over(m.R, m.w, P, 24); overBlade(m, m.w, P, 30); over(m.R, cw, C, 5); overBlade(m, cw, C, 11); over(m.L, cw * .9, C, 14); over(m.L, gk, GUARD.L); over(m.R, gk * .9, GUARD.R); overBlade(m, gk * .9, GUARD.b);
   armTo(m.L); armTo(m.R); m.R.b.fromArray(m.bd).normalize(); m.front = Math.max(gk, P[33] * m.w);
   // The whole knight: game.js turns the old stiff body, here the bones do that work. (His head belongs to headLife().)
   if (on && T === o.t) { const g = u.g; g.scale.set(1, 1, 1); g.rotation.x = .16 * o.run * (1 - m.w); g.rotation.z = L; if (!o.spin) g.rotation.y = -L * .9; g.position.y = air ? o.y * (o.mate ? 1 : smooth(.015, .15, up)) : o.bob * (1 - m.w) * (1 - .6 * bk); if (u.cape) u.cape.rotation.x += (sl ? .45 : air ? -.35 * o.vy / m.v0 : 0) * m.w; }
   return m;
+}
+// The sword wrist in the run. The blade is heavy: it follows the hand a little late, runs on a little too far and comes back. The forearm rolls it to the side,
+// the wrist tips it (this much back towards the arm, this much forward), and what the wrist cannot do, the blade does not do.
+const WRIST = [-.42, 1.08], ROLL = 1.5, wB = new THREE.Vector3(), wT = new THREE.Vector3(), wQ = new THREE.Quaternion();
+function swordWrist(m, k, dt, b, r) {
+  const B = m.sb || (m.sb = { d: BLADE.clone(), v: new THREE.Vector3(), roll: 0, tip: BLADE.clone() }), cut = m.ct < 1.2, f = cut ? 62 : 30, c = cut ? 100 : 40, n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; wT.copy(BLADE);
+  if (B.d.dot(wT) < -.1) { wT.x += .7; wT.z += 1.5; wT.normalize(); } // a long way round goes in front of him and past his sword side, never through him
+  for (let i = 0; i < n; i++) { wB.copy(wT).sub(B.d); B.v.addScaledVector(wB, f * f * h).multiplyScalar(1 / (1 + c * h)); B.d.addScaledVector(B.v, h).normalize(); B.v.addScaledVector(B.d, -B.v.dot(B.d)); }
+  wB.copy(B.d).applyQuaternion(bR.copy(qAR).invert()); const most = ROLL + .8 * clamp01(1 - m.R.e / .9) /* a straight arm also turns in the shoulder */, side = Math.hypot(wB.x, wB.z), want = Math.max(-most, Math.min(most, Math.atan2(wB.x, wB.z))); B.roll += (want - B.roll) * Math.min(1, dt * 40 * clamp01(side * 2)); const tip = Math.max(WRIST[0], Math.min(WRIST[1], Math.atan2(-wB.y, wB.x * Math.sin(B.roll) + wB.z * Math.cos(B.roll))));
+  wQ.setFromAxisAngle(AXY, B.roll).multiply(bR.setFromAxisAngle(AXX, tip)); bQ.slerp(wQ, k); wB.set(0, 0, 1).applyQuaternion(bQ).applyQuaternion(qAR); B.bend = tip; B.miss = wB.angleTo(BLADE); B.d.copy(wB); BLADE.copy(wB);
+  bR.setFromAxisAngle(AXY, B.roll * .5 * k); b.faR.quaternion.multiply(wQ.copy(r.faR).invert().multiply(bR).multiply(r.faR)); bQ.premultiply(bR.invert()); m.half = B.roll * .5 * k; // half of the roll is in the forearm
+}
+// In the cut the edge goes first: the grip turns in the hand towards the way the point moves
+function edgeFirst(m, k, dt) {
+  const B = m.sb; /* bend, miss, edge and speed are only for the test pictures */ wT.copy(BLADE).sub(B.tip).multiplyScalar(1 / Math.max(dt, .008)); B.tip.copy(BLADE); const sp = wT.length(); let a = Math.atan2(wT.dot(bV), wT.dot(bX)); if (a > Math.PI / 2) a -= Math.PI; if (a < -Math.PI / 2) a += Math.PI; const go = clamp01((sp - 5) / 8) * k; B.tw = (B.tw || 0) + (lerp(-.4 * (1 - go), Math.max(-.8, Math.min(.8, a)), go) - (B.tw || 0)) * Math.min(1, dt * 40); B.edge = Math.abs(a - B.tw); B.speed = sp;
+  bX.applyAxisAngle(BLADE, -B.tw); bV.crossVectors(bX, BLADE);
 }
 // The shield is strapped to the forearm: its back lies on the arm, and it turns with the arm. stand: 1 = he only stands there, and it hangs at his side.
 const sQ = new THREE.Quaternion(), sP = new THREE.Vector3(), sF = new THREE.Vector3(), sN = new THREE.Vector3();
