@@ -69,7 +69,7 @@ let TH = -1, skyKey = '';
 const texCache = {};
 function setTheme(n) {
   if (TH === n) return; TH = n; const t = THEMES[n]; soon(n);
-  scene.fog.color.set(t.fog); light(n); air.material.color.set(t.air); plant(n); if (mode !== 'menu') askReal(n);
+  scene.fog.color.set(t.fog); light(n); air.material.color.set(t.air); plant(n); if (mode !== 'menu') askReal(n); if (mode === 'run') nextWorld(n);
   const c = paper(n); for (const [m, k] of [[ground, 'ground'], [road, 'road']]) { m.material.map = c[k]; m.material.normalMap = !LOW && c[k + 'N'] || null; m.userData.m = c[k + 'M']; m.material.needsUpdate = true; }
   skyKey = '';
 }
@@ -126,7 +126,7 @@ let later = []; const lateThumb = (key, make) => thumbs[key] || BLANK + `" data-
 function drawLater() { let j; while (j = later.shift()) { const want = [...document.querySelectorAll('img[data-late]')].filter(i => i.dataset.late === j.key); if (!want.length) continue; const src = j.make(); want.forEach(i => { i.src = src; i.removeAttribute('data-late'); }); if (later.length) return; } }
 const turned = (o, a) => { o.rotation.y = a; return o; };
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', canWear = id => id === 'leo' || hasSet(whoSet(id));
-const charThumb = id => !canWear(id) ? BLANK : thumb('c' + id, () => turned(buildHero(id), .35), id === 'leo' || hasBody(id) ? roleOf(id).thumb || 1.94 : 1.62, 2.9);
+const charThumb = id => !canWear(id) ? (LATE[whoSet(id)] && getSet(whoSet(id)), BLANK) : thumb('c' + id, () => turned(buildHero(id), .35), id === 'leo' || hasBody(id) ? roleOf(id).thumb || 1.94 : 1.62, 2.9);
 function itemThumb(kind, it) {
   if (kind === 'c') return thumb('C' + it.id, () => turned(buildHero(it.id), .4), 1.35, 5.2);
   if (kind === 'h') return thumb('h' + it.id, () => turned(buildHero('leo', { hat: it.id }), .4), 2.05, 3.9);
@@ -1126,7 +1126,7 @@ function keepFiles() {
   if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol) || typeof SHAPE_SETS === 'undefined') return; const at = f => new URL(f, location.href.split(/[?#]/)[0]).href, marked = f => at(f) + '?v=' + VER[f];
   navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.kept) keptAll = true; });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(reg => {
-    const send = () => { const big = Object.keys(VER), small = [...document.scripts].map(s => s.getAttribute('src')).filter(s => s && !s.includes('?v=')); reg.active.postMessage({ keep: [at('./'), ...small.map(at), ...['andika-400', 'andika-700', 'lilita'].map(f => at('lib/' + f + '.woff2')), at('icons/icon-48.png'), ...big.filter(f => f.endsWith('.mp3') ? Sound.has(f) : f !== 'real/high.js' || REAL.ok.high).map(marked)], known: big.map(marked) }); };
+    const send = () => { const big = Object.keys(VER), small = [...document.scripts].map(s => s.getAttribute('src')).filter(s => s && !s.includes('?v=')); reg.active.postMessage({ keep: [at('./'), ...small.map(at), ...['andika-400', 'andika-700', 'lilita'].map(f => at('lib/' + f + '.woff2')), at('icons/icon-48.png'), ...big.filter(f => f.endsWith('.mp3') ? Sound.has(f) : !/^(shapes|real)\//.test(f) || [...document.scripts].some(s => (s.getAttribute('src') || '').startsWith(f + '?'))).map(marked)], known: big.map(marked) }); };
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     const t = setInterval(() => { if (!restIn) return; clearInterval(t); setTimeout(send, 4000); if (F.depth && !REAL.ok.high) setTimeout(send, 30000); }, 1000); // after everything has arrived, so that it never slows the first start
   }).catch(() => {});

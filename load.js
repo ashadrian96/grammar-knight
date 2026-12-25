@@ -14,7 +14,7 @@ function getSet(s, done) {
   let n = own.length; own.forEach(f => more(f, -1e9, () => { if (--n) return; FACES[id] && FACES[id].d ? FACES[id].wait.then(last) : last(); }));
 }
 // Runs f as soon as these sets are here.
-function withShapes(sets, f) { sets = sets.filter(s => !hasSet(s)); if (!sets.length) return f(); SHAPES.wait.push({ sets, f }); sets.forEach(s => getSet(s)); }
+function withShapes(sets, f) { sets = sets.filter(s => !hasSet(s)); if (!sets.length) return f(); SHAPES.wait.push({ sets, f }); sets.forEach(s => { getSet(s); if (/^w\d$/.test(s)) askReal(+s[1]); }); }
 function checkWait() { SHAPES.wait = SHAPES.wait.filter(w => { if (!w.sets.every(hasSet)) return true; setTimeout(w.f); return false; }); }
 // The same with a loading bar on the whole screen.
 function loadThen(sets, f, text = 'Getting the road ready...') {
@@ -26,11 +26,16 @@ function loadThen(sets, f, text = 'Getting the road ready...') {
 }
 let loadStop = null; // while the loading bar is there: stops the waiting (the button "Back to menu", or the back button of the phone)
 let restIn = false; // true when every file has arrived
+// Of the worlds: only the pupil's own chapter and the next one. Of the characters: only those that the players of this device wear. The others come when they are needed: nextWorld(), the shop, withShapes().
+const usedHere = () => [...new Set([...Object.values(DB.players).map(p => p.eq.char), ...DB.scores.map(s => s.char)])].map(whoSet).filter(s => LATE[s]);
+const allOfIt = () => [...Object.keys(LATE).map(s => d => getSet(s, d)), ...[1, 2, 3, 4].map(n => d => { askReal(n); d(); })];
+// In a run the world after this one is fetched quietly, so that the road never has to wait.
+function nextWorld(n) { if (typeof SHAPE_SETS === 'undefined') return; setTimeout(() => { if (mode !== 'run' || TH !== n) return; const k = R.story ? n + 1 : (n + 1) % 5; if (k < 5) { getSet('w' + k); askReal(k); } }, 4000); }
 // Everything else, in the order in which it is needed. The voices of the next lesson come right after the models of the story, the music later: see soundPlan().
 function loadRest(fast) {
   if (typeof SHAPE_SETS === 'undefined') return; const pics = n => d => { if (REAL.asked[n]) return d(); REAL.asked[n] = 1; more('real/' + (isNaN(n) ? n : 'w' + n) + '.js', 0, d); }, set = s => d => getSet(s, d), file = f => d => more(f, 0, d);
   const folder = location.protocol === 'file:'; // a page from a folder may not read mp3 files, so there the sounds are in scripts
-  const road = ['road', 'dragon', 'princess'].map(set), first = ['all', 0].map(pics), list = [...(fast ? [...first, ...road] : [...road, ...first]), set('c_wizard'), ...(folder ? [file('voice1.js')] : [d => Sound.open(1, d)]), set('wear'), pics('scans'), ...(folder ? [file('music.js')] : [d => Sound.open(2, d)]), set('w1'), pics(1), ...(folder ? [file('voice.js')] : []), ...['c_rosa', 'c_ninja', 'c_panda', 'c_gold', 'c_robot', 'c_artiea', 'w2'].map(set), pics(2), set('w3'), pics(3), set('w4'), pics(4)];
+  const road = ['road', 'dragon', 'princess'].map(set), first = ['all', 0].map(pics), list = [...(fast ? [...first, ...road] : [...road, ...first]), set('c_wizard'), ...(folder ? [file('voice1.js')] : [d => Sound.open(1, d)]), set('wear'), pics('scans'), ...(folder ? [file('music.js')] : [d => Sound.open(2, d)]), ...(folder ? [file('voice.js')] : []), ...usedHere().map(set), ...[P.open, P.open + 1].filter(n => n > 0 && n < 5).flatMap(n => [set('w' + n), pics(n)]), ...(app ? allOfIt() : [])];
   let busy = 0; const next = () => { const j = list.shift(); if (j) { busy++; j(() => { busy--; next(); }); } else if (!busy && !restIn) { restIn = true; Sound.plan(); } }; next(); if (fast) { next(); next(); } // a fast line takes three files at a time
 }
 // WHICH SOUNDS. The files with every line that a chapter can say in one Standard, found with the list of lines in audio.js (CLIPS), in the order of the story.
@@ -44,7 +49,7 @@ function soundsOf(ch, std) {
   return filesOf([...texts.slice(0, 1), ...SAID, ...texts, ...SHOUTS, ...tipsOf(ch, std)]);
 }
 // Now: this chapter. During its run: the next chapter too. In the menu: the chapter that comes next. Without a story: the rules of all five chapters.
-let app = matchMedia('(display-mode: standalone)').matches || !!navigator.standalone; addEventListener('appinstalled', () => { app = true; Sound.plan(); });
+let app = matchMedia('(display-mode: standalone)').matches || !!navigator.standalone; addEventListener('appinstalled', () => { app = true; Sound.plan(); if (typeof SHAPE_SETS !== 'undefined') allOfIt().forEach(f => f(() => {})); });
 function soundPlan(n) {
   const all = [0, 1, 2, 3, 4], stds = [1, 2, 3], tune = Sound.track(n), story = R && R.story && (mode === 'run' || mode === 'scene' || mode === 'show'), l = [];
   if (story) { l.push(...soundsOf(R.ch, P.std), 'fx', tune); if (mode === 'run' && R.ch < 4 && !R.intro) l.push(...soundsOf(R.ch + 1, P.std), Sound.track(R.ch + 1)); }
