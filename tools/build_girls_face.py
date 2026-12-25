@@ -15,7 +15,7 @@ LOOKS = {
                  hair=['#1a0b09', '#38190f', '#5c2e1c', '#c98a5a'], ring=.42, ribbon=['#8c1c48', '#d8386f', '#f79ab8'], shade=(.80, .62, .60)),
     # kind and a bit funny: fair skin, big round green eyes, soft thin brows
     'princess': dict(skin=(1.0, .985, .975), blush='#ff8f8a', blushK=.5, eyes=(1.27, 1.38), tilt=-.05, eyeY=-.004, iris=['#0d5a45', '#2fb27c', '#c2ffcf'], pupil='#06302a', line='#4a2320', lash=.9, brow='#b07a34', browThick=4, browY=.022, browTilt=-.05, white=(1, .99, .985), jaw=.985, lip='#e0606c', lipK=.45,
-                     hair=['#82430f', '#c57a26', '#eab04c', '#ffe9b0'], ring=.72, ribbon=['#b02c68', '#e8558f', '#ff94bb'], shade=(.93, .74, .72))}
+                     hair=['#7a3d0e', '#b96d1e', '#dfa03c', '#ffe2a0'], ring=.72, plait=1, ribbon=['#b02c68', '#e8558f', '#ff94bb'], shade=(.93, .74, .72))}
 KEEP = 'BRW_Fun BRW_Sorrow BRW_Angry BRW_Joy BRW_Surprised EYE_Close EYE_Joy EYE_Angry EYE_Sorrow EYE_Surprised MTH_Up MTH_Down MTH_A MTH_O MTH_E MTH_Fun MTH_Joy MTH_Sorrow MTH_Angry MTH_Surprised'.split()
 b = open(SRC, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); raw = b[28 + n:]
 def acc(i):
@@ -106,7 +106,7 @@ def paint_hair(L):
         e, fold = noise(26), np.interp(q, [0, .1, .32, .5 + .1 * (i % 2), .8, 1], [.10, .42, .62, .74, .50, .22]); t = fold + .24 * (e - .5) + .22 * st(.25, .5, v) - .30 * st(.30, .05, v) * (1.9 if i == 7 else 1) - .12 * st(.75, 1, v); h = ramp(t.clip(0, 1)[..., None])
         e3 = noise(7); mid_, l_ = (.30 if i < 7 else .55) + .025 * np.sin(q * 5 + i), .012 + .032 * e3; band = st(l_ * 1.5, l_ * .5, np.abs(v - mid_)) * st(.08, .3, q) * st(.95, .7, q); band = band + .5 * st(l_ * 1.3, l_ * .4, np.abs(v - mid_ - .33)) * st(.15, .4, q) * st(.9, .6, q); h = h + (c[3] - h) * (band * L['ring'] * .58)[..., None]; hair[:, i * 128:i * 128 + 128] = h
     e = noise(40) * .6 + noise(14) * .4; t = .46 + .5 * (e - .5) + .22 * np.sin(v * pi) - .25 * st(.10, 0, v); h = ramp(t.clip(0, 1)[..., None]); l_ = .02 + .06 * noise(24); band = st(l_ * 1.5, l_ * .4, np.abs(v - .55 - .03 * np.sin(q * 9))); h = h + (c[3] - h) * (band * L['ring'] * .6)[..., None]; hair[:, 512:640] = h
-    t = .30 + .5 * np.sin(q * pi) * np.sin(v * pi) ** .6 + .3 * (noise(18) - .5); h = ramp(t.clip(0, 1)[..., None]); q2 = np.exp(-((v - .42) / .10) ** 2 - ((q - .5) / .3) ** 2); h = h + (c[3] - h) * (q2 * L['ring'] * .5)[..., None]; hair[:, 640:768] = h
+    t = (0 if L.get('plait') else .30) + (.95 if L.get('plait') else .5) * np.sin(q * pi) * np.sin(v * pi) ** .6 + .3 * (noise(18) - .5); h = ramp(t.clip(0, 1)[..., None]); q2 = np.exp(-((v - .42) / .10) ** 2 - ((q - .5) / .3) ** 2); h = h + (c[3] - h) * (q2 * L['ring'] * .5)[..., None]; hair[:, 640:768] = h
     r = [rgb(h) for h in L['ribbon']]; t = (.55 + .35 * np.sin(q * 9 + .6) * st(0, .4, v) + .15 * np.sin(v * 6)).clip(0, 1)[..., None]; hair[:, 768:896] = np.where(t < .5, r[0] + (r[1] - r[0]) * t * 2, r[1] + (r[2] - r[1]) * (t * 2 - 1)); return Image.fromarray(hair.clip(0, 255).astype('u1'))
 
 
@@ -193,7 +193,7 @@ def hair_rosa():
 def hair_princess():
     h, t = Hair(), Hair(); c, r = (0, .56, -.115), (.435, .505, .435, .51, .62); crown = (0, 1.06, -.16)
     line = lambda a: np.interp(a, [0, .35, .75, 1.05, 1.25, 1.45, 1.62, 1.9, 2.4, pi], [.86, .86, .80, .66, .48, .42, .40, .22, .10, .06])
-    egg = cap(h, c, r, line, np.array(crown) - np.array(c), 48, 9, .016, lambda w: .045 * math.sin(min(1, w) * pi) ** .7 - .005, 8, t0=.0, v=(.04, .96)); C = np.array(c)
+    egg = cap(h, c, r, line, np.array(crown) - np.array(c), 40, 8, .016, lambda w: .045 * math.sin(min(1, w) * pi) ** .7 - .005, 8, t0=.0, v=(.04, .96)); C = np.array(c)
     on = lambda x, y, z, k=1.03: C + (egg(np.array([x, y, z]) - C) - C) * k
     # soft fringe, parted on her left: long pieces that sweep over the forehead to both sides and lie close to it, short tufts between them. (over, down, how far in front of the skin)
     def fr(P, w, co, th=.34, lift=.02):  # points (x, y): the depth comes from the round head itself
@@ -217,9 +217,9 @@ def hair_princess():
             t.blade(pts, wd, .30, (7 if layer == 0 and i % 3 == 0 else (0, 1, 2, 3)[i % 4]), 11, mid=lambda p: (p[0] * .25, min(.6, p[1]), -.12), root=.55, chain=ch, tip=.60, pw=1.9, bend=.10)
     for s, k in ((-1, 5), (1, 6)):  # in front of the shoulders: big soft curls
         P = [(s * .33, .93, .04), (s * .455, .68, .10), (s * .485, .40, .10), (s * .485, .14, .15), (s * .475, -.12, .25), (s * .47, -.38, .31), (s * .455, -.62, .31)]; chains.append(P[2:])
-        for dx, dz, w, e, co, ph in ((0, 0, .085, 1, 0, 0), (.035, -.05, .075, .88, 2, 1.1), (-.02, .045, .055, .80, 3, 2.2)): t.blade([(x + s * dx * (i > 0) + (0, 0, .012, .030, .042, .050, .055)[i] * math.sin(i * 1.75 + ph) * s, .64 + (y - .64) * e if y < .64 else y, z + dz * (i > 0) + (0, 0, .0, .02, .025, .03, .03)[i] * math.cos(i * 1.75 + ph)) for i, (x, y, z) in enumerate(P)], w, .42, co, 13, root=.38, chain=k, tip=.6, pw=1.9)
+        for dx, dz, w, e, co, ph in ((0, 0, .098, 1, 0, 0), (.03, -.05, .085, .88, 2, 1.1), (-.02, .045, .055, .80, 3, 2.2)): t.blade([(x + s * dx * (i > 0) + (0, 0, .012, .030, .042, .050, .055)[i] * math.sin(i * 1.75 + ph) * s, .64 + (y - .64) * e if y < .64 else y, z + dz * (i > 0) + (0, 0, .0, .02, .025, .03, .03)[i] * math.cos(i * 1.75 + ph)) for i, (x, y, z) in enumerate(P)], w, .42, co, 13, root=.38, chain=k, tip=.6, pw=1.9)
     # the plait down her back and the pink bow at its end
-    P = [(0, .80, -.70), (0, .62, -.735), (0, .36, -.745), (0, .05, -.755), (0, -.28, -.785), (0, -.60, -.81)]; t.plait(P, lambda q: .118 - .035 * q, 13, lambda p: (0, .1, -1), chain=2, thick=.70)
+    P = [(0, .80, -.70), (0, .62, -.735), (0, .36, -.745), (0, .05, -.755), (0, -.28, -.785), (0, -.60, -.81)]; t.plait(P, lambda q: .150 - .045 * q, 11, lambda p: (0, .1, -1), chain=2, thick=.70)
     B = np.array([0, -.64, -.86]); t.bead(B, (0, 1, 0), (1, 0, 0), (0, 0, 1), (.055, .050, .045), 6, chain=2)
     for s in (-1, 1):
         def loop(u, v, s=s): a = v * 2 * pi; q = u * .30; hh = .016 + .105 * math.sin(pi * min(1, u * .88 + .06)) ** .8; return B + np.array([s * q, math.cos(a) * hh + .05 * u, -.01 - .03 * math.sin(u * pi) + math.sin(a) * hh * .42])

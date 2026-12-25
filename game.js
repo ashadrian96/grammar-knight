@@ -503,7 +503,7 @@ function flyAway(dt) {
   if (go > 0) { d.aL.rotation.set(-1.45 * go, 0, .35 * go); d.aR.rotation.set(-1.45 * go, 0, -.35 * go); const flap = Math.sin(T * 15) * .75 * go; d.wL.rotation.y = flap; d.wR.rotation.y = -flap; }
   const x = dragon.position.x + Math.sin(turn) * 1.55 * size, y = dragon.position.y + .75 * size, z = dragon.position.z + Math.cos(turn) * 1.55 * size, kick = Math.sin(T * 13);
   princess.position.set(lerp(.75 * far, x, hold), y * hold, lerp(-.3, z, hold)); princess.rotation.set(0, -.15 + hold * .5, kick * .14 * hold);
-  if (go > 0) { p.aL.rotation.set(0, 0, -.2 - (2.2 + kick * .4) * go); p.aR.rotation.set(0, 0, .2 + (2.2 - kick * .4) * go); p.head.rotation.z = kick * .1 * go; }
+  if (go > 0) { p.aL.rotation.set(0, 0, -.2 - (2.2 + kick * .4) * go); p.aR.rotation.set(0, 0, .2 + (2.2 - kick * .4) * go); p.head.rotation.z = kick * .1 * go; if (p.mime) p.mime.e.L = p.mime.e.R = lerp(p.mime.e.L, .3, go); /* the new Aria has elbows */ }
   d.shadow.visible = dragon.position.y < .6; princess.children[1].visible = hold < .1;
   hero.rotation.y = lerp(.5, 2.1, part(t, GRAB, GRAB + .8) - part(t, GONE - 1, GONE));
 }
