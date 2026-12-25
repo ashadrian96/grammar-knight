@@ -621,7 +621,7 @@ function segment() {
   return { w, q: R.turns && k ? null : nextQuestion() }; // taking turns: the player who comes next gets his own question (placeGate)
 }
 function layRoad(at) {
-  const std = R.road || R.std, v = topSpeed(R.road ? at : undefined) + 1.5, gap = Math.max(17, v * (ROWT[std] - Math.min(.2, R.asked * .025))), first = !R.segEnd, s = R.segEnd + (first ? 34 : 4), n = R.teach && first ? 6 : R.safe && first ? 2 : ROWN[std], bag = k => shuffle(ROWS[k][std]);
+  const std = R.road || R.std, v = topSpeed(R.road ? at : undefined) + 1.5, gap = Math.max(17, v * (ROWT[std] - Math.min(.2, R.asked * .025))), first = !R.segEnd, s = R.segEnd + (first ? 34 : 4), n = R.teach && first ? 6 : R.safe && first ? 2 : ROWN[std] - (R.story && std === 3 && R.ch < 2 ? 1 : 0), bag = k => shuffle(ROWS[k][std]);
   const m = bag('move'), a = bag('sword'), b = bag('shield'), rows = R.teach && first ? ['.W.', 'LLL', 'HHH', 'FFF', 'BBB', 'C.C'] : R.safe && first ? ['...', '...'] : [...shuffle([a[0], b[0], m[0], m[1]]), ...shuffle([m[2], pick([a[1], b[1]]), m[3]])].slice(0, n), pr = 1 + Math.floor(Math.random() * (n - 1));
   rows.forEach((row, r) => {
     const w = s + r * gap + (r && R.teach && first ? 8 : 0), free = [];
@@ -742,8 +742,10 @@ const act = { left: () => goLane(R.lane - 1), right: () => goLane(R.lane + 1), u
 
 function hit(e) {
   if (R.live && P.known[LIVEFOR[e.type]]) { delete P.known[LIVEFOR[e.type]]; save(); }
-  R.guard = !R.safe && R.armour > 0; if (!R.guard) HA.red = RED; R.trip = .7; R.inv = 1.5; e.gone = .01; Sound.fx('hit'); if (!calmMotion) shake = .6; burst(e.x, 1, 0, ['#fff', '#ffe14d', '#c9d3e6'], 16, 6); R.sp *= .6; R.secs = Math.max(0, R.secs - 6);
-  if (R.safe) hint(e.type === 'foe' || e.type === 'crate' ? 'No heart lost. ' + useSword : e.type === 'ball' ? 'No heart lost. ' + useShield : 'No heart lost. Try the next one!', 1.4); else if (R.armour > 0) { R.armour--; hint('Magic armour saved you!', 1.2); } else { R.hearts--; if (e.type === 'foe' || e.type === 'crate') hint(useSword, 1.4); if (e.type === 'ball') hint(useShield, 1.4); if (R.hearts <= 0) R.over = 1.6; } hud();
+  const soft = R.story && R.hearts <= 2, lost = soft && !R.safe ? Math.min(5, R.chCoins) : 0; // the whole story: only a wrong answer can take the last two hearts. A bump costs 5 coins of this run.
+  if (lost) { R.coins -= lost; R.chCoins -= lost; P.coins = Math.max(0, P.coins - lost); }
+  R.guard = !R.safe && !soft && R.armour > 0; if (!R.guard) HA.red = RED; R.trip = .7; R.inv = 1.5; e.gone = .01; Sound.fx('hit'); if (!calmMotion) shake = .6; burst(e.x, 1, 0, ['#fff', '#ffe14d', '#c9d3e6'], 16, 6); R.sp *= .6; R.secs = Math.max(0, R.secs - 6);
+  const safe = lost ? `You drop ${lost} coins. ` : 'No heart lost. '; if (R.safe || soft) hint(safe + (e.type === 'foe' || e.type === 'crate' ? useSword : e.type === 'ball' ? useShield : 'Try the next one!'), 1.4); else if (R.armour > 0) { R.armour--; hint('Magic armour saved you!', 1.2); } else { R.hearts--; if (e.type === 'foe' || e.type === 'crate') hint(useSword, 1.4); if (e.type === 'ball') hint(useShield, 1.4); if (R.hearts <= 0) R.over = 1.6; } hud();
 }
 function smash(e) {
   const foe = e.type === 'foe'; if (foe) redden(e.m, true); e.gone = .01; R.slain++; addCoins(3); R.score += 20; if (hero.userData.laser) boom(e.x, 1.1, e.m.position.z + .4, foe ? 1.8 : 1.5, e.w); else Sound.fx(foe ? 'bonk' : 'crack'); stop = Math.max(stop, calmMotion ? 0 : .035); burst(e.x, 1, e.m.position.z, foe ? ['#23a890', '#a8f0d2', '#fff'] : ['#b87742', '#ffc928', '#7a4a26'], 18, 7);
