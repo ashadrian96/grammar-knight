@@ -8428,7 +8428,7 @@ $('whoOk').onclick = () => { takeName(); if (!DB.cur) addPlayer('Knight'); const
 $('whoBtn').onclick = () => openPlayers();
 const needPlayer = f => () => DB.cur ? f() : openPlayers(f);
 $('playBtn').onclick = needPlayer(() => { if (P.open === 0) startStory(0); else { drawMap(); show('map'); } });
-$('endBtn').onclick = needPlayer(() => { newRun(false, Math.floor(Math.random() * 5)); });
+$('endBtn').onclick = needPlayer(() => { newRun(false, pick([0, 1, 2, 3, 4].filter(n => (!n || hasSet('w' + n)) && REAL.ok[n]).concat(0))); }); // in a world that is here already: the next ones come while he runs
 $('charBtn').onclick = needPlayer(() => openShop(0)); $('shopBtn').onclick = needPlayer(() => openShop(1)); $('boardBtn').onclick = () => { bTab = P.std; drawBoard(); show('board'); };
 
 // The best stars of each chapter and Standard (P.stars, for example { '1-0': 3 }: Standard 1, first chapter). 15 stars in one Standard give a gold frame on the leaderboard.
