@@ -52,6 +52,7 @@ const MP = (() => {
     if (m.k) u.aL.quaternion.slerp(qBlock, m.k); const cut = m.hit > 0; let aim = u.aim;
     if (cut) { u.aR.rotation.set(-1.5, 0, Math.sin(m.hit / .3 * 3.14) * .7); aim = [Math.sin(m.hit * 9 - 1), .3, 1]; } if (u.laser) openHand(u, cut ? 1 : 0); grip(u, aim, m.k, cut ? 1 : .17);
     u.head.rotation.set(sl ? .8 - m.k * .75 : -.08, 0, 0); wings(u, air ? 1 : 0, dt, run * Math.sin(ph) * .03); if (u.cape) u.cape.rotation.x = .35 + run * .5 + Math.sin(m.step * .8) * .1; m.o.children[1].scale.setScalar(1.3 - Math.min(.7, m.y * .3));
+    if (u.bones && !over) { u.head.rotation.x = -.08; u.act = { t: T, y: air ? m.y : 0, vy: m.vy, run, sl, bob: Math.abs(Math.sin(ph)) * .15 * run, cut: m.hit, trip: f & 8 ? .5 : 0, lean: (m.x - m.tx) * -.15, hits: 0, mate: 1 }; }
   }
   // Where a friend is drawn. Near him it is the real place. Far ahead the distance is squeezed, so that he always stays in sight.
   const squeeze = a => a < 14 ? a : 14 + 20 * (1 - Math.exp((14 - a) / 60));

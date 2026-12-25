@@ -581,6 +581,7 @@ function poseArms(dt) {
   } else if (arc.visible) {
     const p = 1 - HA.slash / SLASH, e = 1 - (1 - p) ** 2, yaw = 1.45 - e * (u.staff ? 1.3 : 2), lead = yaw * 1.45; vSlash.set(Math.sin(yaw), .25 - e * .4, Math.cos(yaw)).normalize(); u.aR.quaternion.slerp(qSlash.setFromUnitVectors(DOWN, vSlash), Math.min(1, .35 + p * 6));
     u.aim = [Math.sin(lead), .55 - e * .5, Math.cos(lead)]; far = 1; u.body.rotation.y = .3 - e * .6; arc.position.set(x, 1.15 + u.g.position.y, z + .3 * away); arc.rotation.set(.12, (away < 0 ? 0 : Math.PI) + 1 - e * 2, .22); arc.material.opacity = .95 * (1 - p * p);
+    if (u.bones) { const k = smooth(.2, .62, p); arc.rotation.set(0, (away < 0 ? 0 : Math.PI) + 1 - k * 2, -.36 * -away, 'ZYX'); arc.position.y += .1; arc.material.opacity = .8 * smooth(.16, .3, p) * (1 - smooth(.6, 1, p)); } else arc.rotation.order = 'XYZ'; // Sir Leo cuts from high to low, so the light does too
   } else u.body.rotation.y = 0;
   grip(u, u.aim, HA.k, far);
 }
@@ -834,6 +835,7 @@ function runStep(dt) {
   u.head.rotation.set(sl ? .8 - HA.k * .75 : air ? -.12 - up * .12 : -.08, 0, 0);
   wings(u, air ? 1 : R.over > 0 ? .1 : 0, dt, air ? Math.sin(T * 16) * .1 : run * Math.sin(ph) * .03);
   if (u.cape) u.cape.rotation.x = .35 + run * .5 + Math.sin(R.step * .8) * .1; hero.children[1].scale.setScalar(1.3 - Math.min(.7, R.y * .3)); poseArms(dt);
+  if (u.bones) { u.body.rotation.y = 0; u.head.rotation.set(-.08, 0, 0); u.act = { t: T, y: R.y, vy: R.vy, run, sl, bob: Math.abs(Math.sin(ph)) * .15 * run, cut: HA.slash, trip: R.trip, lean: (R.x - (R.lane - 1) * LANE) * -.15, hits: R.blocked, spin: R.spin > 0, left: R.slide }; } // Sir Leo's bones do the rest: actMix() in anime.js
   if (Math.random() < s * (P.eq.trail === 'none' ? 9 : 42) && R.y < .2) bit(R.x + rnd(-.35, .35), rnd(.1, P.eq.trail === 'none' ? .2 : .7), .5, rnd(-.6, .6), rnd(.5, 2.2), 0, pick(by(TRAILS, P.eq.trail).cols), P.eq.trail === 'none' ? .16 : .27, .6, 3);
   if (R.sp > 21 && TS > .8 && !calmMotion && Math.random() < s * (R.sp - 18) * 2) bit(pick([-1, 1]) * rnd(4.5, 8), rnd(1, 6), -28, 0, 0, 20, '#ffffff', .1, 1, 0);
   // A right answer: he spins in the air. In the story each one leaves a gold star that circles him.
