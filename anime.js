@@ -208,18 +208,18 @@ const COMBOS = [null,
     [1.5, swing5([.04, .18], [.1, .2, -.02], [.65, -.75, -.1], [.5, -.1, .8], [.7, .6, .2])]],
   [ // 3. He sinks on his sword side and comes up: the blade rises from the road to high above him
     [0, swing5([.08, .42], [.16, .62, -.1], [.85, -.5, -.05], [.85, -.4, .1], [.7, -.45, -.55])],
-    [.18, swing5([.16, .44], [.26, .6, -.2], [.62, -.72, -.35], [.45, -.8, .25], [.45, -.55, -.7], undefined, undefined, [0, -.12])],
-    [.34, swing5([.12, .1], [.2, .15, -.12], [.45, -.7, .55], [.25, -.45, .85], [.35, -.45, .82], undefined, undefined, [.04, -.09])],
+    [.18, swing5([.16, .44], [.26, .6, -.2], [.62, -.72, -.35], [.5, -.72, .3], [.55, -.4, -.72], undefined, undefined, [0, -.12])],
+    [.34, swing5([.12, .1], [.2, .15, -.12], [.45, -.62, .62], [.25, -.3, .92], [.4, -.22, .88], undefined, undefined, [.04, -.09])],
     [.46, swing5([.0, -.18], [0, -.2, .06], [.25, -.1, .95], [0, .4, .92], [-.05, .5, .87], undefined, undefined, [.05, 0])],
     [.6, swing5([-.08, -.34], [-.16, -.42, .18], [.1, .55, .8], [-.2, .95, .3], [-.42, .9, .05], [-.6, -.75, -.25], undefined, [.03, .05])],
     [.9, swing5([-.09, -.36], [-.18, -.46, .2], [.1, .7, .65], [-.22, .97, .12], [-.6, .75, -.2], [-.6, -.75, -.28], undefined, [.02, .05])],
     [1.5, swing5([0, -.1], [.02, -.12, .05], [.5, -.25, .7], [.1, .8, .55], [.25, .95, .1])]],
   [ // 4. The hand comes back beside his ear, the point looks forward, and the whole side goes behind the thrust
     [0, swing5([-.04, -.2], [-.08, -.25, .14], [.4, .6, .6], [-.05, .97, .15], [-.3, .9, .2])],
-    [.2, swing5([-.04, .4], [-.06, .66, .1], [.88, .22, -.42], [.02, .72, .6], [.0, .02, 1], [-.5, -.6, .5], [-.1, -.1, .98], [-.06, 0])],
-    [.36, swing5([.1, .0], [.18, .05, .02], [.6, -.2, .7], [.05, .15, .98], [.04, .02, 1], undefined, undefined, [.08, -.03])],
-    [.46, swing5([.2, -.38], [.34, -.55, -.04], [.12, -.02, 1], [-.02, -.3, .95], [.0, .15, 1], [-.62, -.6, -.4], [-.55, -.5, .6], [.2, -.08])],
-    [.66, swing5([.2, -.4], [.35, -.6, -.04], [.1, .0, 1], [-.02, -.28, .95], [.0, .18, 1], [-.62, -.6, -.42], [-.55, -.5, .6], [.21, -.08])],
+    [.2, swing5([-.04, .4], [-.06, .66, .1], [.9, .15, -.42], [.12, .72, .6], [.08, .06, 1], [-.5, -.6, .5], [-.1, -.1, .98], [-.06, 0])],
+    [.36, swing5([.1, .0], [.18, .05, .02], [.6, -.3, .7], [-.05, .2, .97], [.32, .2, .95], undefined, undefined, [.08, -.03])],
+    [.46, swing5([.2, -.38], [.34, -.55, -.04], [.3, -.3, .9], [-.24, .06, .96], [.26, .16, .96], [-.62, -.6, -.4], [-.55, -.5, .6], [.2, -.08])],
+    [.66, swing5([.2, -.4], [.35, -.6, -.04], [.28, -.28, .92], [-.24, .06, .96], [.26, .18, .95], [-.62, -.6, -.42], [-.55, -.5, .6], [.21, -.08])],
     [.95, swing5([.14, -.26], [.24, -.36, 0], [.3, -.35, .85], [.0, .0, 1], [.05, .35, .93], undefined, undefined, [.1, -.05])],
     [1.5, swing5([.06, -.05], [.12, -.06, 0], [.5, -.75, .3], [.15, .25, .95], [.4, .85, .3])]],
   [ // 5. A leap: the sword goes over his head, and all his weight comes down with it. He stays low for a moment.
@@ -256,10 +256,10 @@ function actMix(u, r, dt) {
   const m = r.m || (r.m = { P: SLIDE[0][1].slice(), N: [], C: [], w: 0, touch: 1, sat: 0, cut: 0, from: 0, tt: 9, tr: 0, run: 0, A: [], kick: 0, lean: 0, land: 9, ct: 9, was: 0, wasY: 0, hits: 0, v0: 11.6, step: 0, len: SLASH, C0: [], leap: 0, out: 0, h: [0, 0, 0], c: [0, 0, 0], leg: { L: [], R: [] }, L: { d: [0, -1, 0, 0, -1, 0], q: new THREE.Quaternion(), e: 0, w: 0 }, R: { d: [0, -1, 0, 0, -1, 0], q: new THREE.Quaternion(), e: 0, w: 0, b: new THREE.Vector3(0, 1, 0) }, bd: [0, 1, 0], bw: 0 });
   const o = u.act, on = m.on = !!o && (T - o.t < .1 || mode === 'pause'), gk = u.gk || 0, air = on && o.y > 0, to = (k, v, sp) => { m[k] += (v - m[k]) * Math.min(1, dt * sp); }, P = m.P, mix = i => P[i] * m.w;
   // A new swing starts whenever game.js starts one: it goes on from the place where the last one is now
-  const st = r.C.combo || NOCOMBO; if (on && !u.laser && o.cut > m.was + .01) { m.from = m.cut; for (let i = 0; i < 22; i++) m.C0[i] = m.C[i] || 0; m.step = COMBOS[o.step] ? o.step : 0; m.len = m.step && o.len || SLASH; m.ct = m.out = 0; m.leap = m.step === 5 && !air && !sl ? 1 : 0; } m.was = on ? o.cut : 0; if (!on || air || sl || gk > .3) m.leap = 0;
+  const st = r.C.combo || NOCOMBO, sl = on && o.sl; if (on && !u.laser && o.cut > m.was + .01) { m.from = m.cut; for (let i = 0; i < 22; i++) m.C0[i] = m.C[i] || 0; m.step = COMBOS[o.step] ? o.step : 0; m.len = m.step && o.len || SLASH; m.ct = m.out = 0; m.leap = m.step === 5 && !air && !sl ? 1 : 0; } m.was = on ? o.cut : 0; if (!on || air || sl || gk > .3) m.leap = 0;
   // Which move is it?
   if (air) { if (m.wasY <= 0) m.v0 = Math.max(8, o.vy); m.land = 0; } else m.land += dt; m.wasY = on ? o.y : 0;
-  const up = air ? (m.v0 - o.vy) / 31 : 1, sl = on && o.sl, ground = on && !air && !sl && (m.sat && (m.land = .06), m.land < .28); let touch = 1; m.sat = sl; if (on && o.trip > m.tr + .01) m.tt = 0; m.tr = on ? o.trip : 0; const trip = on && !air && !sl && m.tt < .62, leap = m.leap && !trip && m.ct < 1.02; m.tt += dt; // up: seconds since the take-off. After a slide he gets up with the same push as after a jump.
+  const up = air ? (m.v0 - o.vy) / 31 : 1, ground = on && !air && !sl && (m.sat && (m.land = .06), m.land < .28); let touch = 1; m.sat = sl; if (on && o.trip > m.tr + .01) m.tt = 0; m.tr = on ? o.trip : 0; const trip = on && !air && !sl && m.tt < .62, leap = m.leap && !trip && m.ct < 1.02; m.tt += dt; // up: seconds since the take-off. After a slide he gets up with the same push as after a jump.
   if (air) { along(JUMP, Math.max(-1, Math.min(1, -o.vy / m.v0)), m.N); touch = 1 - smooth(.03, .1, up); } else if (sl) { along(SLIDE, 1 - (o.left === undefined ? .4 : o.left / .75), m.N); const j = /* the stones shake him */ Math.sin(T * 31) * .6 + Math.sin(T * 47) * .4; m.N[0] += Math.abs(j) * .018; m.N[5] += j * .035; m.N[9] -= j * .05; m.N[19] += j * .05; m.N[31] += j * .06; touch = 0; } else if (trip) { along(TRIP, m.tt, m.N); } else if (leap) { along(LEAP, m.ct, m.N); if (m.N[0] > 0) m.N[0] *= st.jump; touch = 1 - smooth(.12, .22, m.ct) + smooth(.5, .6, m.ct); } else if (ground) along(LAND, m.land, m.N);
   if (air || sl || ground || trip || leap) { const k = m.w < .02 ? 1 : Math.min(1, dt * (sl ? 16 : leap ? 40 : 26)); for (let i = 0; i < P.length; i++) P[i] += (m.N[i] - P[i]) * k; } to('w', air || sl || trip || leap || (ground && m.land < .17) ? 1 : 0, air && up < .1 ? 34 : sl ? 15 : air || leap ? 22 : 13); if (m.w < .004) m.w = 0; m.touch = air ? touch : m.touch + (touch - m.touch) * Math.min(1, dt * 22);
   // The cut. It starts again whenever game.js starts it, and he needs a moment to come back from it.
