@@ -618,7 +618,7 @@ function newRun(story, ch, friends) { R = Object.assign(fresh(story, ch), friend
 function newRunQuick(ch) { R = fresh(true, ch); beginRun(ch); }
 function beginRun(ch) {
   if (![...roadSets(ch), ...wearSets(P.eq)].every(hasSet)) return loadThen([...roadSets(ch), ...wearSets(P.eq)], () => beginRun(ch));
-  stopShow(); wizard.visible = princess.visible = false; flash(); Sound.hush(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: 0, chMiss: [], wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], coach: '', look: 0, secs: 0, dx: 0, dy: 9, spit: 0, stars: 0, spin: 0, flee: 0, moss: null, again: 0 });
+  $('turn').className = ''; stopShow(); wizard.visible = princess.visible = false; flash(); Sound.hush(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: 0, chMiss: [], wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], coach: '', look: 0, secs: 0, dx: 0, dy: 9, spit: 0, stars: 0, spin: 0, flee: 0, moss: null, again: 0 });
   Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); teach(P.coached || R.road ? 0 : 1); coach(''); liveStart(); R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
   setTheme(ch); clearAll(); scenery(0); dress(); setCam('run'); Sound.music(ch); Sound.calm(false); $('quiz').hidden = true; R.gate = segment(); placeGate(); show('hud'); hudKey = ''; hud();
   dragon.visible = true; dragon.scale.setScalar(1.15); if (document.activeElement) document.activeElement.blur(); if (R.road) { R.hold = 3; R.count = 0; TS = 0; } else if (!R.teach) hint(R.safe ? 'Warm up! The first gate is safe.' : THEMES[ch].name, 2.4);
@@ -946,7 +946,7 @@ function pause() { if (mode !== 'run') return; mode = 'pause'; if (!R.road && !R
 // After a break the world waits two seconds (2, 1, go), so that nobody runs into a wall at once. A question, the tutorial and a run with friends go on at once.
 $('pauseBtn').onclick = pause; $('goOn').onclick = () => {
   mode = 'run'; Sound.calm(R.phase === 'ask'); show('hud'); $('goOn').blur(); if (R.phase !== 'run' || R.coach || R.road || R.turns || R.over > 0) return;
-  R.hold = 2; R.count = 0; R.from = performance.now() - 1000; TS = 0; $('turnPic').hidden = $('turnHow').hidden = true; $('turnWho').textContent = 'Get ready!'; $('turnNum').textContent = 2; $('turn').hidden = false;
+  R.hold = 2; R.count = 0; R.from = performance.now() - 1000; TS = 0; $('turnPic').hidden = $('turnHow').hidden = true; $('turnWho').textContent = 'Get ready!'; $('turnNum').textContent = 2; $('turn').className = 'soon'; $('turn').hidden = false;
 }; $('quit').onclick = () => { postScore(); toMenu(); };
 // Phones close a game that is not on the screen without asking. So the coins and the score of the run are saved when he looks away.
 function keepRun() { if (R && !R.turns && (mode === 'run' || mode === 'pause')) { postScore(); R.posted = false; } save(); }
