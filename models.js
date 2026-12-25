@@ -157,12 +157,12 @@ const HATFIT = { robot_viking: [.05, -.01, 1.09], robot_flower: [.06, 0, 1.02], 
 const hatFits = {};
 // Measure the head and find [height, z, size] for the hat, so that it touches the hair or helmet all round and never floats.
 function hatFit(id, hat) {
-  const own = hasBody(id) && !roleOf(id).plainFace, key = id + '_' + hat + (own ? '_a' : ''); if (hatFits[key]) return hatFits[key];
-  const o = HATSIT[hat], P = own ? [animeHead(id)] : piece(`head_${id}_1`), ears = id === 'panda', each = f => { for (const k of P) for (let i = 0; i < k.n * 3; i += 3) { const x = k.pos[i], y = k.pos[i + 1]; if (y > .4 && !(ears && y > .72 && Math.abs(x) > .2)) f(x, y, k.pos[i + 2]); } };
-  const ys = []; each((x, y, z) => { if (Math.hypot(x, z + .03) < .16) ys.push(y); }); ys.sort((a, b) => a - b); const top = ys.length ? ys[Math.floor(ys.length * .93)] : .86, at = top - o.down * (own ? .72 : 1);
+  const real = hasBody(id), own = real && !roleOf(id).plainFace, key = id + '_' + hat + (real ? '_a' : ''); if (hatFits[key]) return hatFits[key];
+  const o = HATSIT[hat], P = own ? [animeHead(id)] : piece(`head_${id}_1`), ears = id === 'panda' && !real, each = f => { for (const k of P) for (let i = 0; i < k.n * 3; i += 3) { const x = k.pos[i], y = k.pos[i + 1]; if (y > .4 && !(ears && y > .72 && Math.abs(x) > .2)) f(x, y, k.pos[i + 2]); } };
+  const ys = []; each((x, y, z) => { if (Math.hypot(x, z + .03) < .16) ys.push(y); }); ys.sort((a, b) => a - b); const top = ys.length ? ys[Math.floor(ys.length * .93)] : .86, at = top - o.down * (real ? .72 : 1);
   // The widest point of the head in 16 directions at the height of the edge
   const far = new Array(16).fill(0); each((x, y, z) => { if (Math.abs(y - at) < .06) { const a = Math.round((Math.atan2(x, z + .03) / 6.2832 + 1) * 16) % 16; far[a] = Math.max(far[a], Math.hypot(x, z + .03)); } });
-  const mid = l => { const s = l.filter(v => v > 0).sort((a, b) => a - b); return s.length ? s[s.length >> 1] : 0; }, R = mid(far) || o.r, dz = ((far[0] || R) - (far[8] || R)) / 2, s = Math.max(own ? .6 : o.min, Math.min(o.max, R / o.r));
+  const mid = l => { const s = l.filter(v => v > 0).sort((a, b) => a - b); return s.length ? s[s.length >> 1] : 0; }, R = mid(far) || o.r, dz = ((far[0] || R) - (far[8] || R)) / 2, s = Math.max(real ? .6 : o.min, Math.min(o.max, R / o.r));
   const add = [HATFIT[id], HATFIT[key]].filter(Boolean).reduce((a, b) => [a[0] + b[0], a[1] + b[1], a[2] * b[2]], [0, 0, 1]);
   return hatFits[key] = [at + add[0], -.03 + Math.max(-.05, Math.min(.05, dz)) + add[1], s * add[2]];
 }
@@ -192,7 +192,7 @@ const RIG = { all: { leg: [.19, .64], body: .66, arm: [.5, 1.27], hand: .47, hea
 function buildHero(charId, eq = {}) {
   const c = by(CHARS, charId), hat = by(HATS, eq.hat), cape = by(CAPES, eq.cape), root = new THREE.Group(), g = new THREE.Group();
   root.add(g, blob(1.3));
-  const u = root.userData, pal = { body: c.body, trim: c.trim, limb: c.limb, boot: c.boot, skin: c.skin, belt: '#6b4327', shield: c.shield || c.body, blade: '#eef3ff' }, anime = hasBody(c.id), rig = u.rig = anime ? roleOf(c.id).rig || RIG.leo : RIG.all; u.g = g; u.rate = c.rate || 1;
+  const u = root.userData, pal = { body: c.body, trim: c.trim, limb: c.limb, boot: c.boot, skin: c.skin, belt: '#6b4327', shield: c.shield || c.body, blade: '#eef3ff' }, anime = hasBody(c.id), rig = u.rig = anime ? roleOf(c.id).rig || RIG.leo : RIG.all; u.g = g; u.rate = c.rate || 1; u.hat = hat.id;
   const painted = anime && !roleOf(c.id).plainFace, none = [['']]; // the painted face and the body with bones are in anime.js
   u.lL = limb(anime ? none : [[own('h_leg', c.id), pal]], -rig.leg[0], rig.leg[1], 0); u.lR = limb(anime ? none : [[own('h_leg', c.id), pal]], ...rig.leg, 0);
   u.body = limb(anime ? none : [[own('h_body', c.id), pal], ...(c.robe && !MESHES['h_body_' + c.id] ? [['h_robe', pal]] : [])], 0, rig.body, 0);
