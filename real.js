@@ -219,7 +219,7 @@ function castOf(name, c) {
 const LOWS = [['#8a6038', W, '#e2dccd'], ['#6e4d36', 'bark', '#7f9a55'], ['#5f7f9e', W, '#f0f4f8'], ['#9c6238', W, '#dcb878'], ['#4d4650', 'stone', '#c9642e']], HIGHS = [['#b0432f', W, '#d9ab3c'], ['#4d3b66', W, '#7fb89a'], ['#a83230', W, '#eef1f4'], ['#1f7f7b', W, '#d9ab3c'], ['#5a4080', W, '#d9ab3c']];
 // Gives the real colour and material for one part. world: scenery (true) or a character (false)
 function madeOf(name, colour) {
-  const full = name; name = name.replace(/^(h_body|h_leg|h_arm|sword|shield|staff)_.*/, '$1'); let c = String(colour).replace('#', '').toLowerCase(); const m = MADE[name] && MADE[name][c]; if (m) return [m[0], M[m[1]]];
+  const full = name; name = name.replace(/^(h_body|h_leg|h_armR?|sword|shield|staff)_.*/, '$1'); let c = String(colour).replace('#', '').toLowerCase(); const m = MADE[name] && MADE[name][c]; if (m) return [m[0], M[m[1]]];
   const lh = /^(low|high)(\d)$/.exec(name); if (lh) { const t = (lh[1] === 'low' ? LOWS : HIGHS)[lh[2]], first = new THREE.Color(THEMES[lh[2]][lh[1]][0]).getHexString() === new THREE.Color(colour).getHexString(); return first ? [t[0], M[t[1]]] : [t[2], M[lh[1] === 'low' ? W : 'cloth']]; }
   if (/^pow_/.test(name)) return [colour, GOLD.test(c) ? M.metal : M.paint];
   if (/^(d\d|wall)/.test(name)) return [colour, M.none];

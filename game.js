@@ -111,7 +111,7 @@ function thumb(key, make, y = 1.15, dist = 4.3) {
 }
 const turned = (o, a) => { o.rotation.y = a; return o; };
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', canWear = id => id === 'leo' || hasSet(whoSet(id));
-const charThumb = id => !canWear(id) ? BLANK : thumb('c' + id, () => turned(buildHero(id), .35), 1.62, 2.9);
+const charThumb = id => !canWear(id) ? BLANK : thumb('c' + id, () => turned(buildHero(id), .35), id === 'leo' ? 1.94 : 1.62, 2.9);
 function itemThumb(kind, it) {
   if (kind === 'c') return thumb('C' + it.id, () => turned(buildHero(it.id), .4), 1.35, 5.2);
   if (kind === 'h') return thumb('h' + it.id, () => turned(buildHero('leo', { hat: it.id }), .4), 2.05, 3.9);
@@ -820,7 +820,7 @@ function runStep(dt) {
   R.x = lerp(R.x, (R.lane - 1) * LANE, dt * 14); if (R.y > 0) { const j = R.phase === 'ask' || R.coach ? dt * .6 : s; R.vy -= 31 * j; R.y += R.vy * j; if (R.y <= 0) { R.y = 0; R.land = .2; burst(R.x, .1, .2, by(TRAILS, P.eq.trail).cols, 5, 2); } } R.slide -= R.phase === 'ask' || R.coach ? dt * .6 : s;
   const u = hero.userData, ph = R.step * .72, run = R.over > 0 ? 0 : 1, sl = R.slide > 0 && R.y < .3;
   hero.position.set(R.x, 0, 0); hero.rotation.y = Math.PI; hero.visible = !(R.guard && R.inv > 0 && R.over <= 0 && Math.floor(R.inv * 14) % 2);
-  u.g.position.y = R.y + (sl ? .1 : R.y > 0 ? 0 : Math.abs(Math.sin(ph)) * .15 * run); u.g.rotation.set(sl ? -1.15 : R.over > 0 ? 0 : .16 * run, 0, (R.x - (R.lane - 1) * LANE) * -.15 + (R.trip > 0 ? Math.sin(R.trip * 26) * .16 : 0));
+  u.g.position.y = R.y + (sl ? u.rig.slide : R.y > 0 ? 0 : Math.abs(Math.sin(ph)) * .15 * run); u.g.rotation.set(sl ? -1.15 : R.over > 0 ? 0 : .16 * run, 0, (R.x - (R.lane - 1) * LANE) * -.15 + (R.trip > 0 ? Math.sin(R.trip * 26) * .16 : 0));
   // Run: arms and legs swing. Jump: he stretches up with his sword high, spreads his arms as he falls, and bends when he lands. Slide: one leg out, sword held clear.
   const air = R.y > 0, up = Math.max(-1, Math.min(1, R.vy / 12)), sw = Math.sin(ph) * run, to = (o, v) => { o.rotation.x += (v - o.rotation.x) * Math.min(1, dt * 22); }, st = u.staff ? AIM.staff : 0;
   R.land = Math.max(0, (R.land || 0) - dt); const sq = air ? up * .07 : -Math.sin(R.land / .2 * Math.PI) * .13; u.g.scale.set(1 - sq * .5, 1 + sq, 1 - sq * .5);

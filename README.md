@@ -92,6 +92,7 @@ Colour marks in sentences: `[who]` blue, `~verb~` orange, `{when}` purple, `^wro
 - `real/scans.js` (3D rocks and stumps, scanned by Poly Haven, CC0) and `real/high.js` (how high each point of the roads is) are made by `tools/build_scans.py`.
 
 ## Characters
+- Sir Leo's face and hair: `tools/build_anime.py` makes `real/leo.js` (his own locks of hair are in `tools/leo_hair.py`); `anime.js` lights and moves them. His body has its own joints: `RIG.leo` in `models.js` and `H_build_leo_body`, `_leg`, `_arm`, `_helm` in `cast_heroes.py` use the same numbers.
 - `blender/cast_heroes.py` (Leo, Rosa, Aurum), `cast_friends.py` (Bao, Ninja, Wizard/Moss, Robo, hats, capes) `cast_school.py` (Artiea) and `cast_creatures.py` (Grumble, Aria, monsters) are run by `build_models.py`. Quick build of one file: `CAST=heroes python3 build_models.py` (Artiea needs two: `CAST=friends,school`). Artiea's shield of light and wings are in `models.js`, his laser is in `laser.js`.
 - `blender/cast_world.py`: houses, towers, pyramids, gates, fences, banners and everything else on the road that is not a photo. Quick build: `CAST=friends,school,world`. A name that ends in `~` is the simple copy, for far away and for slow devices (`FAR` in `game.js`).
 - A quick build leaves the other models out of `meshes.js`, so run the full build before you publish.

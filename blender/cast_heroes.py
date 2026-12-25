@@ -538,6 +538,115 @@ def H_leo_visor():
     return o
 
 
+# ---------- the teen body: joints as in RIG.leo of models.js (hips 1.0, shoulders 1.565, hand .59 under the shoulder) ----------
+H_NAVY, H_RED2 = '#26335f|cloth', '#d02a2e|silk'
+H_RING = lambda y, rx, rz, r, col=H_GOLD, n=20, seg=5: H_It(H_tube([(math.sin(a) * rx, y, math.cos(a) * rz) for a in [i * pi / 8 for i in range(16)]], r, n, seg, closed=True), col, 180)
+
+
+def H_build_leo_helm():  # a light half helm: a steel band over the forehead (under the fringe), winged guards at the temples, and a red ribbon tied behind
+    X, Fz, Bz, zc = .425, .355, .50, -.05
+    def at(a, h, o=0): x, z = math.sin(a), math.cos(a); k = Fz if z > 0 else Bz; d = Vector((x / X, .15, z / k)).normalized(); return Vector((x * X, .70 + .05 * math.cos(a) + h, z * k + zc)) + d * o
+    top = lambda a: .032 + .062 * H_G(a, .30); low = lambda a: -.036 - .03 * H_G(a, .22)
+    def f(u, v): a = H_mix(-pi, pi, u); j = int(round(v * 5)); w = (0, 0, .3, .7, 1, 1)[j]; return at(a, H_mix(low(a), top(a), w), (-.03, .006, .018, .018, .006, -.03)[j])
+    I = [H_It(H_grid(f, 40, 5, cu=True, ref=lambda c: Vector((0, c.y, zc))), H_STEEL, 50)]
+    for e in (top, low): I.append(H_It(H_tube([tuple(at(a, e(a), .008)) for a in [i * pi / 20 - pi for i in range(40)]], .0125, 40, 5, closed=True), H_GOLD, 180))
+    p = at(0, .018, .02); R0 = Matrix.Translation(p) @ Vector((0, .2, 1)).to_track_quat('Z', 'Y').to_matrix().to_4x4()
+    I += [i.move(R0) for i in (H_star(.088, .038, .035), H_It(H_ball(0, 0, .03, .024, .028, .02, 8, 5), '#e8323c|crystal', 180))]
+    wing = []; px, py, pz = .575, .64, -.04
+    for k, (L, ang, w) in enumerate(((.25, -.06, .05), (.38, .24, .06), (.47, .56, .066), (.40, .92, .056))):
+        pts = [(0, -.45 * w), (L * .3, -w * .85), (L * .65, -w * .8), (L * .92, -w * .1), (L, w * .55), (L * .82, w * .75), (L * .5, w * .7), (L * .15, w * .5)]
+        b = H_It(H_plate(pts, .016, .016, .009, 2), ('#cfd8e8|steel', '#e3e9f5|steel', '#f4f7ff|steel', '#e3e9f5|steel')[k], 35)
+        wing.append(b.move(Matrix.Translation((px, py, pz)) @ Matrix.Rotation(pi / 2 - .42, 4, 'Y') @ Matrix.Rotation(ang, 4, 'Z') @ Matrix.Translation((.02, 0, .012 * (k - 1)))))
+    c = Matrix.Translation((px + .012, py, pz)) @ Matrix.Rotation(pi / 2, 4, 'Y'); R = (.088, .088, .066, .062, 0)
+    wing += [H_It(H_grid(lambda u, v: Vector((math.sin(u * 2 * pi) * R[int(round(v * 4))], math.cos(u * 2 * pi) * R[int(round(v * 4))], (-.10, .010, .028, .020, .024)[int(round(v * 4))])), 18, 4, cu=True, ref=(0, 0, -1), mat=lambda u, v: int(v > .75)), [H_GOLD, '#2456c4|paint'], 40).move(c), H_star(.056, .024, .022).move(c @ Matrix.Translation((0, 0, .026)))]
+    I += H_two(wing)
+    # the ribbon: a knot and two tails that blow to one side
+    K = Vector((0, .60, -.70)); I.append(H_It(H_ball(K.x, K.y, K.z, .05, .045, .04, 8, 6), H_RED2, 180))
+    for s, L, dx in ((-1, .62, .10), (1, .74, .26)):
+        def tail(u, v): q = v; m = K + Vector((dx * q + .035 * math.sin(q * 5.5 + s), -.02 - L * q ** 1.15, -.02 - .15 * math.sin(q * 2.4) - .03 * s * q)); w = .036 + .032 * q; e = .045 * (1 - abs(2 * u - 1)) if v == 1 else 0; return m + Vector(((2 * u - 1) * w, e + .015 * (2 * u - 1), .014 * math.sin(u * 7 + q * 6)))
+        I.append(H_It(H_grid(tail, 4, 9, ref=(0, .4, 0)), H_RED2, 80))
+    M = Matrix.Translation((0, .085, .02)) @ Matrix.Scale(.62, 4); H_make('helm_leo_0', [i.move(M) for i in I], ao=.4, reach=.2)
+    H_make('helm_leo_1', [H_It(H_ball(0, .4, -.05, .01, .01, .01, 4, 3), H_GOLD, 180)])  # under a hat he wears no guard
+
+
+def H_build_leo_body():
+    # a dark coat, then a slim breast plate with a ridge
+    I = [H_It(H_loop([(-.10, .135, .118), (.0, .158, .128), (.12, .134, .108), (.3, .165, .13), (.5, .168, .128), (.6, .09, .08)], 24, 8, lip=.004), H_NAVY, 60)]
+    prof = [(.175, .152, .124), (.24, .165, .136), (.33, .192, .154), (.42, .208, .158), (.5, .204, .146), (.56, .166, .118), (.595, .122, .1)]
+    plate = H_loop(prof, 40, 10, lambda a, t: (.016 * H_G(math.sin(a / 2) * 2, .2) * math.sin(pi * H_cl(t * 1.05)) ** .7, -.03 * H_G(math.sin(a / 2) * 2, .5) * H_st(.8, 1, t) - .022 * H_G(math.sin(a / 2) * 2, .5) * H_st(.2, 0, t)), lip=.014); PT = H_tree(plate); I.append(H_It(plate, H_STEEL, 50))
+    ring = lambda y, o, r, dip=0, n=30: H_edge(lambda u: H_rad(PT, u * 2 * pi, y + dip * H_G(math.sin(u * pi) * 2, .5), o)[0], n, r, H_GOLD, 5, True)
+    I += [ring(.572, .003, .0095, -.03), ring(.19, .003, .0095, -.02), ring(.225, .0, .0045, -.022)]
+    for s in S2:  # two gold lines that lead to the star
+        for q in ([(.02, .30), (.07, .325), (.12, .39), (.15, .48)], [(.10, .26), (.135, .30), (.155, .35)]): I.append(H_It(H_tube([tuple(H_on(PT, s * x, y, .001)[0]) for x, y in q], [.002, .0055, .0065, .002], 10, 4), H_GOLD, 180))
+    p, nn = H_on(PT, 0, .425, .0); R0 = Matrix.Translation(p) @ nn.to_track_quat('Z', 'Y').to_matrix().to_4x4(); rr = lambda k: (.066, .066, .055, .0)[k]
+    disc = H_grid(lambda u, v: Vector((math.sin(u * 2 * pi) * rr(int(round(v * 3))), math.cos(u * 2 * pi) * rr(int(round(v * 3))), (-.03, .008, .013, .016)[int(round(v * 3))])), 20, 3, cu=True, ref=(0, 0, -1))
+    I += [i.move(R0) for i in (H_It(disc, '#2456c4|paint', 40), H_It(H_tube([(math.sin(a) * .065, math.cos(a) * .065, .009) for a in [q * pi / 6 for q in range(12)]], .0085, 20, 6, closed=True), H_GOLD, 180), H_star(.056, .024, .02).at(0, 0, .015))]
+    # plates under the waist
+    for y0, y1, r0, r1 in ((.185, .125, .138, .153), (.14, .075, .146, .168)):
+        I.append(H_It(H_loop([(y1, r1, r1 * .84), ((y0 + y1) / 2, (r0 + r1) / 2 + .003, (r0 + r1) / 2 * .84 + .003), (y0, r0, r0 * .84)], 28, 2, lip=.01), H_STEEL, 45)); I.append(H_RING(y1 + .003, r1, r1 * .84, .0055, H_GOLD, 26, 5))
+    # scarf: two soft turns close to the neck
+    for r1, y, h, w0, ph in ((.112, .598, .034, .04, 0), (.099, .634, .026, .032, 2)):
+        def scarf(u, v): a = u * 2 * pi; b = v * 2 * pi; r = w0 + .006 * math.sin(a * 5 + b * 2 + ph) + .005 * math.sin(a * 9 + 1 - b + ph); return Vector((math.sin(a) * (r1 + math.cos(b) * r), y + math.sin(b) * (h + .004 * math.sin(a * 6 + ph)) - .022 * math.cos(a), math.cos(a) * (r1 * .95 + math.cos(b) * r)))
+        I.append(H_It(H_grid(scarf, 30, 7, cu=True, cv=True, ref=lambda c: Vector((c.x, 0, c.z)).normalized() * .1 + Vector((0, y, 0))), (H_BLUE, '#2a5bd0|velvet')[ph // 2], 180))
+    # half cape behind, held by two gold buttons
+    def cape(o, y1=-.25):
+        def f(u, v):
+            w = 2 * u - 1; a = pi + w * H_mix(1.55, 1.22, v ** .5); y = H_mix(.60 - .035 * abs(w) ** 2, y1 - .10 * math.sin(pi * min(1, abs(w) * 1.25)) ** 1.5 + .06 * w * w, v); fold = (.022 * math.cos(w * 11) + .008 * math.sin(w * 19)) * (.1 + v); r = H_mix(.155, .315, v ** .8) + .05 * math.sin(pi * min(1, v * 1.6)) * (1 - w * w * .4)
+            return Vector((math.sin(a) * (r + .045 * (1 - v)), y, math.cos(a) * (r * .84 + .02) + fold * -1 + o))
+        return f
+    I.append(H_It(H_grid(cape(0), 28, 9, ref=lambda c: Vector((0, c.y, 0)), mat=lambda u, v: int(v > .88 or abs(u - .5) > .465)), [H_BLUE, H_HEM], 70)); 
+    CT = H_tree(H_grid(cape(0), 28, 9, ref=lambda c: Vector((0, c.y, 0)))); q, n = H_on(CT, 0, .27, .012, True); I.append(H_star(.088, .038, .016).move(Matrix.Translation(q) @ n.to_track_quat('Z', 'Y').to_matrix().to_4x4()))
+    for s in S2: q, n = H_on(PT, s * .135, .535, .0); I.append(H_rivet(q, n, .026, H_GOLD, .7, 10))
+    # short skirt, a panel in front, plates on the hips
+    I.append(H_skirt(.07, -.165, .15, .262, 11, .038, 54, 4, .92, [H_BLUE, H_HEM], 1, .15, calm=.7))
+    def pan(o):
+        def f(u, v): w = 2 * u - 1; x = w * H_mix(.05, .072, v); y = H_mix(.06, -.24 - .045 * (1 - abs(w)), v); return Vector((x, y, H_mix(.142, .285, v ** .6) + .006 * math.cos(x * 70) * v - x * x * 1.4 + o))
+        return f
+    I.append(H_It(H_grid(pan(0), 10, 7, ref=(0, -.1, 0), mat=lambda u, v: int(u < .12 or u > .88 or v > .88)), [H_DBLUE, H_HEM], 60)); I.append(H_It(H_grid(pan(-.004), 4, 3, ref=(0, -.1, 0), out=False), H_DBLUE, 60)); I.append(H_star(.036, .015, .009).move(Matrix.Translation((0, -.115, .258)) @ Matrix.Rotation(-.42, 4, 'X')))
+    for s in S2:
+        def hip(j):
+            def f(u, v): w = 2 * u - 1; hw = .30 * (1 - .75 * max(0, v - .35) ** 1.7 * 1.6); a = s * (1.28 + w * hw * 1.55 * .9); y = H_mix(.075, -.155, v) + .02 * w * w * (1 - v); r = H_mix(.170, .292, v ** .75) + .012 * (1 - w * w) + (.004, 0)[j]; return Vector((math.sin(a) * r, y, math.cos(a) * r * .92))
+            return f
+        g = hip(1); I.append(H_It(H_grid(hip(0), 10, 7, ref=lambda c: Vector((0, c.y - .1, 0))), H_STEEL, 50)); E = [(i / 6, 1) for i in range(7)] + [(1, 1 - i / 8) for i in range(1, 8)][:0]
+        rim = [g(0, v / 8) for v in range(9)] + [g(i / 6, 1) for i in range(1, 6)] + [g(1, 1 - v / 8) for v in range(9)]; I.append(H_It(H_tube([tuple(e * 1.0) for e in rim], .0085, 34, 5, half=False), H_GOLD, 180))
+        q = g(.5, .42); d = Vector((q.x, .06, q.z)).normalized(); I.append(H_star(.036, .015, .012).move(Matrix.Translation(q + d * .008) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4()))
+    I += [H_RING(.098, .160, .136, .0125, H_RED2, 24, 6)]
+    b, P = H_belt(.066, .042, .166, .141, bw=.04, bh=.034); I += b
+    H_make('h_body_leo', I)
+
+
+def H_build_leo_leg():
+    T = lambda pr, y0, y1, n=16, nv=5: H_lat(pr, y0, y1, n, nv)
+    I = [H_It(T([(0, .086), (.35, .086), (.8, .064), (1, .058)], .06, -.5), H_NAVY, 180)]
+    def cu(u, v): a = H_mix(-1.75, 1.75, u); y = H_mix(-.15, -.385, v) - .012 * math.cos(a); r = H_cr([(0, .094), (.5, .092), (1, .076)], v) + .006 * H_G(a, .25); return Vector((math.sin(a) * r, y, math.cos(a) * r + .004))
+    I.append(H_It(H_grid(cu, 14, 5, ref=lambda c: Vector((0, c.y, 0))), H_STEEL, 60))
+    for v in (0, 1): I.append(H_edge(lambda u: cu(u, v), 14, .0065, H_GOLD, 5, up=lambda p: Vector((0, p.y, 0))))
+    k = []; H_kneeleg(k, H_STEEL, H_GOLD, 0, .56); I += [i.at(0, -.455, .012) for i in k]
+    for s in S2: I.append(H_It(H_ball(s * .066, -.455, .0, .016, .042, .04, 8, 5), H_STEEL, 180))
+    ridge = H_grid(lambda u, v: (lambda a, r: Vector((math.sin(a) * r, H_mix(-.505 + .02 * math.cos(a), -.785, v), math.cos(a) * r * 1.05 + .012 * H_G(a if a < pi else a - 2 * pi, .22) - .006 * math.sin(pi * v))))(u * 2 * pi, H_cr([(0, .071), (.2, .076), (.42, .074), (.8, .06), (1, .088)], v)), 20, 8, cu=True, ref=lambda c: Vector((0, c.y, 0)))
+    I.append(H_It(ridge, H_STEEL, 50)); GT = H_tree(ridge)
+    for y, d in ((-.522, .018), (-.565, .016), (-.775, 0)): I.append(H_It(H_tube([tuple(H_rad(GT, i * pi / 9, y + d * math.cos(i * pi / 9), .0)[0]) for i in range(18)], (.0085, .0045, .0085)[(0, 1, 2)[[-.522, -.565, -.775].index(y)]], 20, 5, closed=True), H_GOLD, 180))
+    B = []; H_boot(B, '#5c3a26|velvet', '#33211a|velvet', '#7d5234|velvet', y1=-.345, w=.95); B.append(H_toe(H_BOOT, H_STEEL)); M = Matrix.Translation((0, -.92, -.004)) @ Matrix.Scale(.70, 4) @ Matrix.Translation((0, .645, 0)); I += [i.move(M) for i in B]
+    for i in I:  # longer legs: stretched above the ankle, so that the feet keep their form
+        for v in i.bm.verts: v.co.y = v.co.y - .08 if v.co.y < -.70 else -.78 + (v.co.y + .70) * (.78 / .70)
+    H_make('h_leg_leo', I)
+
+
+def H_build_leo_arm(s, name):  # s: 1 = the arm on the right of the picture
+    I = [H_It(H_lat([(0, .05), (.2, .062), (.7, .054), (1, .05)], .045, -.32, 14, 6), H_NAVY, 180)]
+    I.append(H_It(H_lat([(0, .058), (.12, .066), (.88, .061), (1, .054)], -.135, -.215, 16, 4), H_STEEL, 50)); I += [H_RING(-.143, .066, .066, .0055, n=18), H_RING(-.208, .062, .062, .0055, n=18)]
+    I.append(H_It(H_cap((0, -.275, -.012), (.06, .055, .062), Matrix.Rotation(-pi / 2, 3, 'X'), 0, 1.6, 0, 2 * pi, 14, 4, .008), H_STEEL, 50)); I.append(H_It(H_tube([(math.sin(a) * .06, -.275 + math.cos(a) * .061, -.014) for a in [i * pi / 6 for i in range(12)]], .006, 16, 5, closed=True), H_GOLD, 180))
+    I.append(H_It(H_lat([(0, .054), (.06, .076), (.22, .071), (.7, .054), (.94, .053), (1, .046)], -.315, -.505, 18, 7), H_STEEL, 50)); I += [H_RING(-.327, .0765, .0765, .0075, n=20), H_RING(-.36, .0715, .0715, .004, n=18), H_RING(-.495, .0545, .0545, .0065, n=18)]
+    f = H_star(.03, .0125, .01); I.append(f.move(Matrix.Translation((s * .067, -.405, 0)) @ Matrix.Rotation(s * pi / 2, 4, 'Y')))
+    F0 = H_fist('#5c3a26|velvet'); M = Matrix.Translation((0, -.59, 0)) @ Matrix.Scale(.66, 4) @ Matrix.Translation((0, .47, 0)); I += [i.move(M) for i in F0]
+    # neat shoulder plates: two layers, with a small star
+    M = Matrix.Rotation(-s * .55, 3, 'Z'); q = Vector((s * .012, -.012, 0))
+    for r, t0, t1, nv in (((.094, .098, .104), .95, 1.62, 3), ((.103, .108, .114), 0, 1.12, 5)):
+        I.append(H_It(H_cap(q, r, M, t0, t1, 0, 2 * pi, 20, nv, bump=lambda a, v: .035 * H_G(v - 1, .22), lip=.012), H_STEEL, 50)); I.append(H_It(H_tube([tuple(q + M @ (Vector((r[0] * math.sin(t1) * math.sin(a), r[1] * math.cos(t1), r[2] * math.sin(t1) * math.cos(a))) * 1.035)) for a in [i * pi / 9 for i in range(18)]], .0075, 20, 5, closed=True), H_GOLD, 180))
+    d = M @ Vector((s * .35, 1, 0)).normalized(); I.append(H_star(.046, .02, .013).move(Matrix.Translation(q + d * .109) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Rotation(s * pi / 2, 4, 'Z')))
+    H_make(name, I)
+
+
 def H_build_leo():  # in a function, so that no short name leaks into the other files
     S, A, F, H, B, at, comb = H_leo_head()
     H_head('leo_1', A + H + B, F)
@@ -549,68 +658,10 @@ def H_build_leo():  # in a function, so that no short name leaks into the other 
     B += H_feather([(0, .97, -.16), (0, 1.13, -.17), (0, 1.27, -.29), (0, 1.29, -.52), (0, 1.14, -.75), (0, .88, -.87), (0, .6, -.87), (0, .4, -.8)], .115, RED, 77, 3, .22)
     H_head('leo_0', A + H + B + H_leo_visor(), F)
 
-    # body
-    prof = [(.07, .335, .27), (.13, .325, .262), (.2, .335, .278), (.32, .372, .312), (.45, .39, .322), (.56, .36, .292), (.64, .29, .24), (.69, .225, .195)]
-    cu = lambda a, t: ((.03 * H_G(math.sin(a / 2) * 2, .16) * math.sin(pi * H_cl(t * 1.05)) ** .7 + (.016 * H_G(abs(a - pi), .1) - .01 * H_G(abs(abs(a - pi) - .5), .14)) * math.sin(pi * t)) + .03 * H_G(t, .07), -.035 * H_G(math.sin(a / 2) * 2, .5) * H_st(.8, 1, t))
-    plate = H_loop(prof, 44, 10, cu); PT = H_tree(plate); I = [H_It(plate, H_STEEL, 50)]
-    ring = lambda y, o, r, col=H_GOLD, n=32, seg=5, dip=0: H_edge(lambda u: H_rad(PT, u * 2 * pi, y + dip * H_G(math.sin(u * pi) * 2, .6), o)[0], n, r, col, seg, True)
-    I += [ring(.645, .004, .014, dip=-.03), ring(.6, .0, .006, dip=-.035), ring(.105, .012, .015), ring(.165, .0, .006)]
-    I.append(H_It(H_loop([(-.02, .315, .255), (.1, .325, .26)], 28, 1), H_MAIL, 60))
-    # blue scarf round the neck
-    def scarf(u, v): a = u * 2 * pi; b = v * 2 * pi; w = .016 * math.sin(a * 7 + b * 2) + .012 * math.sin(a * 11 + 1 - b); r = .065 + w; return Vector((math.sin(a) * (.225 + math.cos(b) * r), .675 + math.sin(b) * r * .9 - .045 * math.cos(a), math.cos(a) * (.2 + math.cos(b) * r)))
-    I.append(H_It(H_grid(scarf, 26, 5, cu=True, cv=True, ref=lambda c: Vector((c.x, 0, c.z)).normalized() * .21 + Vector((0, .675, 0))), H_BLUE, 180))
-    # star badge on the chest
-    p, nn = H_on(PT, 0, .4, .0); R0 = Matrix.Translation(p) @ nn.to_track_quat('Z', 'Y').to_matrix().to_4x4()
-    disc = H_grid(lambda u, v: Vector((math.sin(u * 2 * pi) * (.118, .118, .1, .0)[int(round(v * 3))], math.cos(u * 2 * pi) * (.118, .118, .1, .0)[int(round(v * 3))], (-.03, .014, .022, .03)[int(round(v * 3))])), 24, 3, cu=True, ref=(0, 0, -1))
-    I += [i.move(R0) for i in (H_It(disc, '#2456c4|paint', 40), H_It(H_tube([(math.sin(a) * .116, math.cos(a) * .116, .014) for a in [q * pi / 6 for q in range(12)]], .013, 24, 6, closed=True), H_GOLD, 180), H_star(.098, .042, .03).at(0, 0, .026))]
-    for s in S2:  # engraved scrolls and shoulder straps
-        for q in ([(.15, .5), (.21, .47), (.245, .4), (.22, .33), (.17, .33), (.165, .38), (.195, .39)], [(.15, .29), (.2, .27), (.235, .21)], [(.14, .56), (.2, .55), (.26, .5)]): I.append(H_It(H_tube([tuple(H_on(PT, s * x, y, .001)[0]) for x, y in q], [.003, .008, .009, .007, .004], 12 if len(q) > 4 else 6, 4), H_GOLD, 180))
-        st = [tuple(H_on(PT, s * x, y, .008)[0]) for x, y in ((.2, .47), (.2, .53), (.2, .6), (.2, .645))]
-    I += [i for i in H_two([H_It(H_loop([(0, .1, .1), (.1, .1, .1)], 4, 1), H_GOLD)])[:0]]
-    # shoulder plates: three layers with gold edges
-    for s in S2:
-        M = Matrix.Rotation(-s * .62, 3, 'Z'); q = Vector((s * .425, .53, 0))
-        for r, t0, t1, col in (((.2, .2, .225), 1.02, 1.5, H_STEEL), ((.21, .212, .238), .62, 1.16, H_STEEL), ((.222, .226, .25), 0, .82, H_STEEL)):
-            I.append(H_It(H_cap(q, r, M, t0, t1, 0, 2 * pi, 16, 4 if t0 == 0 else 2, bump=(lambda a, v: .02 * H_G(v - 1, .2))), col, 50))
-            I.append(H_It(H_tube([tuple(q + M @ (Vector((r[0] * math.sin(t1) * math.sin(a), r[1] * math.cos(t1), r[2] * math.sin(t1) * math.cos(a))) * 1.02)) for a in [i * pi / 9 for i in range(18)]], .012, 18, 5, closed=True), H_GOLD, 180))
-        for a in (0, 1.57, 3.14, 4.71): d = M @ Vector((math.sin(a) * math.sin(.68), math.cos(.68), math.cos(a) * math.sin(.68))); I.append(H_rivet(q + Vector((d.x * .223, d.y * .227, d.z * .251)), d, .014))
-        d = M @ Vector((0, 1, 0)); I.append(H_star(.075, .033, .02).move(Matrix.Translation(q + d * .23) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Rotation(s * pi / 2, 4, 'Z')))
-    # short blue shoulder cape at the back, with a gold border
-    def cape(o):
-        def f(u, v):
-            a = pi + (u - .5) * 2.5; w = abs(2 * u - 1); y = H_mix(.685, .2 + .16 * w ** 2, v); fold = .014 * math.sin((a - pi) * 13) * v + .008 * math.sin((a - pi) * 23 + 1) * v
-            return H_rad(PT, a, max(.2, y), .028 + fold + .025 * v + o)[0] + Vector((0, 0, 0))
-        return f
-    I.append(H_It(H_grid(cape(0), 28, 7, ref=lambda c: Vector((0, c.y, 0)), mat=lambda u, v: int(v > .85 or abs(u - .5) > .46)), [H_BLUE, H_HEM], 70))
-    I.append(H_It(H_grid(cape(-.022), 10, 3, ref=lambda c: Vector((0, c.y, 0)), out=False), H_DBLUE, 180))
-    p = H_rad(PT, pi, .43, .07)[0]; I.append(H_star(.1, .043, .022).move(Matrix.Translation(p) @ Matrix.Rotation(pi, 4, 'Y')))
-    # skirt with pleats, mail under it, and a long panel in front and at the back
-    I.append(H_skirt(.06, -.225, .335, .495, 13, .06, 60, 4, .92, [H_BLUE, H_HEM], 1, .16, calm=.85))
-    I.append(H_skirt(-.12, -.262, .39, .465, 20, .022, 40, 1, .92, [H_MAIL, H_MAIL], 2, 0))
-    for back in (0, 1):
-        def pan(o):
-            def f(u, v): x = (2 * u - 1) * H_mix(.105, .14, v); y = H_mix(.05, -.25 - .035 * (1 - abs(2 * u - 1)), v); zz = H_mix(.32, .52, v ** .52) * (1 if not back else 1.0) + .012 * math.cos(x * 60) * v - x * x * 1.2 + o; return Vector((x, y, zz * (-1 if back else 1)))
-            return f
-        I.append(H_It(H_grid(pan(0), 10, 7, ref=(0, -.1, 0), mat=lambda u, v: int(u < .1 or u > .9 or v > .87)), [H_DBLUE, H_HEM], 60)); s = H_star(.05, .021, .012); I.append(s.move(Matrix.Rotation(pi * back, 4, 'Y') @ Matrix.Translation((0, -.13, .492)) @ Matrix.Rotation(-.28, 4, 'X')))
-    b, P = H_belt(.06, .085, .345, .28); I += b; I += H_pouch(P, .82, .05) + H_pouch(P, pi - .62, .05, .085, .11) + H_pouch(P, pi + .75, .05, .06, .1, .04, H_DLEA)
-    H_make('h_body_leo', I)
-
-    # leg
-    I = [H_It(H_grid(lambda u, v: (lambda r, y: Vector((math.sin(u * 2 * pi) * r, y, math.cos(u * 2 * pi) * r)))(H_cr([(0, .12), (.4, .13), (1, .105)], v), H_mix(.05, -.3, v)), 14, 4, cu=True, ref=lambda c: Vector((0, c.y, 0))), H_MAIL, 180)]
-    H_kneeleg(I, H_STEEL, H_GOLD)
-    H_boot(I, H_LEA, '#38241a|leather', '#8f5a32|leather', trim=(H_DLEA, H_GOLD))
-    I.append(H_toe(H_BOOT, H_STEEL))
-    H_make('h_leg_leo', I)
-
-    # arm
-    I = [H_It(H_lat([(0, .11), (.3, .128), (1, .098)], .05, -.3, 14, 4), H_MAIL, 180)]
-    for y, r in ((-.115, .137), (-.165, .13)): I.append(H_It(H_lat([(0, .115), (.1, r), (.6, r * .98), (.85, r * 1.02), (1, .1)], y + .04, y - .04, 14, 4), H_STEEL, 50)); I.append(H_It(H_tube([(math.sin(a) * r, y - .03, math.cos(a) * r) for a in [i * pi / 5 for i in range(10)]], .009, 16, 5, closed=True), H_GOLD, 180))
-    I.append(H_It(H_cap((0, -.235, -.02), (.118, .085, .118), Matrix.Rotation(-pi / 2, 3, 'X'), 0, 1.7, 0, 2 * pi, 14, 4, .01), H_STEEL, 50))
-    I.append(H_It(H_lat([(0, .1), (.08, .146), (.3, .13), (.7, .098), (1, .088)], -.27, -.42, 16, 5), H_STEEL, 50)); I.append(H_It(H_tube([(math.sin(a) * .143, -.278, math.cos(a) * .143) for a in [i * pi / 5 for i in range(10)]], .012, 18, 5, closed=True), H_GOLD, 180)); I.append(H_It(H_tube([(math.sin(a) * .101, -.37, math.cos(a) * .101) for a in [i * pi / 5 for i in range(10)]], .007, 16, 4, closed=True), H_GOLD, 180))
-    I += H_fist(H_LEA, plate=H_STEEL); H_make('h_arm_leo', I)
+    H_build_leo_helm(); H_build_leo_body(); H_build_leo_leg(); H_build_leo_arm(-1, 'h_arm_leo'); H_build_leo_arm(1, 'h_armR_leo')
 
     # sword
-    I = [H_blade(.13, 1.16, .098, .026), *H_grip(-.17, .07, .036)]
+    I = [H_blade(.13, 1.16, .078, .024), *H_grip(-.17, .07, .033)]
     for s in S2: I.append(H_It(H_tube([(0, .1, 0), (s * .1, .095, 0), (s * .2, .115, 0), (s * .27, .165, 0)], [.036, .03, .026, .032], 6, 6, .8), H_GOLD, 180)); I.append(H_It(H_ball(s * .275, .175, 0, .034, .034, .03, 8, 5), H_GOLD, 180))
     I += [H_It(H_ball(0, .1, 0, .06, .05, .046, 10, 6), H_GOLD, 180), H_It(H_ball(0, .105, .036, .026, .026, .02, 6, 4), '#4dc3ff|crystal', 180), H_It(H_ball(0, .105, -.036, .026, .026, .02, 6, 4), '#4dc3ff|crystal', 180), H_It(H_ball(0, -.205, 0, .056, .056, .042, 10, 6), H_GOLD, 180), H_It(H_ball(0, -.205, .03, .028, .028, .02, 6, 4), '#4dc3ff|crystal', 180), H_It(H_ball(0, -.205, -.03, .028, .028, .02, 6, 4), '#4dc3ff|crystal', 180)]
     H_make('sword_leo', I, reach=.3)

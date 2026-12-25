@@ -255,13 +255,13 @@ SHOWS.forestIn = { len: 6.4, use: ['hero'],
     // Eyes: slowly at first, then more and more.
     for (let i = 0; i < 10; i++) { const a = 3.35 + 1.5 * (1 - (1 - (i * 7 % 10) / 9) ** 1.6); s.eye[i] = pop((t - a) / .28); } eyes(s, hero.position.x, 1.5);
     // Gulp, then the shield.
-    const g = K(t, [5.05, 0, 5.2, 1, 5.4, 0]); u.head.rotation.x += g * .22; u.head.position.y = 1.38 - g * .06; if (s.hit(5.1)) Sound.fx('tap');
+    const g = K(t, [5.05, 0, 5.2, 1, 5.4, 0]); u.head.rotation.x += g * .22; u.head.position.y = u.rig.head - g * .06; if (s.hit(5.1)) Sound.fx('tap');
     if (s.hit(5.45)) { feel(hero, 'brave'); pose(hero, null); Sound.fx('shield'); } block(u, pop((t - 5.45) / .4));
   },
   stop(s) { leoOff(); day(s); } };
 // The shield arm comes up in front, and the shield with it.
 const block = (u, k) => { if (k <= 0) return; mix(u.aL, -.85, 0, -.12, Math.min(1, k)); u.guardUp = k * .55; grip(u, u.aim, k * .55); };
-const leoOff = () => { const u = hero.userData; u.guardUp = 0; u.head.position.y = 1.38; };
+const leoOff = () => { const u = hero.userData; u.guardUp = 0; u.head.position.y = u.rig.head; };
 
 // Chapter 2, Grumble's line. First only two eyes in the dark, then the whole dragon walks out from behind the big trees, and a monster peeps out next to him.
 // Standard 1 "not scared": a twig cracks and he jumps. Standard 2 "ten monsters": nine pairs of eyes and the monster answer him. Standard 3 "the trees was scared": he shows his claws and the pines lean away.

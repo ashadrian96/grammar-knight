@@ -45,7 +45,7 @@ const MP = (() => {
   // How a friend runs. The same movements as the knight in runStep(), from the few numbers that his device sends.
   function poseMate(m, dt) {
     const u = m.o.userData, f = m.f, sl = !!(f & 1) && m.y < .3, over = !!(f & 16), run = over || m.v < .4 ? 0 : 1, air = m.y > .05, ph = m.step * .72, sw = Math.sin(ph) * run, st = u.staff ? AIM.staff : 0, up = Math.max(-1, Math.min(1, m.vy / 9)), to = (o, v) => { o.rotation.x += (v - o.rotation.x) * Math.min(1, dt * 22); };
-    m.o.rotation.set(0, Math.PI, 0); u.g.position.set(0, m.y + (sl ? .1 : air ? 0 : Math.abs(Math.sin(ph)) * .15 * run), 0); u.g.rotation.set(sl ? -1.15 : over ? -.5 : .16 * run, 0, (m.x - m.tx) * -.15 + (f & 8 ? Math.sin(T * 26) * .16 : 0)); u.g.scale.set(1, 1, 1); u.body.rotation.set(0, 0, 0);
+    m.o.rotation.set(0, Math.PI, 0); u.g.position.set(0, m.y + (sl ? u.rig.slide : air ? 0 : Math.abs(Math.sin(ph)) * .15 * run), 0); u.g.rotation.set(sl ? -1.15 : over ? -.5 : .16 * run, 0, (m.x - m.tx) * -.15 + (f & 8 ? Math.sin(T * 26) * .16 : 0)); u.g.scale.set(1, 1, 1); u.body.rotation.set(0, 0, 0);
     to(u.lL, sl ? -.75 : air ? -.95 + up * .25 : sw * 1.1); to(u.lR, sl ? -.1 : air ? .55 + up * .3 : -sw * 1.1);
     m.hit = f & 2 ? .3 : Math.max(0, m.hit - dt); m.k = lerp(m.k, f & 4 ? 1 : 0, dt * 18); if (m.k < .02) m.k = 0;
     if (sl) armsTo(u, [-.5, 0, -.45], [-.35, 0, .55], st || AIM.slide, dt * 18); else if (air) armsTo(u, [-.7, 0, -.95 + up * .35], [-.25, 0, 1.75 + up * .4], st || AIM.jump, dt * 16); else armsTo(u, [-sw * .75, 0, -.24], [sw * .55, 0, .34], st || AIM.run, dt * 24);
