@@ -1,7 +1,7 @@
 // TAKE TURNS. Two players share one device in endless mode. One runs to a gate and answers. Then it counts 3, 2, 1 and the other one runs on.
 // The road, the speed and Grumble belong to both. Hearts, points, coins, power-ups, questions and mistakes belong to each player.
 const TURNS = (() => {
-  const OWN = ['std', 'score', 'coins', 'right', 'asked', 'hearts', 'streak', 'miss', 'slain', 'blocked', 'pow', 'armour', 'clue', 'chRight', 'chCoins', 'chMiss', 'form', 'posted', 'past', 'stars', 'said'];
+  const OWN = ['std', 'score', 'coins', 'right', 'asked', 'hearts', 'streak', 'row', 'miss', 'slain', 'blocked', 'pow', 'armour', 'clue', 'chRight', 'chCoins', 'chMiss', 'form', 'posted', 'past', 'stars', 'said'];
   let game = null, chosen = [];
   const keep = () => { const o = game.sets[game.at]; OWN.forEach(k => { o[k] = R[k]; }); };
   function use(i) { game.at = i; DB.cur = game.ids[i]; P = DB.players[DB.cur]; const o = game.sets[i]; OWN.forEach(k => { R[k] = o[k]; }); }
