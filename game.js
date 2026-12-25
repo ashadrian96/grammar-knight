@@ -209,7 +209,7 @@ function shapesHere(set) {
   if (!$('players').hidden) drawPlayers(); if (!$('board').hidden) drawBoard(); MP.shapesHere(set); TURNS.shapesHere();
 }
 // Take a knight away and free his memory. Some pieces belong to every knight (Sir Leo's skin and hair, Artiea's shield tiles): they stay. The small picture with the places of his bones is his own.
-function scrap(o) { scene.remove(o); const all = [blobGeo, LEOB.geo, ANIME.d && ANIME.d.hair, ANIME.d && ANIME.d.under, ...(BEAMS.tiles || [])]; o.traverse(x => { if (x.geometry && !all.includes(x.geometry)) x.geometry.dispose(); if (x.skeleton) x.skeleton.dispose(); }); }
+function scrap(o) { scene.remove(o); const all = [blobGeo, ...Object.values(BODIES).map(b => b.geo), ...Object.values(FACES).flatMap(a => a.d ? [a.d.hair, a.d.under] : []), ...(BEAMS.tiles || [])]; o.traverse(x => { if (x.geometry && !all.includes(x.geometry)) x.geometry.dispose(); if (x.skeleton) x.skeleton.dispose(); }); }
 function dress(eq = P.eq) { withShapes(wearSets(eq), () => {}); eq = dressed(eq); if (hero) scrap(hero); hero = buildHero(eq.char, eq); scene.add(hero); gunName(); return hero; }
 function gunName() { if (!hero) return; const b = $('swordBtn').querySelector('b'), n = hero.userData.laser ? 'Laser' : 'Sword'; if (b) b.textContent = n; $('swordBtn').setAttribute('aria-label', n); }
 // Anyone who is hurt flashes red: the knight, Grumble and the monsters. Never more than three flashes a second, which is safe for children's eyes.
@@ -1016,4 +1016,4 @@ function keepFiles() {
   }).catch(() => {});
 }
 keepFiles();
-Promise.all([ANIME.wait, new Promise(ok => { const s = wearSets(P.eq); withShapes(s, ok); if (s.length) setTimeout(ok, FAST ? 6000 : 15000); }), Promise.race([Promise.all(['all', 0].map(k => REAL.wait && REAL.wait[k] || new Promise(ok => { const t = setInterval(() => { if (REAL.ok[k]) { clearInterval(t); ok(); } }, 100); }))), new Promise(ok => setTimeout(ok, FAST || typeof SHAPE_SETS === 'undefined' ? 6000 : 300))])]).then(begin);
+Promise.all([typeof SHAPE_SETS === 'undefined' ? Promise.all(Object.values(FACES).map(a => a.wait)) : ANIME.wait, new Promise(ok => { const s = wearSets(P.eq); withShapes(s, ok); if (s.length) setTimeout(ok, FAST ? 6000 : 15000); }), Promise.race([Promise.all(['all', 0].map(k => REAL.wait && REAL.wait[k] || new Promise(ok => { const t = setInterval(() => { if (REAL.ok[k]) { clearInterval(t); ok(); } }, 100); }))), new Promise(ok => setTimeout(ok, FAST || typeof SHAPE_SETS === 'undefined' ? 6000 : 300))])]).then(begin);
