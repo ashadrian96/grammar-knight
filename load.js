@@ -8,7 +8,7 @@ const whoSet = id => 'c_' + id, ACTORS = ['dragon', 'princess', 'c_wizard'], roa
 // Every file in shapes/ calls this.
 function shapes(set, list) { Object.assign(MESHES, list); if (ALSO[set]) castPieces(set.replace('c_', '')); SHAPES.ok[set] = 1; if (typeof shapesHere === 'function' && REAL.on) shapesHere(set); checkWait(); }
 // The new bodies and painted faces belong to a set: they come first, then the set itself.
-const ALSO = /*ALSO*/{}/*END*/; // tools/stamp.py writes this list
+const ALSO = /*ALSO*/{c_robot: ['real/robot_body.js']}/*END*/; // tools/stamp.py writes this list
 function getSet(s, done) {
   if (hasSet(s) || SHAPES.asked[s]) { if (done) done(); return; } SHAPES.asked[s] = 1; const own = ALSO[s] || [], id = s.replace('c_', ''), last = () => more('shapes/' + s + '.js', -20, done); if (!own.length) return last();
   let n = own.length; own.forEach(f => more(f, -20, () => { if (--n) return; FACES[id] && FACES[id].d ? FACES[id].wait.then(last) : last(); }));

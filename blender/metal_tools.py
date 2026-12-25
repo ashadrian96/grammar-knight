@@ -12,13 +12,13 @@ import numpy as np
 V = Vector; S2 = (-1, 1)
 
 # ---------- Hard shapes with soft edges ----------
-def mt_bev(bm, w=.006, seg=2, ang=.45):  # round every sharp edge a little, so that it catches the light
+def mt_bev(bm, w=.006, seg=1, ang=.45):  # round every sharp edge a little, so that it catches the light
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6); bm.normal_update()
     if w: bmesh.ops.bevel(bm, geom=[e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > ang], offset=w, segments=seg, profile=.5, affect='EDGES', clamp_overlap=True)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces); return bm
 
 
-def mt_box(w, h, d, b=.008, at=(0, 0, 0), top=(1, 1), rot=None, seg=2):  # top: how wide and deep the upper end is
+def mt_box(w, h, d, b=.008, at=(0, 0, 0), top=(1, 1), rot=None, seg=1):  # top: how wide and deep the upper end is
     bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
     for v in bm.verts: k = v.co.y > 0; v.co = Vector((v.co.x * w * (top[0] if k else 1), v.co.y * h, v.co.z * d * (top[1] if k else 1)))
     mt_bev(bm, b, seg)
@@ -40,14 +40,15 @@ def mt_ring(pts, r, n=3):  # the same for a closed outline
     m = len(pts); q = [pts[-1]] + list(pts) + [pts[0]]; R = r if isinstance(r, (list, tuple)) else [r] * m; return mt_round(q, [0, *R, 0], n)[1:-1]
 
 
-def mt_lathe(prof, n=20, r=.006, sc=(1, 1), axis='Y', k=3):  # a turned part with round edges. prof: (radius, height) from one end to the other
-    bm = fr_lathe(mt_round(prof, r, k), n, sc)
+LEAN = .6  # how many sides round parts have
+def mt_lathe(prof, n=20, r=.006, sc=(1, 1), axis='Y', k=2):  # a turned part with round edges. prof: (radius, height) from one end to the other
+    bm = fr_lathe(mt_round(prof, r, k), max(6, round(n * LEAN)), sc)
     if axis == 'X': bm.transform(Matrix.Rotation(-pi / 2, 4, 'Z'))
     if axis == 'Z': bm.transform(Matrix.Rotation(pi / 2, 4, 'X'))
     return bm
 
 
-def mt_slab(pts, d, bev=.006, dome=0, seg=2):  # a plate: outline (x, y), thickness d. Its front looks at +z and may be a little round
+def mt_slab(pts, d, bev=.006, dome=0, seg=1):  # a plate: outline (x, y), thickness d. Its front looks at +z and may be a little round
     bm = bmesh.new(); vs = [bm.verts.new((x, y, 0)) for x, y in pts]; f = bm.faces.new(vs); g = bmesh.ops.extrude_face_region(bm, geom=[f]); bmesh.ops.translate(bm, vec=(0, 0, d), verts=[v for v in g['geom'] if isinstance(v, bmesh.types.BMVert)])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces); mt_bev(bm, bev, seg)
     return bm
@@ -55,13 +56,13 @@ def mt_slab(pts, d, bev=.006, dome=0, seg=2):  # a plate: outline (x, y), thickn
 
 def mt_plate(at, pts, off, sink=.02, bev=.006, rings=(.8, .5, .2)):  # a plate that lies on a body. at(x, y, o): the place on the body with distance o. pts: closed outline
     C = Vector((sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))); size = min((Vector(p) - C).length for p in pts)
-    lev = [(0, -sink), (0, off - bev), (bev * .3, off - bev * .3), (bev, off)] + [(None, off, k) for k in rings] + [(None, off, .02)]
+    lev = [(0, -sink), (0, off - bev), (bev, off)] + [(None, off, k) for k in rings] + [(None, off, .02)]
     def put(p, l):
         v = Vector(p) - C; L = v.length; q = C + v * ((L - l[0]) / L if l[0] is not None else l[2] * (L - bev) / L); return at(q.x, q.y, l[1])
     c = at(C.x, C.y, 0); n = (at(C.x, C.y, .05) - c).normalized(); return fr_grid([[put(p, l) for p in pts] for l in lev], True, lambda q: n, end=-1)
 
 
-def mt_path(pts, r, n=16, seg=6, closed=False, up=None): return H_tube([tuple(p) for p in pts], r, n, seg, closed=closed, up=up)
+def mt_path(pts, r, n=16, seg=6, closed=False, up=None): return H_tube([tuple(p) for p in pts], r, max(3, round(n * LEAN)), 5 if seg == 6 else seg, closed=closed, up=up)
 mt_ball = lambda c, r, n=12, sq=(1, 1, 1): H_ball(*c, r * sq[0], r * sq[1], r * sq[2], n, max(5, int(n * .6)))
 
 
@@ -82,7 +83,11 @@ class Body:
         A, B = s.J[a], s.J[b]; y = (A - B).normalized(); z = Vector(fwd); z = (z - y * z.dot(y)).normalized(); x = y.cross(z); x = x if x.x * side > 0 else -x; M = Matrix.Identity(4)
         for i in range(3): M[i][0], M[i][1], M[i][2], M[i][3] = x[i], y[i], z[i], A[i]
         return M, (A - B).length
-    def write(s, who, name, pieces, S=16000, reach=.16, dark=.5):
+    def count(s):  # triangles of each colour and bone, for the budget
+        o = {}
+        for it, w in s.I: k = (it.col if isinstance(it.col, str) else '?', w if isinstance(w, str) else '*'); o[k] = o.get(k, 0) + sum(len(f.verts) - 2 for f in it.bm.faces)
+        return sorted(((v, *k) for k, v in o.items()), reverse=True)[:22]
+    def write(s, who, name, pieces, same=(), S=16000, reach=.16, dark=.5):
         allV, allF, ms = [], [], []
         for it, w in s.I:
             bmesh.ops.triangulate(it.bm, faces=it.bm.faces); it.bm.normal_update(); me = bpy.data.meshes.new('m'); it.bm.to_mesh(me); it.bm.free(); o = len(allV); allV += [v.co.copy() for v in me.vertices]; allF += [tuple(o + i for i in f.vertices) for f in me.polygons]; ms.append((it, w, me))
@@ -113,8 +118,8 @@ class Body:
         for c, (vv, ii, _) in parts.items():
             assert len(vv) < 65536; q = np.array([[round(x * 255) for x in v[3][1]] for v in vv]); q[:, 0] += 255 - q.sum(1); tris += len(ii) // 3
             out.append([c, b64(np.round(np.array([v[0][:] for v in vv]) * S).astype('<i2')), b64(np.round(np.array([v[1][:] for v in vv]) * 127).clip(-127, 127).astype('i1')), b64(np.round(np.array([v[2] for v in vv]) * 255).astype('u1')), b64(np.array([v[3][0] for v in vv]).astype('u1')), b64(q.astype('u1')), b64(np.array(ii).astype('<u2'))])
-        d = dict(s=S, bones=s.N, joints=[[round(float(x), 4) for x in s.J[b]] for b in s.N], up=s.up, parts=out, pieces=pieces)
-        t = f"// {name}: bones, body and pieces. Made by blender/cast_{who}body.py. Do not edit by hand.\nanimeBodyData(" + json.dumps(d, separators=(',', ':')) + f", '{who}');\n"
+        js = lambda x: json.dumps(x, separators=(',', ':')); d = dict(s=S, bones=s.N, joints=[[round(float(x), 4) for x in s.J[b]] for b in s.N], up=s.up, parts=out)
+        t = f"// {name}: bones, body and pieces. Made by blender/cast_{who}body.py. Do not edit by hand.\nanimeBodyData(Object.assign(" + js(d) + ", { pieces: (p => Object.assign(p, {" + ', '.join(f'{a}: p.{b}' for a, b in same) + "}))(" + js(pieces) + ") }), '" + who + "');\n"
         open(os.path.join(HERE, '..', 'real', who + '_body.js'), 'w', newline='').write(t); n = {k: sum(m[2] for m in v[1]) // 3 for k, v in pieces.items()}
         print(who, len(t) // 1024, 'KB; body', tris, 'triangles; pieces', n, sum(n.values())); return tris
 
@@ -138,13 +143,13 @@ def mt_hand(B, k, M, side, cols, fist=None, fingers=((.047, .96, 'ix'), (.0155, 
         for n, z in (('ix', .047), ('fg', -.0155)):
             for l, p in zip('ABC', pos): B.J[bone(n + l)] = M @ (p + Vector((0, 0, z)))
     def seg(l, r0, r1):  # one part of a finger: a soft box that starts at the joint
-        b = mt_box(r0 * 1.9, l * .80, r0 * 1.9, r0 * .55, (0, -l * .5, 0), (1.06, 1.06), seg=2); return b
+        b = mt_box(r0 * 1.9, l * .80, r0 * 1.9, r0 * .55, (0, -l * .5, 0), (1.06, 1.06)); return b
     for z, q, n in fingers:
         T = Matrix.Translation((FK[0], FK[1], z)); 
         for i, l in enumerate(FS):
             l = l * q; w = ha if fist else bone(n + 'ABC'[i]); X = T
             if fist: X = T @ Matrix.Rotation(-fist[i], 4, 'Z')  # x is outside, so the fingers close towards -x
-            B.add(seg(l, r * (1 - .07 * i), r), cf, w, 40, M @ X); B.add(H_ball(0, 0, 0, r * .92, r * .92, r * .86, 8, 5), cj, w, 180, M @ X)
+            B.add(seg(l, r * (1 - .07 * i), r), cf, w, 40, M @ X); B.add(H_ball(0, 0, 0, r * .92, r * .92, r * .86, 6, 4), cj, w, 180, M @ X)
             T = X @ Matrix.Translation((0, -l, 0))
     return pos
 

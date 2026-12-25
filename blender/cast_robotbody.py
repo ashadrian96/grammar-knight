@@ -21,7 +21,7 @@ def rb_body():
     def trunk(a, y, o=0):
         w, f, b = [H_cr(c, y) for c in CO]; e = .74; s, c = math.sin(a), math.cos(a); return V((math.copysign(abs(s) ** e, s) * (w + o), y, math.copysign(abs(c) ** e, c) * ((f if c > 0 else b) + o)))
     ys = [1.195, 1.203, 1.215, 1.235, 1.27, 1.32, 1.37, 1.42, 1.47, 1.51, 1.545, 1.572, 1.59, 1.602, 1.605]
-    sh = H_grid(lambda u, v: trunk(u * 2 * pi, ys[int(round(v * 14))]), 36, 14, cu=True, ref=lambda c: V((0, c.y, 0))); T = H_tree(sh.copy()); B.add(sh, TEAL, 'chest', 50, hard=0)
+    sh = H_grid(lambda u, v: trunk(u * 2 * pi, ys[int(round(v * 14))]), 28, 14, cu=True, ref=lambda c: V((0, c.y, 0))); T = H_tree(sh.copy()); B.add(sh, TEAL, 'chest', 50, hard=0)
     fr = lambda x, y, o=0: H_on(T, x, y)[0] + V((0, 0, o)); bk = lambda x, y, o=0: H_on(T, x, y, back=True)[0] - V((0, 0, o))
     # white chest plate: a dark gap, an orange frame and the plate, one on top of the other
     O0 = [(-.150, 1.548), (-.178, 1.48), (-.172, 1.40), (-.118, 1.315), (-.055, 1.268), (.055, 1.268), (.118, 1.315), (.172, 1.40), (.178, 1.48), (.150, 1.548), (.062, 1.562), (-.062, 1.562)]
@@ -128,7 +128,7 @@ def rb_body():
 
 def rb_head():  # drawn at the old size (1 wide); cast/robot.js shows it at 0.6
     H = []; add = lambda bm, c, sh=40: H.append((bm, c, sh)); C = V((0, .43, -.02))
-    shell = fr_at(fr_robo(1.0, .84, .84, 3.7, 14), 0, .43, -.02); HT = fr_tree(shell.copy()); add(shell, WHT, 180)
+    shell = fr_at(fr_robo(1.0, .84, .84, 3.7, 9), 0, .43, -.02); HT = fr_tree(shell.copy()); add(shell, WHT, 180)
     rr = lambda w, h, x=0, y=0, n=40, e=4.4: [(x + math.copysign(abs(math.cos(a)) ** (2 / e), math.cos(a)) * w / 2, y + math.copysign(abs(math.sin(a)) ** (2 / e), math.sin(a)) * h / 2) for a in [i * 2 * pi / n for i in range(n)]]
     scr = lambda x, y, o=0: V((x, y, .424 - .05 * (abs(x) / .4) ** 2.4 - .02 * (abs(y - .465) / .28) ** 3 + o)); front = lambda x, y, o=0: fr_front(HT, x, y)[0] + V((0, 0, o)); back = lambda x, y, o=0: H_on(HT, x, y, back=True)[0] - V((0, 0, o))
     rows = [[scr(C.x + x * k, .465 + (y - .465) * k) for x, y in rr(.82, .57, 0, .465)] for k in (1, .85, .65, .4, .2, .01)]; add(fr_grid(rows, True, lambda c: V((0, 0, 1)), end=-1), '#0f2138|gloss', 180)
@@ -153,8 +153,8 @@ def rb_head():  # drawn at the old size (1 wide); cast/robot.js shows it at 0.6
         for y in (.18, .39): add(fr_on(fr_lathe_z([(0, .014), (.015, .013), (.019, .004), (.020, -.008)], 6), back(s * .225, y, .029), (0, 0, -1)), JNT, 25)
         add(mt_box(.085, .024, .016, .006, (s * .085, .185, zb - .004)), LIT)
     add(mt_lathe([(0, .060), (.046, .058), (.058, .030), (.110, .016), (.122, -.03)], 22, .010), STL); H[-1][0].transform(Matrix.Translation((0, .845, -.02)))
-    pc = {}; two = lambda n: [(b.copy(), c, a) for b, c, a in H]
-    pc['head_robot_1'] = mt_piece('head_robot_1', two(0)); pc['head_robot_0'] = mt_piece('head_robot_0', H)
+    pc = {}
+    pc['head_robot_1'] = mt_piece('head_robot_1', H)
     # the antenna: a stiff foot, three parts of a spring and the lamp. Every part starts at 0, so that cast/robot.js can bend it
     def spring(n, last): L = .062; pts = [(math.sin(i / 8 * 2 * pi) * .036, L * n * i / (n * 8), math.cos(i / 8 * 2 * pi) * .036) for i in range(n * 8 + 1)]; return [(fr_tube(pts, .0105, 5, 1), CHR, 180), (mt_lathe([(0, 0), (.014, 0), (.014, L * n), (0, L * n)], 8, 0), JNT, 40)]
     pc['ant_robot_0'] = mt_piece('ant_robot_0', spring(1, 0)); pc['ant_robot_1'] = mt_piece('ant_robot_1', [(mt_lathe([(0, -.004), (.044, -.002), (.054, .012), (.046, .030), (0, .032)], 18, .006), ORA), (mt_ball((0, .088, 0), .066, 18), '#ff5a50|glow', 180), (mt_path([(math.cos(a) * .069, .088 + math.sin(a) * .069, 0) for a in [i * pi / 8 for i in range(16)]], .006, 24, 5, True), STL, 180)], ao=.2)
@@ -181,4 +181,4 @@ def rb_arms():  # the sword of light and the hexagon shield
     pc['shield_robot'] = mt_piece('shield_robot', D); return pc
 
 
-if globals().get('ALONE'): B = rb_body(); P = {**rb_head(), **rb_arms()}; B.write('robot', 'Robo Knight', P)
+if globals().get('ALONE'): B = rb_body(); print(*B.count(), sep='\n'); P = {**rb_head(), **rb_arms()}; B.write('robot', 'Robo Knight', P, same=[('head_robot_0', 'head_robot_1')])
