@@ -604,7 +604,7 @@ function newRun(story, ch, friends) { R = Object.assign(fresh(story, ch), friend
 function newRunQuick(ch) { R = fresh(true, ch); beginRun(ch); }
 function beginRun(ch) {
   if (![...roadSets(ch), ...wearSets(P.eq)].every(hasSet)) return loadThen([...roadSets(ch), ...wearSets(P.eq)], () => beginRun(ch));
-  stopShow(); wizard.visible = princess.visible = false; flash(); Sound.hush(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: 0, chMiss: [], form: [], wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], coach: '', look: 0, secs: 0, dx: 0, dy: 9, spit: 0, stars: 0, spin: 0, flee: 0, moss: null, again: 0 });
+  stopShow(); wizard.visible = princess.visible = false; flash(); Sound.hush(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: 0, chMiss: [], form: [], from0: ch, wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], coach: '', look: 0, secs: 0, dx: 0, dy: 9, spit: 0, stars: 0, spin: 0, flee: 0, moss: null, again: 0 });
   Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); teach(P.coached || R.road ? 0 : 1); coach(''); liveStart(); R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
   setTheme(ch); clearAll(); scenery(0); dress(); setCam('run'); Sound.music(ch); Sound.calm(false); $('quiz').hidden = true; R.gate = segment(); placeGate(); show('hud'); hudKey = ''; hud();
   dragon.visible = true; dragon.scale.setScalar(1.15); if (document.activeElement) document.activeElement.blur(); if (R.road) { R.hold = 3; R.count = 0; TS = 0; } else if (!R.teach) hint(R.safe ? 'Warm up! The first gate is safe.' : THEMES[ch].name, 2.4);
@@ -617,6 +617,16 @@ const ROWS = {
   sword: [0, ['F..', '.F.', '..F', 'C.C', 'FFF', 'CWC', '.CF'], ['FFF', 'WFW', 'LFL', 'CWC', 'FWF', 'CFC', 'WCF'], ['FFF', 'WFW', 'FHF', 'WWF', 'FWW', 'CFC', 'WCW']],
   shield: [0, ['.B.', 'B.B', 'BBB', '.BB'], ['BBB', 'WBW', 'B.B', 'LBL'], ['BBB', 'WBW', 'BWW', 'LBH', 'WWB', 'BFB']]
 };
+// Each world has its own trick, once on each road, in place of two rows. The coins lie in the lane with the trick, and the other lanes are free: more coins, or an easy way.
+// Village: two jumps under two bows of coins. Forest: three monsters in a line. Mountain: three slides. Desert: a barrel in front of a double line of coins. Castle: three fireballs, left, right, middle.
+function trick(n, w, gap, l) {
+  const x = (l - 1) * LANE, coin = (z, y = .8, dx = 0) => spawn('coin', w + z, x + dx, y, { type: 'coin' }), at = [0, .6, 1.2].map(k => k * gap), mid = (at[0] + at[1]) / 2;
+  if (n === 0) [0, gap].forEach(a => { spawn('low' + TH, w + a, x, 0, { type: 'low', shadow: 2 }); for (let i = -2; i <= 2; i++) coin(a + i * 1.7, 2.6 - i * i * .28); });
+  if (n === 1) at.forEach(a => { spawn('foe', w + a, x, 0, { type: 'foe', shadow: 1.5 }); [2, 3.7, 5.4].forEach(i => coin(a + i)); });
+  if (n === 2) at.forEach(a => { spawn('high' + TH, w + a, x, 0, { type: 'high' }); [-1.7, 0, 1.7].forEach(i => coin(a + i)); });
+  if (n === 3) { spawn('crate', w, x, 0, { type: 'crate', shadow: 1.9 }); for (let i = 0; i < 6; i++) [-.45, .45].forEach(dx => coin(3 + i * 1.7, .8, dx)); }
+  if (n === 4) at.forEach((a, i) => { const y = [-1, 1, 0][i] * LANE; spawn('ball', w + a, y, -50, { type: 'ball' }); for (let k = 0; k < 3; k++) spawn('coin', w + a + 2 + k * 1.7, y, .8, { type: 'coin' }); });
+}
 // With friends, the same dice are thrown on every device, so everybody meets the same things. The questions are not part of it.
 function segment() {
   const k = R.segEnd ? R.n + 1 : 0, dice = Math.random; let w;
@@ -626,7 +636,8 @@ function segment() {
 }
 function layRoad(at) {
   const std = R.road || R.std, v = topSpeed(R.road ? at : undefined) + 1.5, gap = Math.max(17, v * (ROWT[std] - Math.min(.2, R.asked * .025))), first = !R.segEnd, s = R.segEnd + (first ? 34 : 4), n = R.teach && first ? 6 : R.safe && first ? 2 : ROWN[std] - (R.story && std === 3 && R.ch < 2 ? 1 : 0), bag = k => shuffle(ROWS[k][std]);
-  const m = bag('move'), a = bag('sword'), b = bag('shield'), rows = R.teach && first ? ['.W.', 'LLL', 'HHH', 'FFF', 'BBB', 'C.C'] : R.safe && first ? ['...', '...'] : [...shuffle([a[0], b[0], m[0], m[1]]), ...shuffle([m[2], pick([a[1], b[1]]), m[3]])].slice(0, n), pr = 1 + Math.floor(Math.random() * (n - 1));
+  const m = bag('move'), a = bag('sword'), b = bag('shield'), rows = R.teach && first ? ['.W.', 'LLL', 'HHH', 'FFF', 'BBB', 'C.C'] : R.safe && first ? ['...', '...'] : [...shuffle([a[0], b[0], m[0], m[1]]), ...shuffle([m[2], pick([a[1], b[1]]), m[3]])].slice(0, n), pr = 1 + Math.floor(Math.random() * (n - 1)), tr = first ? -9 : Math.floor(Math.random() * (n - 1)), tl = Math.floor(Math.random() * 3); // the trick is in rows tr and tr + 1
+  if (!first) { rows[tr] = rows[tr + 1] = '...'; trick(R.story ? R.ch : (R.from0 + Math.floor(at / PER)) % 5, s + tr * gap, gap, tl); }
   rows.forEach((row, r) => {
     const w = s + r * gap + (r && R.teach && first ? 8 : 0), free = [];
     if (R.teach && first && r < 5) R.tut.push({ w, k: ['move', 'jump', 'duck', 'sword', 'shield'][r] });
@@ -641,7 +652,7 @@ function layRoad(at) {
       if (c !== 'W') free.push(i);
     });
     const l = pick(free), c = row[l];
-    for (let i = -ROWC; i <= ROWC; i++) { const y = c === 'L' ? .7 + Math.max(0, 1.9 - i * i * .28) : .8; if ('HFC'.includes(c) && i === 0) continue; spawn('coin', w + i * 1.7, (l - 1) * LANE, y, { type: 'coin' }); }
+    if (r !== tr && r !== tr + 1) for (let i = -ROWC; i <= ROWC; i++) { const y = c === 'L' ? .7 + Math.max(0, 1.9 - i * i * .28) : .8; if ('HFC'.includes(c) && i === 0) continue; spawn('coin', w + i * 1.7, (l - 1) * LANE, y, { type: 'coin' }); }
     // One power-up is on the road before each question.
     if (r === pr) { const luck = Math.random() < .5, other = pick(['magnet', 'double', 'armour', 'clue', 'clue', 'magnet']), k = R.hearts < MAXH - 1 && luck ? 'heart' : other; spawn('pow_' + k, w + gap * .5, (pick(free) - 1) * LANE, 1.15, { type: 'pow', k, s: 1.25 }); }
   });
