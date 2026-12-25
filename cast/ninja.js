@@ -1,4 +1,5 @@
 // SHADOW NINJA: quick, quiet, cheeky. Only his eyes and brows show, so they say more than Sir Leo's, and his mask moves when he talks.
+(() => { // private names: nothing in this file can clash with another file
 // He stands low with one foot back, runs bent forward with his free arm behind him, and everything loose on him swings: headband, sash and sword case.
 // ---------- A chain of bones that hangs and flies: it is moved in the world, so it stays behind when he turns, jumps or runs ----------
 const FLY = { p: new THREE.Vector3(), q: new THREE.Quaternion(), r: new THREE.Quaternion(), d: new THREE.Vector3(), w: new THREE.Vector3(), m: new THREE.Matrix4(), k: new THREE.Vector3(), up: new THREE.Quaternion() };
@@ -58,3 +59,4 @@ ROLES.ninja = {
     const y = g.position.y + b.hips.position.y, vy = d ? Math.max(-6, Math.min(6, (y - o.y) / d)) : 0, dv = vy - o.vy; o.y = y; o.vy = vy; const to = [.05 * (u.lL.rotation.x - u.lR.rotation.x) * go + (g.rotation.z || 0) * -.5, 0]; for (let i = 0; i < 2; i++) { o.sv[i] += ((to[i] - o.sc[i]) * 160 - o.sv[i] * 9) * d + (i ? Math.max(-1, Math.min(1, dv)) * .10 : dv * .03); o.sc[i] = Math.max(i ? -.02 : -.14, Math.min(.12, o.sc[i] + o.sv[i] * d)); } b.sca.rotation.set(o.sc[1], 0, o.sc[0]);
   }
 };
+})();

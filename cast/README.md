@@ -6,7 +6,7 @@ Sir Leo was first; every character now uses the same code (anime.js). A characte
 |---|---|---|
 | `real/<id>_body.js` | `animeBodyData({ s, bones, joints, parts, pieces }, '<id>')`: the skin with bones. `pieces`: ordinary pieces (weapon, shield, `helm_<id>_0/1`, `cape_<id>` ...) that replace the old ones from shapes/ | `blender/cast_<id>body.py` |
 | `real/<id>.js` | `animeData({...}, '<id>')`: painted anime face and hair | `tools/build_anime.py` or a copy of it |
-| `cast/<id>.js` | `ROLES.<id> = {...}`: everything special in code | by hand |
+| `cast/<id>.js` | wrapped in `(() => { ... })();` so that its names are private. `ROLES.<id> = {...}`: everything special in code | by hand |
 
 `python3 tools/stamp.py` (after every change) lets load.js fetch these files together with the set of that character.
 

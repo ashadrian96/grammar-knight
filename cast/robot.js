@@ -1,4 +1,5 @@
 // ROBO KNIGHT: his screen face, his antenna on a spring, his hinges and his way of moving (exact, with a small overshoot). See cast/README.md
+(() => { // private names: nothing in this file can clash with another file
 // The face is light on a screen: every eye, brow and mouth is a strip between an upper and a lower line. A feeling moves these lines.
 // eye: height; arc: 1 = a happy arc instead of an eye; lid, tilt: how far a straight lid comes down, and its slope (+ angry, - sad); w: width of the eyes
 // smile: how much the mouth bends (- is sad), mw: its width, open: how far it is open; by, bt: brows up and slope; pink: cheeks; wave: a trembling mouth
@@ -85,3 +86,4 @@ Object.assign(ROLES.robot = {}, {
   talk: ['open', 'idea', 'ask', 'offer', 'chest', 'open', 'idea'], after: roboLife
 });
 HANDOF.idea = 'point';
+})();

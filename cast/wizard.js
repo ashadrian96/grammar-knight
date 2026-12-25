@@ -1,4 +1,5 @@
 // WIZARD MOSS: his size, his face, his arm poses, his staff, and his own way of moving. See cast/README.md.
+(() => { // private names: nothing in this file can clash with another file
 // The shapes come from blender/cast_wizardbody.py (real/wizard_body.js), the face, hair and beard from tools/build_elders.py (real/wizard.js).
 // About 70, wise and kind and a little clumsy: slightly bent, he leans on his staff, strokes his beard, and his robe, sleeves, hair and beard follow late.
 ROLES.wizard = {
@@ -99,3 +100,4 @@ function growBeard(f) {
   const at = d.beardBones, o = {}, L = names.map((n, i) => { const b = o[n] = new THREE.Bone(), p = UPB[n] ? at[names.indexOf(UPB[n])] : [0, 0, 0]; b.position.set(at[i][0] - p[0], at[i][1] - p[1], at[i][2] - p[2]); b.userData.at = b.position.toArray(); if (UPB[n]) o[UPB[n]].add(b); return b; });
   const mat = f.M.beard = animeMat('hair', f.A); mat.skinning = true; const m = new THREE.SkinnedMesh(d.beardGeo, mat); m.castShadow = true; m.frustumCulled = false; m.userData.vel = 1; f.g.add(o.skull, m); m.bind(new THREE.Skeleton(L, at.map(p => new THREE.Matrix4().makeTranslation(-p[0], -p[1], -p[2]))), new THREE.Matrix4()); return o;
 }
+})();

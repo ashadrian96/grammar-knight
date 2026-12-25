@@ -1,4 +1,5 @@
 // BAO THE PANDA: his size, his face, his arm poses and his own way of moving. See cast/README.md. The shapes come from blender/cast_pandabody.py (real/panda_body.js).
+(() => { // private names: nothing in this file can clash with another file
 // Calm, strong and friendly: he rolls from foot to foot when he runs, his belly follows a little late, he pats it, and he bows with his paw on his fist.
 ROLES.panda = {
   plainFace: true,
@@ -88,3 +89,4 @@ function drawPanda(F, f, dt) {
   for (let j = 0; j < 5; j++) { const y = lerp(.236, base + .004, j / 4), x = cxm * j / 4; put(F.phil, j * 3, x - .0046, y, .002, 0); put(F.phil, j * 3 + 1, x, y, .008); put(F.phil, j * 3 + 2, x + .0046, y, .002, 0); } F.phil.done();
 }
 const PTONGUE = new THREE.Color('#e27f86');
+})();

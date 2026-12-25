@@ -1,4 +1,5 @@
 // ARTIEA, the eagle robot of the school: his size, his face, fingers and wings, and his own way of moving. See cast/README.md. The shapes come from blender/cast_artieabody.py (real/artiea_body.js).
+(() => { // private names: nothing in this file can clash with another file
 // Proud and quick: his chest is out, his head turns in sharp little jumps like a real eagle's, his wings open in every jump and flick when he talks.
 // flip: his laser is in his right hand (x < 0) and his shield of light in his left hand. In this file L and R are the bones, so the laser is on L.
 ROLES.artiea = {
@@ -89,3 +90,4 @@ function eagleWings(u, r, a, dt) {
     D.q.forEach(([part, op, fo], k) => { const n = (i > 0 ? 12 : 0) + k, late = 1 - k * .035; a.lag[n] += (e - a.lag[n]) * Math.min(1, dt * 26 * late); const v = Math.max(0, a.lag[n]), x = ((1 - v) * (fo - op) + Math.sin(T * 1.9 - k * .35) * .7 + a.sl * 0) * deg; b['q' + k.toString(16) + s].quaternion.setFromAxisAngle(AXZ, i * (x - P[part])); });
   }
 }
+})();

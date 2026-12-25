@@ -1,4 +1,5 @@
 // PRINCESS ARIA. Kind, brave and a bit funny. She has no sword: both hands talk. Her gown hangs on a ring of cloth bones and her long hair on seven chains (blender/cast_princessbody.py, tools/build_girls_face.py).
+(() => { // private names: nothing in this file can clash with another file
 const RIG_ARIA = { leg: [.112, 1.045], body: 1.05, arm: [.215, 1.545], hand: .60, head: 1.628, cape: [1.62, -.2, .72], shield: .74, slide: -.12 }; // the joints of cast_princessbody.py
 ROLES.princess = (() => {
   const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), clamp = (v, a) => Math.max(-a, Math.min(a, v)), soft = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -72,4 +73,5 @@ ROLES.princess = (() => {
   }
   return { rig: { ...RIG_ARIA }, look: { size: .52, y: .05, z: 0, eyes: .9 }, freeHair: true, noSword: true, poses, talk: ['clasp', 'open', 'chest', 'shrug', 'offer', 'sweet', 'open'], feet: [[-.075, -.01, -.10], [.085, .045, .22]], after,
     mix: { happy: { MTH_Fun: 1.3, BRW_Fun: .6, BRW_Surprised: .25, EYE_Surprised: .3 }, brave: { MTH_Fun: 1.15, BRW_Angry: .7, EYE_Angry: .15 }, scared: { MTH_Sorrow: .8, MTH_E: .5, BRW_Sorrow: 1.5, EYE_Surprised: 1 } } };
+})();
 })();

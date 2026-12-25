@@ -1,4 +1,5 @@
 // KING AURUM: what is special about him: size, feelings, arm poses, way of moving, and his beard. See cast/README.md
+(() => { // private names: nothing in this file can clash with another file
 ROLES.gold = {
   look: { size: .54, y: .06, z: 0, eyes: .9, fringe: .82 }, freeHair: true,
   rig: { leg: [.15, 1.02], body: 1.05, arm: [.335, 1.565], hand: .65, head: 1.665, cape: [1.6, -.17, .92], shield: .8, slide: -.1 },
@@ -36,3 +37,4 @@ function elderBeard(u, r, dt, o = {}) {
   B.chain.forEach((c, i) => { const to = [-(o.out || 0) / n - Math.max(-.5, Math.min(.35, pitch)) * (o.hang || .5) / n - sp[0] * .03 - Math.max(-6, Math.min(6, h.vy)) * .02 + (o.back || 0) * go + wind * Math.sin(T * (1.7 + 9 * go) - i * .9), -now[2] * .6 / n - sp[1] * .03 - sp[2] * .02 + wind * .7 * Math.sin(T * (1.2 + 6 * go) - i)];
     for (let j = 0; j < 2; j++) { c.v[j] += ((Math.max(-.45, Math.min(.45, to[j])) - c.a[j]) * (120 - i * 22) - c.v[j] * (10 - i)) * Math.min(dt, .033); c.a[j] = Math.max(-.5, Math.min(.5, c.a[j] + c.v[j] * Math.min(dt, .033))); } c.b.rotation.set(c.a[0], 0, c.a[1]); });
 }
+})();

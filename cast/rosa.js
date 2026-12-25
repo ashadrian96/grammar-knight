@@ -1,4 +1,5 @@
 // What is special about Lady Rosa: size, feelings, arm poses, way of moving. See cast/README.md
+(() => { // private names: nothing in this file can clash with another file
 // This file also has the tools that she shares with Princess Aria (girl...): swinging hair and cloth, and hands with fingers on both sides.
 // ---------- Swinging chains. A chain is a row of bones that follows its root a little late, falls down, lies on the body and never goes through it. All places are seen from the whole girl (u.g). ----------
 { // the short names stay in this block
@@ -70,3 +71,4 @@ ROLES.rosa = {
     const talk = u.mime && u.mime.t === T && u.mime.w.L > .4, name = GESTURES[u.hold] || r.C.poses[u.hold] ? u.hold : u.now; girlHand(u, r, 'L', HANDL[u.handL] ? u.handL : (u.gk || 0) > .1 || r.m.on ? 'fist' : talk ? (name === 'sure' ? 'loose' : HANDOF[name] || 'open') : r.l.still > .5 ? 'loose' : 'fist', dt);
   }
 };
+})();
