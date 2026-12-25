@@ -292,8 +292,8 @@ const trA = new THREE.Vector3(), trB = new THREE.Vector3(), trC = new THREE.Vect
 function makeTrail() {
   const g = new THREE.BufferGeometry(); trP = new Float32Array(TR_V * 3); trQ = new Float32Array(TR_V * 3); g.setAttribute('position', new THREE.BufferAttribute(trP, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('q', new THREE.BufferAttribute(trQ, 3).setUsage(THREE.DynamicDrawUsage)); g.setDrawRange(0, 0);
   // q: how bright, where across (0 to 1), and the kind: 0 a blade (bright at its point), 1 a line (bright in the middle)
-  const m = TR.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { tint: { value: new THREE.Color() } }, vertexShader: 'attribute vec3 q; varying vec3 v; void main() { v = q; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: 'uniform vec3 tint; varying vec3 v; void main() { float mid = 1. - abs(v.y * 2. - 1.), blade = smoothstep(0., .5, v.y) * smoothstep(1., .95, v.y), a = mix(blade, mid * mid * (3. - 2. * mid), v.z), w = mix(smoothstep(.55, .85, v.y), mid * mid, v.z); gl_FragColor = vec4(mix(tint, vec3(1., 1., .97), w * .9), min(1., a * v.x * 1.15)); }' }));
+  const m = TR.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { tint: { value: new THREE.Color() }, much: { value: 1 } }, vertexShader: 'attribute vec3 q; varying vec3 v; void main() { v = q; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'uniform vec3 tint; uniform float much; varying vec3 v; void main() { float mid = 1. - abs(v.y * 2. - 1.), blade = smoothstep(0., .5, v.y) * smoothstep(1., .95, v.y), a = mix(blade, mid * mid * (3. - 2. * mid), v.z), w = mix(smoothstep(.55, .85, v.y), mid * mid, v.z); gl_FragColor = vec4(mix(tint, vec3(1., 1., .97), w * .9), min(1., a * v.x * 1.15) * much); }' }));
   m.frustumCulled = false; m.renderOrder = 5; m.visible = false; scene.add(m);
 }
 function trV(p, a, y, kind) { const i = trW++ * 3; trP[i] = p.x; trP[i + 1] = p.y; trP[i + 2] = p.z; trQ[i] = a; trQ[i + 1] = y; trQ[i + 2] = kind; }
@@ -342,5 +342,5 @@ function moveTrail(dt) {
   }
   // Stars where something was hit
   for (const h of trHits) { if (h.t >= h.T) continue; h.t += dt; const k = Math.min(1, h.t / h.T), s = h.s * (.55 + .75 * k), f = .9 * (1 - k * k); for (let i = 0; i < 3; i++) { const a = h.r + i * 1.047, l = s * (i ? .75 : 1.15); trR.set(1, 0, 0).applyQuaternion(camera.quaternion).multiplyScalar(Math.cos(a) * l); trU.set(0, 1, 0).applyQuaternion(camera.quaternion).multiplyScalar(Math.sin(a) * l).add(trR); const x = trU.x, y = trU.y, z = trU.z; trLine(h.x, h.y, h.z, x, y, z, .1 * s, f, 0); trLine(h.x, h.y, h.z, -x, -y, -z, .1 * s, f, 0); } }
-  m.visible = trW > 0; if (!trW) return; m.material.uniforms.tint.value.set(TR.tint || '#ffb81c'); const g = m.geometry; g.setDrawRange(0, trW); for (const k of ['position', 'q']) { const a = g.attributes[k]; a.updateRange.count = trW * 3; a.needsUpdate = true; }
+  m.visible = trW > 0; if (!trW) return; m.material.uniforms.much.value = R.phase === 'run' ? 1 : .4; /* the words on the gates come first */ m.material.uniforms.tint.value.set(TR.tint || '#ffb81c'); const g = m.geometry; g.setDrawRange(0, trW); for (const k of ['position', 'q']) { const a = g.attributes[k]; a.updateRange.count = trW * 3; a.needsUpdate = true; }
 }
