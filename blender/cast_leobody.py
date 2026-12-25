@@ -1,5 +1,6 @@
 # SIR LEO'S BODY: a real body with bones (leo_base.npz) as the cloth suit, and armour of smooth plates that are drawn by formulas round it.
 # Writes real/leo_body.js. Quick build:  CAST=heroes,leobody HERO=leo python3 build_models.py
+# More bones: clF clB (cloth), skL skR (side skirt, turned like the thigh but without its twist), and the joints of the left hand: ix = first finger, fg = the other three, tm = thumb (A B C from the root to the tip)
 # Bones: hips spine chest head | uaL faL haL | uaR faR haR | thL shL ftL | thR shR ftR   (ua: upper arm, fa: forearm, ha: hand, th: thigh, sh: shin, ft: foot)
 import numpy as np
 from mathutils.geometry import barycentric_transform
@@ -31,15 +32,15 @@ def B_build():
     def add(it, w=None): I.append((it, w)); return it
     one = lambda b: (lambda p: np.eye(16)[ix[b]])
     # Every plate is a smooth shell of its own, drawn by a formula, not cut from the body: so its edges are clean curves. What lies under a plate is taken out of the suit.
-    torso = ('hips', 'spine', 'chest'); SUIT, GLOVE, LEA = '#26345e|cloth', '#7a4b2a|velvet', '#6b4327|leather'; E16 = np.eye(16)
+    torso = ('hips', 'spine', 'chest'); SUIT, GLOVE, LEA = '#26345e|cloth', '#7a4b2a|velvet', '#6b4327|leather'; E16 = np.eye(16); XB = 'clF clB skL skR ixA ixB ixC fgA fgB fgC tmA tmB'.split(); XJ = {}; E28 = np.eye(28); xb = lambda n: E28[16 + XB.index(n)]; pad = lambda w: np.concatenate([w, np.zeros(28 - len(w))])
     mixw = lambda a, b, t: (lambda p: (1 - t) * E16[ix[a]] + t * E16[ix[b]])
     # ---------- the suit under the armour: quilted cloth ----------
     suit = body.copy(); suit.faces.ensure_lookup_table(); suit.faces.index_update()
     def under(p, z):  # what no one can see, because a plate lies over it
         if z.startswith('ha') or p.y > tall(1.535) or z[:2] == 'ft': return True
         if z[:2] in ('ua', 'fa', 'th', 'sh'):
-            k = z[-1]; a, b = {'ua': ('ua', 'fa'), 'fa': ('fa', 'ha'), 'th': ('th', 'sh'), 'sh': ('sh', 'ft')}[z[:2]]; A, B2 = Vector(JB[a + k]), Vector(JB[b + k]); t = (p - A).dot(B2 - A) / (B2 - A).length_squared; lo, hi = {'ua': (.46, .74), 'fa': (.2, 2), 'th': (.40, .8), 'sh': (.16, 2)}[z[:2]]; return lo < t < hi or z[:2] == 'th' and p.y > .84 or z[:2] == 'th' and t < .5
-        return z in torso and ((1.0 if abs(p.x) > .1 else 1.06) < p.y < 1.41 or 1.4 < p.y < 1.54 and abs(p.x) < .15)
+            k = z[-1]; a, b = {'ua': ('ua', 'fa'), 'fa': ('fa', 'ha'), 'th': ('th', 'sh'), 'sh': ('sh', 'ft')}[z[:2]]; A, B2 = Vector(JB[a + k]), Vector(JB[b + k]); t = (p - A).dot(B2 - A) / (B2 - A).length_squared; lo, hi = {'ua': (-9, .74), 'fa': (.2, 2), 'th': (.40, .8), 'sh': (.16, 2)}[z[:2]]; return lo < t < hi or z[:2] == 'th' and p.y > .84 or z[:2] == 'th' and t < .5
+        return z in torso and ((1.0 if abs(p.x) > .1 else 1.06) < p.y)
     bmesh.ops.delete(suit, geom=[f for f in suit.faces if under(f.calc_center_median(), zone[f.index])], context='FACES')
     dec = bpy.data.meshes.new('s'); suit.to_mesh(dec); ob = bpy.data.objects.new('s', dec); bpy.context.scene.collection.objects.link(ob); m = ob.modifiers.new('d', 'DECIMATE'); m.ratio = .30; ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); suit = bmesh.new(); suit.from_mesh(me); bpy.data.objects.remove(ob)
     suit.normal_update()
@@ -92,14 +93,18 @@ def B_build():
             for e, t in zip((lo, hi), trims):
                 if t: n = 24; add(H_It(H_tube([tuple(f(a, e(a), o)) for a in [H_mix(a0, a1, i / n) for i in range(n if full else n + 1)]], t, n, 5, closed=full, up=f.axis), H_GOLD, 180), w)
         U, FA, TH, SH, HA, FT = [one(b + k) for b in ('ua', 'fa', 'th', 'sh', 'ha', 'ft')]
+        # the cloth sleeve: a ball in the shoulder joint and a smooth tube, so that nothing tears when he lifts his arm
+        add(H_It(H_ball(*(sh + Vector((-s * .012, -.012, .0))), .080, .086, .092, 14, 8), SUIT, 180), mixw('chest', 'ua' + k, .5))
+        def slv(p, k=k, sh=sh, ax=(el - sh).normalized()): t = H_st(-.05, .07, (p - sh).dot(ax)); return (1 - t) * E16[ix['chest']] * .5 + (.5 + .5 * t) * E16[ix['ua' + k]]
+        sleeve(limb(sh, el, [(0, .088, .080, .066, .074), (.25, .087, .072, .062, .076), (.5, .083, .062, .060, .074)]), K(.0), K(.5), slv, 14, 4, col=SUIT, sharp=180)
         # upper arm and forearm: the forearm is full near the elbow and slim at the wrist, with a ridge along the outside
         sleeve(limb(sh, el, [(.35, .096, .080, .070, .084), (.6, .088, .070, .069, .078), (.84, .075, .064, .064, .068)]), K(.40), K(.80), U, 20, 3, trims=(None, .0055))
         fore = limb(el, wr, [(.08, .072, .080, .077, .070), (.28, .078, .091, .085, .074), (.55, .066, .078, .070, .060), (.8, .052, .062, .053, .049), (.98, .050, .058, .050, .047)], lambda a, t: .008 * H_G(a - pi / 2, .3) * H_st(.05, .2, t) * (1 - .6 * H_st(.6, .9, t)))
-        sleeve(fore, lambda a: .15 - .05 * H_G(a - pi / 2, .7), K(.80), FA, 22, 6, trims=(.006, None))
-        cuff = limb(el, wr, [(.66, .078, .086, .080, .073), (.74, .070, .077, .070, .065), (.86, .055, .062, .054, .051), (1.02, .054, .059, .053, .051)]); sleeve(cuff, lambda a: .69 - .05 * H_G(a - pi / 2, .6), K(1.0), FA, 20, 3, col=GLOVE, trims=(.0058, None))
+        sleeve(fore, lambda a: .15 - .05 * H_G(a - pi / 2, .7), K(.74), FA, 22, 6, trims=(.006, None))
+        cuff = limb(el, wr, [(.66, .078, .086, .080, .073), (.74, .070, .077, .070, .065), (.86, .055, .062, .054, .051), (1.02, .051, .056, .050, .049)]); sleeve(cuff, lambda a: .69 - .05 * H_G(a - pi / 2, .6), K(.95), FA, 20, 3, col=GLOVE, trims=(.0058, None))
         # shoulder: three plates that overlap like petals. They follow the arm half of the way.
         c = sh + Vector((s * .010, -.016, 0)); half = mixw('chest', 'ua' + k, .55); M = Matrix.Rotation(-s * .72, 3, 'Z')
-        for r, t0, t1, bn in ((.128, .95, 1.66, U), (.139, .55, 1.27, half), (.150, 0, .88, half)):
+        for r, t0, t1, bn in ((.125, 1.2, 1.68, mixw('chest', 'ua' + k, .78)), (.139, .55, 1.27, half), (.150, 0, .88, half)):
             rr = (r, r * 1.04, r * 1.06); add(H_It(H_cap(c, rr, M, t0, t1, 0, 2 * pi, 24, 6 if t0 == 0 else 3, .010, bump=lambda a, v: .045 * H_st(.55, 1, v) + .022 * H_G(math.sin(a), .22) * (1 - v)), H_STEEL, 50), bn)
             add(H_It(H_tube([tuple(c + M @ (Vector((rr[0] * math.sin(t1) * math.sin(a), rr[1] * math.cos(t1), rr[2] * math.sin(t1) * math.cos(a))) * 1.047)) for a in [i * pi / 12 for i in range(24)]], .0062, 24, 5, closed=True), H_GOLD, 180), bn)
         d = M @ Vector((0, 1, 0)); add(H_star(.042, .018, .012).move(Matrix.Translation(c + d * .157) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Rotation(s * pi / 2, 4, 'Z')), half)
@@ -136,15 +141,32 @@ def B_build():
         PM = [(.088, .0, .026, .030), (.06, .006, .038, .049), (.03, .016, .037, .062), (.004, .024, .034, .067), (-.018, .027, .030, .065), (-.034, .026, .018, .052), (-.038, .026, 0, 0)]
         def palm(u, v, o=0): j = v * 6; y, cx, rx, rz = [H_cr([(i, q[m]) for i, q in enumerate(PM)], j) for m in range(4)]; a = u * 2 * pi; e = .8; S, Q = math.sin(a), math.cos(a); return at(cx + math.copysign(abs(S) ** e, S) * (rx + o), y, math.copysign(abs(Q) ** e, Q) * (rz + o))
         add(H_It(H_grid(palm, 14, 7, cu=True, ref=at(.02, .02, 0)), GLOVE, 180), HA)
-        add(H_It(H_ball(*wr, .047, .046, .050, 12, 6), GLOVE, 180), mixw('fa' + k, 'ha' + k, .5))
-        for z, r, q in ((.049, .0172, 1), (.0165, .0182, 1.05), (-.016, .0176, 1.02), (-.047, .0158, .93)):
-            add(H_It(H_tube([tuple(at(x * q, y * q, z * (1 - .1 * i))) for i, (x, y) in enumerate(((.040, .004), (.046, -.026), (.026, -.052), (-.012, -.055), (-.040, -.034), (-.040, -.004), (-.020, .012)))], [r * .9, r * 1.12, r, r * 1.04, r, r * .95, r * .55], 10, 7), GLOVE, 180), HA)
-        add(H_It(H_tube([tuple(at(*q)) for q in ((.004, .052, .034), (-.022, .034, .060), (-.044, .008, .060), (-.058, -.012, .036), (-.058, -.022, .010))], [.022, .021, .0185, .0175, .010], 8, 7), GLOVE, 180), HA)
-        guard = lambda u, v: palm(H_mix(.03, .47, u), H_mix(.16, .66, v) - .04 * abs(2 * u - 1) ** 2 * v, .0075 + .004 * H_G(u - .5, .12)); add(H_It(H_grid(guard, 12, 5, ref=at(.0, .02, 0)), H_STEEL, 60), HA)
+        # the wrist: a soft glove that bends, with a ball in it that fills the bend
+        def bend(p, k=k, wr=wr, d=d): t = H_st(-.028, .028, (p - wr).dot(d)); return (1 - t) * E16[ix['fa' + k]] + t * E16[ix['ha' + k]]
+        add(H_It(H_grid(lambda u, v: wr + d * H_mix(-.055, .035, v) + X * (math.sin(u * 2 * pi) * (.0465 + .012 * (1 - v) ** 3)) + Z * (math.cos(u * 2 * pi) * (.050 + .013 * (1 - v) ** 3)), 14, 6, cu=True, ref=lambda c: wr + d * (c - wr).dot(d)), GLOVE, 180), bend); add(H_It(H_ball(*wr, .046, .045, .049, 12, 6), GLOVE, 180), mixw('fa' + k, 'ha' + k, .5))
+        if s > 0:  # the sword hand: closed round the grip, the first finger right under the guard, the thumb over the fingers
+            for z, r, q in ((.050, .0172, 1), (.0170, .0180, 1.04), (-.0165, .0175, 1.01), (-.0475, .0158, .92)):
+                add(H_It(H_tube([tuple(at(x * q, y * q, z * (1 - .08 * i))) for i, (x, y) in enumerate(((.036, .010), (.047, -.022), (.030, -.050), (-.010, -.055), (-.041, -.036), (-.042, -.006), (-.024, .010)))], [r * .9, r * 1.14, r * 1.02, r * 1.05, r, r * .97, r * .6], 11, 7), GLOVE, 180), HA)
+            add(H_It(H_tube([tuple(at(*q)) for q in ((.004, .052, .034), (-.022, .036, .060), (-.045, .010, .064), (-.060, -.012, .044), (-.060, -.024, .018))], [.022, .0215, .019, .0175, .011], 9, 7), GLOVE, 180), HA)
+        else:  # the free hand: straight fingers with joints, so that it can be a fist, open, or point (anime.js, handLife)
+            KX, KY, SEG = .020, -.020, (.041, .028, .023); J3 = [(KX, KY), (KX, KY - SEG[0]), (KX, KY - SEG[0] - SEG[1])]
+            for n in ('ix', 'fg'):
+                for l, (x, y) in zip('ABC', J3): XJ[n + l] = at(x, y, .049 if n == 'ix' else -.014)
+            for z, r, q, n in ((.049, .0168, .96, 'ix'), (.0165, .0176, 1.05, 'fg'), (-.016, .0170, 1.0, 'fg'), (-.047, .0152, .86, 'fg')):
+                def fw(p, n=n, G=G, d=d, J3=J3):  # which joint of the finger moves this place
+                    y = -(p - G).dot(d); L = [H_st(j[1] + .013, j[1] - .013, y) for j in J3]; return pad(E16[ix['haL']]) * (1 - L[0]) + xb(n + 'A') * (L[0] - L[1]) + xb(n + 'B') * (L[1] - L[2]) + xb(n + 'C') * L[2]
+                ys = [KY + .024, KY + .004, KY - .010, KY - .032, KY - .041, KY - .050, KY - .069, KY - .078, KY - .078 - .012 * q, KY - .082 - .019 * q]
+                pr = lambda t, r=r: r * H_cr([(0, .9), (.12, 1.12), (.35, .98), (.48, 1.06), (.6, .96), (.78, 1.0), (.92, .86), (1, .45)], t)
+                add(H_It(H_tube([tuple(at(KX + (.003 if i < 2 else 0), y, z * (1 + .012 * max(0, i - 2)))) for i, y in enumerate(ys)], r, 15, 7, prof=pr), GLOVE, 180), fw)
+            T0, T1 = (.002, .050, .034), (-.026, .008, .068); XJ['tmA'], XJ['tmB'] = at(*T0), at(*T1)
+            def tw2(p, G=G, d=d, Z=Z): y = -(p - G).dot(d); t = H_st(.024, -.010, y); r0 = H_st(.052, .030, y); return pad(E16[ix['haL']]) * (1 - r0) * (1 - t) + xb('tmA') * r0 * (1 - t) + xb('tmB') * t
+            add(H_It(H_tube([tuple(at(*q)) for q in (T0, (-.014, .032, .056), T1, (-.031, -.012, .072), (-.033, -.030, .074))], [.022, .0215, .0185, .0175, .009], 9, 7), GLOVE, 180), tw2)
+        guard = lambda u, v: palm(H_mix(.03, .47, u), H_mix(.24, .66, v) - .04 * abs(2 * u - 1) ** 2 * v, .0075 + .004 * H_G(u - .5, .12)); add(H_It(H_grid(guard, 12, 5, ref=at(.0, .02, 0)), H_STEEL, 60), HA)
         add(H_It(H_tube([tuple(guard(u, v)) for u, v in [(0, 0), (0, .5), (0, 1), (.25, 1), (.5, 1), (.75, 1), (1, 1), (1, .5), (1, 0)]], .0042, 24, 5, up=at(.0, .02, 0)), H_GOLD, 180), HA)
     # ---------- cloth and hip plates ----------
-    def swing(p):  # cloth hangs from the hips and is pushed by the legs
-        t = H_st(1.04, .78, p.y) * .6; r = H_st(-.09, .09, p.x); w = np.zeros(16); w[0] = 1 - t; w[ix['thL']] = t * (1 - r); w[ix['thR']] = t * r; return w
+    XJ['skL'], XJ['skR'] = Vector(JB['thL']), Vector(JB['thR'])
+    def swing(p):  # cloth hangs from the hips and lies on the thighs
+        t = H_st(1.035, .90, p.y) * (.95 if p.z > 0 else H_mix(.95, .6, H_st(0, -.1, p.z))); r = H_st(-.09, .09, p.x); return pad(E16[0]) * (1 - t) + xb('skL') * t * (1 - r) + xb('skR') * t * r
     def hang0(a, y, o):  # the hips, and straight down from there
         q = trunk(a, max(y, .99), o); return Vector((q.x, y, q.z))
     def panel(a0, a1, y0, y1, o, flarek, tip=0, fold=.006, seed=0, n=17):
@@ -161,7 +183,7 @@ def B_build():
     for s, k in ((-1, 'L'), (1, 'R')):  # hip plates: one curved leaf at each side that hangs from the last hoop
         def leaf(u, v, o=0):
             x = 2 * u - 1; h = .40 * (1 + .12 * math.sin(v * pi)); drop = .15 + .075 * math.sqrt(max(0, 1 - abs(x) ** 2.2)); y = 1.025 - drop * v; a = s * (1.20 + x * h); q = hang0(a, y, -.006 + o); dn = (1.025 - y); return q + Vector((math.sin(a), 0, math.cos(a))) * (.006 * H_st(0, .3, v) + dn * .37 + (.018 * (1 - x * x) + .008 * H_G(x, .16)) * H_st(0, .35, v))
-        w = lambda p, k=k: (lambda t: (1 - t) * E16[0] + t * E16[ix['th' + k]])(H_st(1.03, .85, p.y) * .6)
+        w = lambda p, k=k: (lambda t: (1 - t) * pad(E16[0]) + t * xb('sk' + k))(H_st(1.03, .91, p.y) * .95)
         add(H_It(H_grid(leaf, 14, 6, ref=lambda c: Vector((0, c.y, 0))), H_STEEL, 60), w); add(H_It(H_tube([tuple(leaf(u, v)) for u, v in [(0, 0), (0, .33), (0, .66), (0, .92), (.06, 1), (.2, 1), (.35, 1), (.5, 1), (.65, 1), (.8, 1), (.94, 1), (1, .92), (1, .66), (1, .33), (1, 0)]], .006, 34, 5, up=lambda p: Vector((0, p.y, 0))), H_GOLD, 180), w)
         for u in (.2, .8): p = leaf(u, .3); add(H_rivet(p, Vector((p.x, 0, p.z)), .009), w)
     # ---------- scarf: one long cloth, wound round the neck. The folds run in a screw, so that they never look like rings ----------
@@ -211,6 +233,6 @@ def B_build():
     for c, (vv, ii, _) in parts.items():
         assert len(vv) < 65536; q = np.array([[round(x * 255) for x in v[3][1]] for v in vv]); q[:, 0] += 255 - q.sum(1); tris += len(ii) // 3
         out.append([c, b64(np.round(np.array([v[0][:] for v in vv]) * S).astype('<i2')), b64(np.round(np.array([v[1][:] for v in vv]) * 127).clip(-127, 127).astype('i1')), b64(np.round(np.array([v[2] for v in vv]) * 255).astype('u1')), b64(np.array([v[3][0] for v in vv]).astype('u1')), b64(q.astype('u1')), b64(np.array(ii).astype('<u2'))])
-    s = '// Sir Leo\'s body: bones and fitted armour. The body under it is from a CC0 model by the VRoid Project. Made by blender/cast_leobody.py. Do not edit by hand.\nanimeBodyData(' + json.dumps(dict(s=S, bones=BN + ['clF', 'clB'], joints=[[round(float(x), 4) for x in j] for j in list(J) + [(0, 1.05, .1), (0, 1.05, -.1)]], parts=out), separators=(',', ':')) + ');\n'
+    s = '// Sir Leo\'s body: bones and fitted armour. The body under it is from a CC0 model by the VRoid Project. Made by blender/cast_leobody.py. Do not edit by hand.\nanimeBodyData(' + json.dumps(dict(s=S, bones=BN + XB[:4] + [n + 'L' for n in XB[4:]], joints=[[round(float(x), 4) for x in j] for j in list(J) + [(0, 1.05, .1), (0, 1.05, -.1)] + [XJ[n] for n in XB[2:]]], parts=out), separators=(',', ':')) + ');\n'
     open(os.path.join(HERE, '..', 'real', 'leo_body.js'), 'w', newline='').write(s); print('real/leo_body.js', len(s) // 1024, 'KB', tris, 'triangles', {b: [round(float(x), 3) for x in j] for b, j in JB.items() if b[-1] != 'L'})
 B_build()
