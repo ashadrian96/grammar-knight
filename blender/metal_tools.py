@@ -93,7 +93,7 @@ class Body:
         o = {}
         for it, w in s.I: k = (it.col if isinstance(it.col, str) else '?', w if isinstance(w, str) else '*'); o[k] = o.get(k, 0) + sum(len(f.verts) - 2 for f in it.bm.faces)
         return sorted(((v, *k) for k, v in o.items()), reverse=True)[:22]
-    def write(s, who, name, pieces, same=(), S=16000, reach=.16, dark=.5):
+    def write(s, who, name, pieces, same=(), extra={}, S=16000, reach=.16, dark=.5):
         G = {}
         for it, w in s.I: G.setdefault(w if isinstance(w, str) else 'chest+arm' if 0 else id(it), []).append(it.bm)
         print('hidden faces taken out:', mt_hidden(G.values())); s.I = [(it, w) for it, w in s.I if it.bm.faces]
@@ -134,7 +134,7 @@ class Body:
         for c, (vv, ii, _) in parts.items():
             assert len(vv) < 65536; q = np.array([[round(x * 255) for x in v[3][1]] for v in vv]); q[:, 0] += 255 - q.sum(1); tris += len(ii) // 3
             out.append([c, b64(np.round(np.array([v[0][:] for v in vv]) * S).astype('<i2')), b64(np.round(np.array([v[1][:] for v in vv]) * 127).clip(-127, 127).astype('i1')), b64(np.round(np.array([v[2] for v in vv]) * 255).astype('u1')), *rle(np.array([v[3][0] for v in vv]) * (q > 0), q), b64(np.array(ii).astype('<u2'))])
-        js = lambda x: json.dumps(x, separators=(',', ':')); d = dict(s=S, bones=s.N, joints=[[round(float(x), 4) for x in s.J[b]] for b in s.N], up=s.up, parts=out)
+        js = lambda x: json.dumps(x, separators=(',', ':')); d = dict(s=S, bones=s.N, joints=[[round(float(x), 4) for x in s.J[b]] for b in s.N], up=s.up, parts=out, **extra)
         t = f"// {name}: bones, body and pieces. Made by blender/cast_{who}body.py. Do not edit by hand.\n" + "{ const W = a => { let s = ''; for (let i = 0; i < a.length; i += 5) s += String.fromCharCode(...a.slice(i + 1, i + 5)).repeat(a[i]); return btoa(s); }, U = d => { for (const p of d.parts) { p[4] = W(p[4]); p[5] = W(p[5]); } return d; };\nanimeBodyData(Object.assign(U(" + js(d) + "), { pieces: (p => Object.assign(p, {" + ', '.join(f'{a}: p.{b}' for a, b in same) + "}))(" + js(pieces) + ") }), '" + who + "'); }\n"
         open(os.path.join(HERE, '..', 'real', who + '_body.js'), 'w', newline='').write(t); n = {k: sum(m[2] for m in v[1]) // 3 for k, v in pieces.items()}
         print(who, len(t) // 1024, 'KB; body', tris, 'triangles; pieces', n, sum(n.values())); return tris
