@@ -115,7 +115,7 @@ const charThumb = id => !canWear(id) ? BLANK : thumb('c' + id, () => turned(buil
 function itemThumb(kind, it) {
   if (kind === 'c') return thumb('C' + it.id, () => turned(buildHero(it.id), .4), 1.35, 5.2);
   if (kind === 'h') return thumb('h' + it.id, () => turned(buildHero('leo', { hat: it.id }), .4), 2.05, 3.9);
-  if (kind === 'k') return thumb('k' + it.id, () => turned(buildHero('leo', { cape: it.id }), Math.PI + .5), 1.2, 4.4);
+  if (kind === 'k') return thumb('k' + it.id, () => { const o = buildHero('leo', { cape: it.id }); o.userData.shield.visible = false; return turned(o, Math.PI + .5); }, 1.2, 4.4);
   return thumb('t' + it.id, () => { const g = new THREE.Group(); g.add(new THREE.Mesh(bake(many(12, i => [[G.sph, it.cols[i % it.cols.length], (i % 4 - 1.5) * .5 + (i % 3) * .1, .5 + Math.floor(i / 4) * .6, (i % 3) * .3, .55 - (i % 3) * .12]])), toon)); return g; }, 1.1, 4);
 }
 
