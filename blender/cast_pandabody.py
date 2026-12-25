@@ -7,7 +7,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from skimage import measure
 HERE = os.path.dirname(os.path.abspath(__file__)); pi = math.pi; rnd = random.Random(5)
-W, K, PAD = '#f6f1e7|fur', '#2b2a33|fur', '#d98d94|velvet'  # white fur, black fur, pink pads
+W, K, PAD = '#ece6da|plush', '#2b2a33|plush', '#d98d94|velvet'  # white fur, black fur, pink pads
 G, GD, GO, RED, RED2, LIN, LEAF = '#23804a|brocade', '#14532f|silk', '#e2a93a|gold', '#c23a2a|silk', '#a32d21|silk', '#e6d9bd|cloth', '#3f9a4a|silk'
 A3 = lambda *p: np.array(p, float); nrm = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12)
 st = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)); gs = lambda d, s: np.exp(-(np.asarray(d, float) / s) ** 2); mix = lambda a, b, t: a + (b - a) * t
@@ -29,7 +29,7 @@ def grid(f, nu, nv, cu=False, c=None):  # f(u array, v array) -> places
     F = np.concatenate([np.stack([a, b, d], 1), np.stack([a, d, e], 1)]); ar = np.linalg.norm(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), axis=1); m = M(P, F[ar > 1e-9]); m['uv'] = np.stack([u.ravel(), v.ravel()], 1); return out(m, c) if c is not None else m
 def join(*ms): V, F, N, o = [], [], [], 0; [(V.append(m['V']), F.append(m['F'] + (sum(len(x) for x in V[:-1]))), N.append(m['N'])) for m in ms]; return dict(V=np.concatenate(V), F=np.concatenate(F), N=np.concatenate(N))
 def flip(m): r = dict(m); r['V'] = m['V'] * A3(-1, 1, 1); r['N'] = m['N'] * A3(-1, 1, 1); r['F'] = m['F'][:, ::-1]; return r
-def cut(m, s):  # split the mesh along the line where s = 0. Gives (part with s > 0, part with s < 0): clean edges, one skin
+def cut(m, s, f=None):  # split the mesh along the line where s = 0. Gives (part with s > 0, part with s < 0): clean edges, one skin
     V, F, N, s = list(m['V']), m['F'], list(m['N']), list(np.where(np.abs(s) < 1e-7, 1e-7, s)); mid, P, Q = {}, [], []; n0 = len(V)
     def e(a, b):
         k = (min(a, b), max(a, b))
@@ -42,6 +42,8 @@ def cut(m, s):  # split the mesh along the line where s = 0. Gives (part with s 
         while not (g[0] != g[1] and g[0] != g[2]): a, b, c = b, c, a; g = g[1:] + g[:1]
         x, y = e(a, b), e(a, c); one, two = (P, Q) if g[0] else (Q, P); one.append((a, x, y)); two += [(x, b, c), (x, c, y)]
     V, N = np.array(V), np.array(N); r = []
+    if f is not None:  # put the points of the line exactly on it
+        for _ in range(4): h = 1e-3; p = V[n0:]; v = f(p); g = np.stack([(f(p + A3(*[h if i == k else 0 for i in range(3)])) - v) / h for k in range(3)], 1); g -= N[n0:] * (g * N[n0:]).sum(1, keepdims=True); d = -g * (v / ((g * g).sum(1) + 1e-4))[:, None]; V[n0:] = p + d * np.minimum(1, .012 / (np.linalg.norm(d, axis=1, keepdims=True) + 1e-9))
     for L in (P, Q):
         L = np.array(L, int).reshape(-1, 3); ids = np.unique(L); mp = np.full(len(V), -1); mp[ids] = np.arange(len(ids)); r.append(dict(V=V[ids], F=mp[L], N=N[ids], edge=ids >= n0))
     return r
@@ -94,10 +96,12 @@ def clay(f, lo, hi, vox, tris, sym=False):
     m = dict(V=V, F=F, N=nrm(gr(V))); fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
     if (fn * m['N'][F].mean(1)).sum() < 0: m['F'] = F[:, ::-1]
     return m
+def spike(p, n, d, L, w, lift=.3, side=0, nk=4):  # a tuft that is part of the clay: fat at the root, a soft point at the tip, curved
+    p, n, d = np.asarray(p, float), nrm(np.asarray(n, float)), np.asarray(d, float); d = nrm(d - n * d.dot(n)); s = np.cross(d, n); t = np.linspace(0, 1, nk + 1); c = p - n * w * .75 + d * (L * t)[:, None] + n * (L * lift * t ** 1.5)[:, None] + s * (side * L * t ** 2)[:, None]; r = w * (1 - t ** 1.6) + .007; return soft(.012, *[cap(c[i], c[i + 1], r[i], r[i + 1]) for i in range(nk)])
 # One lock of plush fur: broad and rounded, lying along the skin. Its light comes mostly from the skin under it (soft), so it never looks like a shard.
-def lock(p, n, d, L, w, th=.32, lift=.25, side=0, nk=6, softn=.6):
+def lock(p, n, d, L, w, th=.32, lift=.25, side=0, nk=6, softn=.6, tip=0):
     p, n = np.asarray(p, float), nrm(np.asarray(n, float)); d = np.asarray(d, float); d = nrm(d - n * d.dot(n)); s = np.cross(d, n); t = np.linspace(0, 1, nk); c = p - n * w * .35 + d * (L * t)[:, None] + n * (L * lift * np.sin(t * pi * .62))[:, None] + s * (side * L * t ** 2)[:, None]
-    r = w * np.sqrt(np.clip(1 - t ** 2.4, 0, 1)) * (.72 + .28 * np.sin(np.clip(t * 2.2, 0, 1) * pi / 2)); X = [(-1, 0), (-.5, .8), (0, 1), (.5, .8), (1, 0), (0, -.5)]; V = [c[i] + s * r[i] * x + n * r[i] * th * y for i in range(nk - 1) for x, y in X] + [c[-1]]; F = []; S = 6
+    r = w * (np.sqrt(np.clip(1 - t ** 2.4, 0, 1)) * (1 - tip) + tip * (1 - t ** 1.4)) * (.72 + .28 * np.sin(np.clip(t * 2.2, 0, 1) * pi / 2)); X = [(-1, 0), (-.5, .8), (0, 1), (.5, .8), (1, 0), (0, -.5)]; V = [c[i] + s * r[i] * x + n * r[i] * th * y for i in range(nk - 1) for x, y in X] + [c[-1]]; F = []; S = 6
     for i in range(nk - 2):
         for k in range(S): a, b, e, g = i * S + k, i * S + (k + 1) % S, (i + 1) * S + (k + 1) % S, (i + 1) * S + k; F += [(a, b, e), (a, e, g)]
     F += [((nk - 2) * S + k, (nk - 2) * S + (k + 1) % S, len(V) - 1) for k in range(S)]; m = out(M(V, F), lambda q: c[((q[:, None] - c[None]) ** 2).sum(2).argmin(1)]); m['N'] = nrm(m['N'] * (1 - softn) + n * softn); m['root'] = np.concatenate([np.repeat(t[:-1], S), [1]]); return m
@@ -106,7 +110,7 @@ def fan(p, n, d, L, w, k=3, spread=.5, **kw):  # a tuft: some locks from one roo
     for i in range(k): x = (i - (k - 1) / 2) / max(1, (k - 1) / 2); r.append(lock(np.asarray(p) + s * x * w * .8, n, np.asarray(d) + s * x * spread, L * (1 - .28 * abs(x)) * rnd.uniform(.92, 1.08), w * (1 - .15 * abs(x)), side=x * .12, **kw))
     return r
 # ---------- his bones ----------
-J = dict(hips=(0, .80, 0), spine=(0, .94, 0), chest=(0, 1.16, 0), head=(0, 1.50, -.01), thR=(.185, .76, 0), shR=(.205, .425, .012), ftR=(.215, .12, -.012), uaR=(.345, 1.315, -.005), belly=(0, 1.0, .1), tail=(0, .74, -.27), sa1=(-.13, .89, .37), sa2=(-.15, .74, .395))
+J = dict(hips=(0, .80, 0), spine=(0, .94, 0), chest=(0, 1.16, 0), head=(0, 1.455, -.01), thR=(.195, .76, 0), shR=(.212, .425, .012), ftR=(.220, .12, -.012), uaR=(.372, 1.312, -.005), belly=(0, 1.0, .1), tail=(0, .74, -.30), sa1=(-.14, .89, .41), sa2=(-.16, .74, .435))
 AX = A3(math.sin(.66), -math.cos(.66), 0); J['faR'] = tuple(A3(*J['uaR']) + AX * .325); J['haR'] = tuple(A3(*J['faR']) + AX * .30)
 for b in ('th', 'sh', 'ft', 'ua', 'fa', 'ha'): x, y, z = J[b + 'R']; J[b + 'L'] = (-x, y, z)
 BN = ['hips', 'spine', 'chest', 'head', 'uaL', 'faL', 'haL', 'uaR', 'faR', 'haR', 'thL', 'shL', 'ftL', 'thR', 'shR', 'ftR', 'belly', 'tail', 'sa1', 'sa2'] + [n + 'L' for n in ('ixA', 'ixB', 'ixC', 'fgA', 'fgB', 'fgC', 'tmA', 'tmB')]; ix = {b: i for i, b in enumerate(BN)}; E = np.eye(len(BN)); PALM = .085
@@ -115,7 +119,7 @@ def add(m, col, w):
     n = len(m['V']); w = np.tile(E[ix[w]], (n, 1)) if isinstance(w, str) else w(m['V']); PARTS.append((m, col, w)); return m
 bl = lambda a, b, t: E[ix[a]] * (1 - t[:, None]) + E[ix[b]] * t[:, None]
 # ---------- the trunk ----------
-TR = [(0, .598, .02, .02, .02), (.03, .607, .15, .13, .13), (.08, .65, .27, .235, .24), (.15, .72, .335, .292, .30), (.24, .81, .338, .325, .297), (.32, .895, .324, .33, .275), (.40, .98, .345, .362, .273), (.49, 1.075, .355, .372, .28), (.58, 1.17, .35, .345, .282), (.67, 1.265, .338, .30, .275), (.75, 1.345, .312, .25, .25), (.82, 1.408, .262, .205, .215), (.88, 1.455, .205, .172, .182), (.94, 1.515, .170, .150, .160), (1, 1.60, .155, .14, .148)]
+TR = [(0, .598, .02, .02, .02), (.03, .607, .16, .14, .14), (.08, .65, .29, .25, .255), (.15, .72, .365, .32, .33), (.24, .81, .378, .362, .335), (.32, .895, .366, .372, .315), (.40, .98, .388, .408, .312), (.49, 1.075, .400, .424, .318), (.58, 1.17, .392, .395, .318), (.67, 1.265, .372, .34, .308), (.75, 1.345, .338, .285, .28), (.82, 1.408, .292, .235, .24), (.88, 1.455, .245, .200, .21), (.94, 1.50, .215, .182, .195), (1, 1.56, .195, .170, .182)]
 T0 = np.linspace(0, 1, 400); Y0 = cr(TR, T0)[:, 0]; tOf = lambda y: np.interp(y, Y0, T0)
 def trunk(a, t, o=0):  # a = 0 is the front, + is his sword side
     y, w, f, b = cr(TR, t).T; s, c = np.sin(a), np.cos(a); e = .93; P = np.stack([np.sign(s) * np.abs(s) ** e * w, y, np.sign(c) * np.abs(c) ** e * np.where(c > 0, f, b)], 1)
@@ -124,13 +128,14 @@ def trunk(a, t, o=0):  # a = 0 is the front, + is his sword side
 def tw(p):  # bones of the trunk; the belly has its own soft bone
     y = p[:, 1]; c = st(1.06, 1.27, y); h = 1 - st(.80, .98, y); s = np.clip(1 - c - h, 0, 1); w = E[ix['hips']] * h[:, None] + E[ix['spine']] * s[:, None] + E[ix['chest']] * c[:, None]; b = .8 * gs(y - 1.0, .17) * st(.02, .26, p[:, 2]) * gs(p[:, 0], .33); return w * (1 - b[:, None]) + E[ix['belly']] * b[:, None]
 def neckw(p): t = st(1.46, 1.56, p[:, 1])[:, None]; return tw(p) * (1 - .6 * t) + E[ix['head']] * .6 * t
-body = grid(lambda u, v: trunk(u * 2 * pi - pi, .02 + .98 * v), 44, 34, True, lambda q: q * A3(0, 1, 0)); y, a = body['V'][:, 1], np.arctan2(body['V'][:, 0], body['V'][:, 2])
-white, black = cut(body, np.where(y > 1.47, y - 1.47, 1.235 + .035 * np.cos(2 * a) - y)); add(white, W, neckw); add(black, K, neckw)
+body = grid(lambda u, v: trunk(u * 2 * pi - pi, .02 + .98 * v), 68, 30, True, lambda q: q * A3(0, 1, 0)); full0 = body; f = body['V'][body['F']].mean(1); body = dict(body, F=body['F'][(np.abs(np.arctan2(f[:, 0], f[:, 2])) < np.interp(f[:, 1], [.70, .90, 1.05, 1.2, 1.32, 1.42, 1.5], [.86, .74, .66, .56, .47, .55, .8]) + .22) | (f[:, 1] > 1.40) | (((np.abs(np.arctan2(f[:, 0], f[:, 2])) - pi / 2) / .72) ** 2 + ((f[:, 1] - 1.30) / .16) ** 2 < 1) | (f[:, 1] < .74)]); y, a = body['V'][:, 1], np.arctan2(body['V'][:, 0], body['V'][:, 2])
+ZIG = lambda a: .034 * np.abs((a * 2.6 + .5) % 1 * 2 - 1) ** 1.3 + .012 * np.sin(a * 7)  # the black fur ends in soft points
+white, black = cut(body, np.where(y > 1.47, y - 1.47, 1.232 - .020 * np.cos(a) + ZIG(a) - y), lambda p: np.where(p[:, 1] > 1.4, p[:, 1] - 1.47, 1.232 - .020 * np.cos(np.arctan2(p[:, 0], p[:, 2])) + ZIG(np.arctan2(p[:, 0], p[:, 2])) - p[:, 1])); add(white, W, neckw); add(black, K, neckw)
 # ---------- the green vest ----------
 op = lambda y: np.interp(y, [.70, .90, 1.05, 1.2, 1.32, 1.42, 1.5], [.86, .74, .66, .56, .47, .55, .8])  # half of the opening in front
 def vest(o0):
     def f(u, v): a = pi + (u * 2 - 1) * (pi - .2); t = mix(tOf(.655), tOf(1.485), v); y = np.interp(t, T0, Y0); fl = st(.87, .68, y); fold = .5 + .5 * np.cos(a * 9 + 1.2 * np.sin(a * 2)); return trunk(a, t, o0 + .012 * st(.95, 1.3, y) + fl * (.045 + .022 * fold) + .004 * np.cos(a * 7 + y * 9) * st(1.3, 1.0, y))
-    m = grid(f, 60, 34, c=lambda q: q * A3(0, 1, 0)); u, v = m['uv'].T; a = u * 2 * pi; a = pi + (u * 2 - 1) * (pi - .2); y = np.interp(mix(tOf(.655), tOf(1.485), v), T0, Y0); x = np.minimum(a, 2 * pi - a)  # x: angle from the front, 0 .. pi
+    m = grid(f, 44, 24, c=lambda q: q * A3(0, 1, 0)); u, v = m['uv'].T; a = u * 2 * pi; a = pi + (u * 2 - 1) * (pi - .2); y = np.interp(mix(tOf(.655), tOf(1.485), v), T0, Y0); x = np.minimum(a, 2 * pi - a)  # x: angle from the front, 0 .. pi
     hem = .70 - .035 * gs(x - 1.02, .2) + .012 * np.cos(x * 2); neck = 1.468 - .03 * st(1.2, .4, x); hole = 1 - np.sqrt(((x - pi / 2) / .60) ** 2 + ((y - 1.30) / .128) ** 2)
     return m, np.minimum.reduce([(x - op(y)) * .3, y - hem, neck - y, -hole * .13])
 hang = lambda p: (lambda w, t: w * (1 - t[:, None]) + (E[ix['thL']] * (1 - st(-.12, .12, p[:, 0]))[:, None] + E[ix['thR']] * st(-.12, .12, p[:, 0])[:, None]) * t[:, None])(tw(p), .45 * st(.86, .68, p[:, 1]) * st(-.22, .1, p[:, 2]))
@@ -139,13 +144,13 @@ lin = cut(vest(.006)[0], s)[0]; lin['F'] = lin['F'][:, ::-1]; lin['N'] = -lin['N
 for l, closed in loops(cloth):
     P, N = cloth['V'][l], cloth['N'][l]
     if len(l) < 8: continue
-    L = np.linalg.norm(np.diff(P, axis=0), axis=1).sum(); n = int(L / .034); Q = even(np.concatenate([P, N], 1), n, closed, 3); q, nn = Q[:, :3], nrm(Q[:, 3:])
-    add(rope(q + nn * .001, .0165, up=nn, closed=closed, flat=.62, half=True), GD, hang); T = nrm(np.roll(q, -1, 0) - np.roll(q, 1, 0) if closed else np.gradient(q, axis=0)); inw = np.cross(nn, T); add(rope(q + nn * .011, .0062, up=nn, closed=closed, half=True), GO, hang)
+    L = np.linalg.norm(np.diff(P, axis=0), axis=1).sum(); n = int(L / .042); Q = even(np.concatenate([P, N], 1), n, closed, 3); q, nn = Q[:, :3], nrm(Q[:, 3:])
+    add(rope(q + nn * .001, .0165, up=nn, closed=closed, flat=.62, half=True), GD, hang); T = nrm(np.roll(q, -1, 0) - np.roll(q, 1, 0) if closed else np.gradient(q, axis=0)); inw = np.cross(nn, T); add(rope(q + nn * .0105, .0062, up=nn, closed=closed, half=True), GO, hang)
 # two gold toggles over the chest
 from mathutils.bvhtree import BVHTree as BV
 vt = BV.FromPolygons([Vector(v) for v in m['V']], m['F'].tolist())
 def on(x, y, off=0, back=False, tree=vt): s = -1 if back else 1; h = tree.ray_cast(Vector((x, y, 3 * s)), Vector((0, 0, -s))); n = np.array(h[1]); n = n if n[2] * s > 0 else -n; return np.array(h[0]) + n * off, n
-bt = BV.FromPolygons([Vector(v) for v in body['V']], body['F'].tolist())
+bt = BV.FromPolygons([Vector(v) for v in full0['V']], full0['F'].tolist())
 for y in (1.10, 1.21):
     e = []
     for s in (-1, 1):
@@ -153,23 +158,23 @@ for y in (1.10, 1.21):
     L = [trunk(np.array([a]), tOf(np.array([y - .016 * math.cos(a / (op(y) + .15) * pi / 2)])), .032)[0] for a in np.linspace(-op(y) - .15, op(y) + .15, 13)]; add(rope(L, .0068, 5), GO, tw)
 # the badge on his back: a bamboo sprig on a pale disc in a gold ring
 p, n = on(0, 1.15, .004, True); R = np.stack([A3(-1, 0, 0), nrm(np.cross(n, A3(-1, 0, 0))), n], 1); R[:, 1] *= np.sign(R[1, 1]); at = lambda q: np.asarray(q) @ R.T + p
-disc = grid(lambda u, v: at(np.stack([np.sin(u * 2 * pi) * v * .104, np.cos(u * 2 * pi) * v * .104, .012 - .010 * v ** 3], 1)), 28, 3, True, p - n * .1); add(disc, '#efe3c4|cloth', tw)
-add(rope([at((math.sin(a) * .107, math.cos(a) * .107, .006)) for a in np.linspace(0, 2 * pi, 29)], .0125, 6, closed=True, up=np.tile(n, (29, 1))), GO, tw)
-def leaf(b, d, L, w, z=.014): d = nrm(A3(d[0], d[1], 0)); s = A3(d[1], -d[0], 0); return grid(lambda u, v: at(A3(*b, z) + d * (v * L)[:, None] + s * ((u - .5) * 2 * w * np.sin(np.clip(v * .96 + .04, 0, 1) ** .7 * pi))[:, None] + A3(0, 0, 1) * (.012 * np.sin(v * pi) * (1 - .8 * np.abs(2 * u - 1)))[:, None]), 4, 7, c=p - n * .1)
+disc = grid(lambda u, v: at(np.stack([np.sin(u * 2 * pi) * v * .104, np.cos(u * 2 * pi) * v * .104, .012 - .010 * v ** 3], 1)), 22, 2, True, p - n * .1); add(disc, '#efe3c4|cloth', tw)
+add(rope([at((math.sin(a) * .107, math.cos(a) * .107, .006)) for a in np.linspace(0, 2 * pi, 23)], .0125, 6, closed=True, up=np.tile(n, (23, 1)), half=True), GO, tw)
+def leaf(b, d, L, w, z=.014): d = nrm(A3(d[0], d[1], 0)); s = A3(d[1], -d[0], 0); return grid(lambda u, v: at(A3(*b, z) + d * (v * L)[:, None] + s * ((u - .5) * 2 * w * np.sin(np.clip(v * .96 + .04, 0, 1) ** .7 * pi))[:, None] + A3(0, 0, 1) * (.012 * np.sin(v * pi) * (1 - .8 * np.abs(2 * u - 1)))[:, None]), 2, 5, c=p - n * .1)
 add(rope([at((.012 - .006 * t, -.082 + .15 * t, .016)) for t in np.linspace(0, 1, 6)], .0058, 6), '#5c8f3c|silk', tw)
 for b, d, L, w in (((.006, .045), (.18, 1), .052, .0125), ((.008, .02), (-.95, .55), .068, .0145), ((.008, .02), (.95, .62), .066, .0145), ((.010, -.022), (-1, .1), .062, .0135), ((.010, -.022), (1, .16), .06, .0135)): add(leaf(b, d, L, w), LEAF, tw)
 # ---------- the sash ----------
 sw = lambda p: tw(p)
 for k in range(3):
     def f(u, v, k=k): a = u * 2 * pi - pi; y = .858 + k * .026 + v * .044 + .008 * np.sin(a + k * 2.1); return trunk(a, tOf(y), .034 + (.004 if k == 1 else 0) + .013 * np.sin(v * pi) ** .7 + .0025 * np.sin(a * 5 + k * 2 + v * 3))
-    add(grid(f, 40, 4, True, lambda q: q * A3(0, 1, 0)), RED if k != 1 else RED2, sw)
+    add(grid(f, 34, 3, True, lambda q: q * A3(0, 1, 0)), RED if k != 1 else RED2, sw)
 kp = trunk(np.array([-.36]), tOf(np.array([.892])), .062)[0]; kn = nrm(kp * A3(1, 0, 1))
 def knot(u, v): a = u * 2 * pi; return kp + np.stack([np.sin(a) * np.sin(v * pi) * .046, np.cos(v * pi) * .040, np.cos(a) * np.sin(v * pi) * .034], 1) * (1 + .09 * np.sin(a * 3 + v * 4))[:, None]
-add(grid(knot, 14, 8, True, kp), RED, lambda p: tw(np.tile(kp, (len(p), 1))))
+add(grid(knot, 10, 6, True, kp), RED, lambda p: tw(np.tile(kp, (len(p), 1))))
 def sasw(p): t = st(.90, .80, p[:, 1]); r = st(.78, .68, p[:, 1]); b = tw(np.tile(kp, (len(p), 1))); return b * (1 - t[:, None]) + E[ix['sa1']] * (t * (1 - r))[:, None] + E[ix['sa2']] * (t * r)[:, None]
 for path, wd, sd in (([(0, 0, .012), (-.035, -.10, .040), (-.045, -.22, .055), (-.075, -.345, .050)], [.020, .040, .046, .050], 0), ([(.005, 0, .016), (.045, -.09, .044), (.065, -.18, .060), (.060, -.265, .056)], [.020, .036, .042, .046], 2)):
     def f(u, v, path=path, wd=wd, sd=sd): T = np.linspace(0, 1, 4); c = np.stack([cr(list(zip(T, [q[k] for q in path])), v) for k in range(3)], 1); w = cr(list(zip(T, wd)), v); x = 2 * u - 1; return kp + c + np.stack([x * w, -.010 * x * v, .010 * np.sin(x * 3.4 + sd + v * 2) * st(0, .3, v)], 1)
-    t = grid(f, 6, 12, c=(0, .8, 0)); add(t, RED, sasw); e = t['V'].reshape(13, 7, 3); add(rope(e[-1] + A3(0, .004, .003), .0055, 5), GO, sasw)
+    t = grid(f, 5, 9, c=(0, .8, 0)); add(t, RED, sasw); e = t['V'].reshape(10, 6, 3); add(rope(e[-1] + A3(0, .004, .003), .0055, 5), GO, sasw)
 # ---------- legs, arms: fur, a soft wrap of linen, tufts ----------
 def tube_limb(A, B, rows, s, nu, nv, t0=0, t1=1, close=True):  # rows: t, front, back, outside, inside
     A, B = A3(*A), A3(*B); d = nrm(B - A); L = np.linalg.norm(B - A); fr = A3(0, 0, 1) - d * d[2]; fr /= np.linalg.norm(fr); sd = np.cross(d, fr); sd = sd if sd[0] * s > 0 else -sd
@@ -177,37 +182,36 @@ def tube_limb(A, B, rows, s, nu, nv, t0=0, t1=1, close=True):  # rows: t, front,
     P.mesh = lambda: grid(lambda u, v: P(u * 2 * pi, mix(t0, t1, v)), nu, nv, True, lambda q: A + d * ((q - A) @ d)[:, None]); P.d, P.fr, P.sd, P.A, P.L = d, fr, sd, A, L
     def nor(a, t): h = 1e-3; n = np.cross(P(np.array([a + h]), np.array([t]))[0] - P(np.array([a - h]), np.array([t]))[0], P(np.array([a]), np.array([t + h]))[0] - P(np.array([a]), np.array([t - h]))[0]); n = nrm(n); q = P(np.array([a]), np.array([t]))[0]; return q, n if n @ (q - A - d * ((q - A) @ d)) > 0 else -n
     P.nor = nor; return P
-def wraps(P, ts, w, o, wt, nu=22, sd=0):  # linen, wound round in bands that overlap a little and are not quite straight
-    for i, t in enumerate(ts): add(grid(lambda u, v, t=t, i=i: P(u * 2 * pi, t + w * (v - .5) + .035 * np.sin(u * 2 * pi + i * 2.3 + sd), o + .006 * (i % 2) + .010 * np.sin(np.clip(v, 0, 1) * pi) ** .6 + .002 * np.sin(u * 6 * pi + i)), nu, 4, True, lambda q: P.A + P.d * ((q - P.A) @ P.d)[:, None]), LIN, wt)
+def wraps(P, ts, w, o, wt, nu=18, sd=0):  # linen, wound round in bands that overlap a little and are not quite straight
+    for i, t in enumerate(ts): add(grid(lambda u, v, t=t, i=i: P(u * 2 * pi, t + w * (v - .5) + .055 * (-1) ** i * np.sin(u * 2 * pi + .6 + sd), o + .005 * (i % 2) + .006 * np.sin(np.clip(v, 0, 1) * pi) ** .6 + .002 * np.sin(u * 6 * pi + i)), nu, 3, True, lambda q: P.A + P.d * ((q - P.A) @ P.d)[:, None]), LIN, wt)
 for s, k in ((1, 'R'), (-1, 'L')):
     hip, kn, an, sh, el, wr = [A3(*J[b + k]) for b in ('th', 'sh', 'ft', 'ua', 'fa', 'ha')]
     # leg: one skin over the knee
     full = np.linalg.norm(an - kn) + np.linalg.norm(kn - hip); tk = np.linalg.norm(kn - hip) / full
     LEG = [(-.24, .02, .02, .02, .02), (-.20, .09, .09, .075, .07), (-.08, .155, .165, .145, .125), (.10, .175, .182, .165, .15), (.30, .165, .165, .155, .14), (.5, .148, .145, .14, .125), (.66, .140, .145, .135, .122), (.82, .122, .13, .12, .112), (1.0, .108, .112, .106, .102), (1.06, .10, .10, .10, .10)]
-    P = tube_limb(hip, hip + (kn - hip) / np.linalg.norm(kn - hip) * full, LEG, s, 24, 20, -.24, 1.03); m = P.mesh(); off = lambda V, a=hip, b=kn, c=an: V + np.interp((V - a) @ nrm(b - a), [0, np.linalg.norm(b - a), full], [0, 0, 1])[:, None] * (c - (a + nrm(b - a) * full)); m['V'] = off(m['V']); m['N'] = normals(m['V'], m['F'])
+    P = tube_limb(hip, hip + (kn - hip) / np.linalg.norm(kn - hip) * full, LEG, s, 18, 14, -.24, 1.03); m = P.mesh(); off = lambda V, a=hip, b=kn, c=an: V + np.interp((V - a) @ nrm(b - a), [0, np.linalg.norm(b - a), full], [0, 0, 1])[:, None] * (c - (a + nrm(b - a) * full)); m['V'] = off(m['V']); m['N'] = normals(m['V'], m['F'])
     lw = lambda p, k=k, hip=hip, kn=kn: bl('th' + k, 'sh' + k, st(-.085, .085, (p - kn) @ nrm(hip - kn) * -1)); add(m, K, lw); SH = tube_limb(kn, an, [(0, .150, .150, .145, .128), (.3, .134, .142, .130, .118), (.6, .120, .126, .116, .108), (1, .110, .112, .106, .102), (1.2, .108, .11, .104, .1)], s, 24, 8)
     wraps(SH, (.36, .54, .72, .90), .235, .008, 'sh' + k, sd=s); q, n = SH.nor(1.0, .42); add(rope([q + n * (.018 + .012 * t) + SH.d * (-.10 + .13 * t) + SH.fr * .03 * t for t in np.linspace(0, 1, 6)], [.012, .015, .016, .015, .013, .006], 6, up=np.tile(n, (6, 1)), flat=.4), LIN, 'sh' + k)
-    for a in (-2.2, -1.1, 0, 1.1, 2.2, 3.1): q, n = SH.nor(a, .13); [add(l, K, 'sh' + k) for l in fan(q, n, SH.d, .085, .034, 2, .35, lift=.12)]
+    for a in (-2.2, -.7, .7, 2.2, 3.1): q, n = SH.nor(a, .16); add(lock(q, n, SH.d, .10, .046, lift=.10, nk=5), K, 'sh' + k)
     # foot: a big soft paw
     fx = an[0] + s * .012; foot = soft(.05, ell((fx, .075, .02), (.108, .092, .150)), ell((fx, .10, -.055), (.095, .10, .095)), ell((fx + s * .004, .062, .115), (.112, .066, .095)), *[ell((fx + s * x, .052, z), (.036, .046, .046)) for x, z in ((-.078, .185), (-.027, .210), (.027, .208), (.077, .178))]); flatf = lambda p, f=foot: -soft(.02, lambda q: -f(q), lambda q: q[:, 1] - .004)(p)
-    add(clay(flatf, (fx - .16, -.03, -.19), (fx + .16, .24, .29), .013, 900), K, 'ft' + k)
-    for x, z in ((-.078, .185), (-.027, .210), (.027, .208), (.077, .178)): add(ball((fx + s * x, .030, z + .030), (.021, .019, .017), 8, 6), PAD, 'ft' + k); add(ball((fx + s * x, .007, z - .005), (.023, .012, .026), 8, 5), PAD, 'ft' + k)
-    add(ball((fx, .008, .085), (.066, .014, .048), 14, 6), PAD, 'ft' + k); add(ball((fx, .008, -.07), (.045, .014, .040), 10, 6), PAD, 'ft' + k)
+    add(clay(flatf, (fx - .16, -.03, -.19), (fx + .16, .24, .29), .013, 620), K, 'ft' + k)
+    for x, z in ((-.078, .185), (-.027, .210), (.027, .208), (.077, .178)): add(ball((fx + s * x, .030, z + .030), (.021, .019, .017), 7, 4), PAD, 'ft' + k); add(ball((fx + s * x, .007, z - .005), (.023, .012, .026), 7, 4), PAD, 'ft' + k)
+    add(ball((fx, .008, .085), (.066, .014, .048), 10, 4), PAD, 'ft' + k); add(ball((fx, .008, -.07), (.045, .014, .040), 8, 4), PAD, 'ft' + k)
     # arm: strong, full forearm, one skin over the elbow
     AL = .625; te = .325 / AL; ARM = [(-.23, .02, .02, .02, .02), (-.19, .08, .08, .075, .075), (-.08, .138, .138, .135, .13), (.08, .150, .150, .145, .138), (.25, .138, .136, .132, .126), (.42, .122, .120, .118, .114), (.54, .118, .124, .118, .112), (.68, .126, .130, .126, .118), (.82, .114, .116, .113, .108), (.95, .096, .098, .094, .092), (1.05, .085, .085, .085, .085)]
-    P = tube_limb(sh, sh + (el - sh) / .325 * AL, ARM, s, 24, 20, -.23, 1.03); m = P.mesh(); dn = P.d
+    P = tube_limb(sh, sh + (el - sh) / .325 * AL, ARM, s, 24, 20, -.23, 1.03); dn = P.d; fs = [cap(sh - dn * .01, sh + dn * .10, .146, .150), cap(sh + dn * .10, el - dn * .02, .149, .118), cap(el - dn * .02, el + dn * .10, .118, .128), cap(el + dn * .10, wr + dn * .02, .128, .090)]
+    for a, t, L, w in ((pi, .47, .13, .046), (2.45, .50, .12, .042), (-2.45, .50, .12, .042), (pi, .60, .12, .042), (1.2, .19, .10, .044), (2.1, .19, .10, .044), (1.65, .27, .11, .042), (-1.0, .63, .09, .038), (.6, .63, .09, .038)): fs.append(spike(*P.nor(a, t), dn, L, w, .42 if a > 2.4 or a < -2.4 else .22))
+    c = (sh + wr) / 2; m = clay(soft(.05, soft(.03, *fs[:4]), *[f for f in fs[4:]]), c - A3(.36, .42, .26), c + A3(.36, .42, .26), .0145, 1000)
     aw = lambda p, k=k, sh=sh, el=el, dn=dn: (lambda c, e: E[ix['chest']] * (.5 * (1 - c))[:, None] + E[ix['ua' + k]] * ((.5 + .5 * c) * (1 - e))[:, None] + E[ix['fa' + k]] * e[:, None])(st(-.10, .10, (p - sh) @ dn), st(-.075, .075, (p - el) @ dn)); add(m, K, aw)
     wraps(P, (.80, .885, .965), .115, .006, 'fa' + k, 20, 1 + s)
-    for a, t, L in ((pi, .50, .11), (2.5, .52, .10), (-2.5, .52, .10), (pi, .40, .10)): q, n = P.nor(a, t); [add(l, K, 'fa' + k if t > .45 else 'ua' + k) for l in fan(q, n, P.d + n * .15, L, .036, 3, .45, lift=.22)]
-    for a in (-1.9, -.7, .5, 1.6, 2.7): q, n = P.nor(a, .68); [add(l, K, 'fa' + k) for l in fan(q, n, P.d, .08, .032, 2, .35, lift=.12)]
-    for a, t in ((1.57, .02), (.8, .05), (2.35, .05), (1.2, .16), (2.0, .16)): q, n = P.nor(a, t); [add(l, K, 'ua' + k) for l in fan(q, n, P.d, .10, .038, 2, .4, lift=.12)]
     # hand. X: the back of the hand, d: down the arm, Z: the thumb's side. The grip lies along Z through g
     d = AX * A3(s, 1, 1); Z = A3(0, 0, 1); X = np.cross(d, Z); X = X if X[0] * s > 0 else -X; g = wr + d * PALM; at3 = lambda x, y, z, g=g, X=X, d=d, Z=Z: g + X * x - d * y + Z * z; R3 = np.stack([X, -d, Z], 1); box = lambda r, g=g: (g - r, g + r); f3 = lambda c, r, R3=R3, at3=at3: ell(at3(*c), r, R3)
     if s > 0:
         fs = [f3((.052, .030, -.004), (.050, .088, .090)), cap(at3(.03, .10, 0), at3(.05, .05, 0), .074, .06)]
         for z, r in ((.056, .0345), (.000, .036), (-.056, .0335)):
             pts = [(.060, .000), (.066, -.052), (.016, -.082), (-.046, -.066), (-.070, -.018)]; fs += [soft(.012, *[cap(at3(*a, z), at3(*b, z * .97), r, r * (.97 if i < 3 else .86)) for i, (a, b) in enumerate(zip(pts, pts[1:]))])]
-        th = [(.020, .068, .058), (-.030, .058, .080), (-.066, .022, .070), (-.074, -.020, .052)]; fs.append(soft(.012, *[cap(at3(*a), at3(*b), .037 - i * .002, .035 - i * .002) for i, (a, b) in enumerate(zip(th, th[1:]))])); add(clay(soft(.016, *fs), *box(.19), .0105, 1500), K, 'haR')
+        th = [(.020, .068, .058), (-.030, .058, .080), (-.066, .022, .070), (-.074, -.020, .052)]; fs.append(soft(.012, *[cap(at3(*a), at3(*b), .037 - i * .002, .035 - i * .002) for i, (a, b) in enumerate(zip(th, th[1:]))])); add(clay(soft(.016, *fs), *box(.19), .0105, 860), K, 'haR')
     else:
         KX, KY, SEG = .012, -.042, (.040, .030, .022); base = [f3((.010, .020, .0), (.052, .080, .088)), cap(at3(.0, .10, 0), at3(.008, .05, 0), .074, .064)]; zs = ((.056, .0345, 1), (.0, .036, 1.06), (-.056, .0335, .96)); fin = lambda z, r, q: cap(at3(KX, KY + .03, z), at3(KX - .004, KY - .078 * q, z * 1.05), r, r * .88); T = [(.004, .062, .060), (-.018, .026, .098), (-.026, -.018, .112)]
         for n in ('ix', 'fg'):
@@ -217,21 +221,19 @@ for s, k in ((1, 'R'), (-1, 'L')):
             y = -(p - g) @ d; z = p[:, 2] - g[2]; tm = st(.076, .092, z + .35 * np.clip(.03 - y, -.1, .06)) * st(-.06, -.03, y); L = [st(j + .013, j - .013, y) * (1 - tm) for j in (KY, KY - SEG[0], KY - SEG[0] - SEG[1])]; ii = st(.02, .036, z); r = E[ix['haL']] * (1 - L[0] - tm)[:, None]; tb = st(.044, .010, y)
             for q, n in ((ii, 'ix'), (1 - ii, 'fg')): r = r + (E[ix[n + 'AL']] * ((L[0] - L[1]) * q)[:, None] + E[ix[n + 'BL']] * ((L[1] - L[2]) * q)[:, None] + E[ix[n + 'CL']] * (L[2] * q)[:, None])
             return r + E[ix['tmAL']] * (tm * (1 - tb))[:, None] + E[ix['tmBL']] * (tm * tb)[:, None]
-        add(clay(soft(.012, soft(.03, *base), *[fin(*q) for q in zs], thumb), *box(.20), .0105, 1700), K, hw)
-        def pad(c, r): m = ball((0, 0, 0), r, 10, 6); m['V'] = m['V'] @ R3.T + at3(*c); m['N'] = m['N'] @ R3.T; add(out(m, at3(*c)), PAD, hw)
+        add(clay(soft(.012, soft(.03, *base), *[fin(*q) for q in zs], thumb), *box(.20), .0105, 1040), K, hw)
+        def pad(c, r): m = ball((0, 0, 0), r, 8, 4); m['V'] = m['V'] @ R3.T + at3(*c); m['N'] = m['N'] @ R3.T; add(out(m, at3(*c)), PAD, hw)
         pad((-.036, .012, .0), (.014, .042, .052))
         for z, r, q in zs: pad((-.022, KY - .070 * q, z * 1.04), (.013, .020, .020))
 # ---------- the ruff of his neck, chest and tail ----------
 def surf(a, y, o=0): h = 2e-3; t = tOf(np.array([y])); A = np.array([a]); P = trunk(A, t, o)[0]; n = nrm(np.cross(trunk(A + h, t)[0] - trunk(A - h, t)[0], trunk(A, t + h)[0] - trunk(A, t - h)[0])); return P, n if n @ (P * A3(1, 0, 1)) > 0 else -n
 cw = lambda b: (lambda p: tw(np.tile(b, (len(p), 1))))
-for y, n, L, w, c0 in ((1.525, 11, .115, .05, W), (1.475, 13, .12, .052, W)):
-    for i in range(n): a = (i + .5 * (y < 1.5)) / n * 2 * pi; q, nn = surf(a, y); [add(l, c0, neckw if y > 1.5 else 'chest') for l in fan(q, nn, A3(math.sin(a) * .5, -1, math.cos(a) * .5), L * (1.25 if abs((a + pi) % (2 * pi) - pi) < .5 else 1), w, 2, .3, lift=.2)]
-for x, y, L in ((-.07, 1.315, .1), (.07, 1.315, .1), (0, 1.29, .115)): q, nn = surf(x * 3, y); [add(l, K, 'chest') for l in fan(q, nn, A3(0, -1, 0), L, .04, 3, .5, lift=.16)]
-for x, y in ((-.36, 1.2), (.0, 1.185), (.36, 1.2)): q, nn = surf(x, y); [add(l, W, cw(q)) for l in fan(q, nn, A3(0, -1, 0), .085, .036, 3, .5, lift=.1)]
-for i in range(9):
-    a = -.75 + i * 1.5 / 8; q, nn = surf(a, .765 - .02 * math.cos(a * 2)); [add(l, W, cw(q)) for l in fan(q, nn, A3(0, -1, 0), .09, .040, 2, .4, lift=.12)]
-tl = clay(soft(.04, ell((0, .735, -.335), (.092, .088, .085)), ell((0, .72, -.375), (.06, .062, .055))), (-.13, .6, -.47), (.13, .87, -.2), .014, 420); add(tl, W, 'tail')
-for a in range(7): b = a / 7 * 2 * pi; n = nrm(A3(math.sin(b) * .8, math.cos(b) * .8, -.6)); q = A3(0, .732, -.345) + n * .08; [add(l, W, 'tail') for l in fan(q, n, A3(0, -.5, -1), .06, .03, 2, .4, lift=.15)]
+rf = [lambda p: (lambda y, r: (np.hypot(p[:, 0] / 1.06, p[:, 2] + .005) - r) * .8)(p[:, 1], np.interp(p[:, 1], [1.36, 1.41, 1.45, 1.50, 1.56, 1.62], [.10, .215, .232, .215, .20, .19]) * (.93 + .07 * p[:, 2] / (np.hypot(p[:, 0], p[:, 2]) + .01)))]
+for y, n, L, w in ((1.495, 9, .15, .054), (1.44, 9, .16, .056)):
+    for i in range(n):
+        a = (i + .5 * (y < 1.47)) / n * 2 * pi; front = gs((a + pi) % (2 * pi) - pi, .75); L = L * mix(.62, 1, .5 + .5 * math.cos(a)); d = A3(math.sin(a), 0, math.cos(a)); math.cos(a) > -.25 and rf.append(spike(d * A3(.262, 0, .248) + A3(0, y, -.005), d, A3(d[0] * .35, -1, d[2] * .35), L * (1 + .30 * front), w, .42, rnd.uniform(-.15, .15)))
+ruff = clay(soft(.028, *rf), (-.36, 1.24, -.34), (.36, 1.60, .38), .0145, 1150); add(ruff, W, lambda p: (lambda t: E[ix['chest']] * (1 - t[:, None]) + E[ix['head']] * t[:, None])(.65 * st(1.44, 1.58, p[:, 1])))
+tl = clay(soft(.04, ell((0, .735, -.365), (.092, .088, .085)), ell((0, .72, -.405), (.06, .062, .055)), *[spike(A3(0, .732, -.375) + nrm(A3(math.sin(b) * .8, math.cos(b) * .8, -.6)) * .07, nrm(A3(math.sin(b) * .8, math.cos(b) * .8, -.6)), A3(0, -.4, -1), .08, .034, .3) for b in np.arange(6) * pi / 3]), (-.17, .55, -.56), (.17, .92, -.2), .0135, 420); add(tl, W, 'tail')
 exec(open(os.path.join(HERE, 'cast_pandahead.py'), encoding='utf-8').read())
 # ---------- write ----------
 def dirs(n=22): g = (1 + 5 ** .5) / 2; r = []; [r.append((math.cos(2 * pi * i / g) * math.sin(math.acos(1 - (i + .5) / n * .92)), math.sin(2 * pi * i / g) * math.sin(math.acos(1 - (i + .5) / n * .92)), 1 - (i + .5) / n * .92)) for i in range(n)]; return np.array(r)
@@ -252,6 +254,7 @@ def shade(ms, reach, k=.60):  # soft shadow in the corners: how much of the sky 
     return res
 b64 = lambda a: base64.b64encode(a.tobytes()).decode()
 def body_out():
+    if os.environ.get('COUNT'): c = {}; [c.__setitem__((q, (w0 if isinstance(w0, str) else '')), c.get((q, ''), 0) + len(m['F'])) for m, q, w0 in PARTS]; print(sorted(((len(m['F']), q) for m, q, w0 in PARTS), reverse=True)[:40])
     ao = shade([p[0] for p in PARTS], .2); S = 16000; g = {}; tris = 0
     for (m, c, w), a in zip(PARTS, ao): g.setdefault(c, []).append((m, w, a))
     res = []
@@ -269,7 +272,9 @@ def piece_out(items, reach=.18, k=.55):  # same format as MESHES
         for m, _ in l: F.append(m['F'] + o); o += len(m['V'])
         F = np.concatenate(F); data += np.round(V / sc).astype('<i2').tobytes() + np.round(N * 127).clip(-127, 127).astype('i1').tobytes() + np.round(A * 255).astype('u1').tobytes() + F.astype('<u2').tobytes(); meta.append([c, len(V), F.size]); tris += len(F)
     return [sc, meta, base64.b64encode(data).decode()], tris
-D, nt = body_out(); P = {}; T = {'body': nt}
-for n, (it, reach) in PIECES.items(): P[n], T[n] = piece_out(it, reach)
+FACE['k'] = HK; D, nt = body_out(); P = {}; T = {'body': nt}
+for n, (it, reach) in PIECES.items():
+    if n in ('head_panda_0', 'ear_panda'): it = [(dict(m, V=m['V'] * HK), c) for m, c in it]
+    P[n], T[n] = piece_out(it, reach)
 s = "// Bao the Panda: body with bones, head, ears, sword and shield. Made by blender/cast_pandabody.py. Do not edit by hand.\n{ const p = " + json.dumps(P, separators=(',', ':')) + "; p.head_panda_1 = p.head_panda_0; p.face_panda_0 = p.face_panda_1 = [1, [], ''];\nanimeBodyData({ ...{" + json.dumps(dict(D, face=FACE), separators=(',', ':'))[1:-1] + "}, pieces: p }, 'panda'); }\n"
 open(os.path.join(HERE, '..', 'real', 'panda_body.js'), 'w', newline='').write(s); print('real/panda_body.js', len(s) // 1024, 'KB', T, 'all', sum(T.values()))
