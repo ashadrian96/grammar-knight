@@ -287,7 +287,7 @@ function openGfx(back) { gfxBack = back; drawGfx(); show('gfx'); }
 // 1 down from the right, 2 flat and back, 3 up beside him, 4 a thrust, 5 all the way round. The thrust line, the wave on the road after the fifth hit and the stars of the hits
 // are in the same mesh: one mesh, made once, one draw. Each of the five is a little bigger than the one before. HA.step 0 (a gate or a scene) has none of this: it keeps the old arc.
 const TRAILTINT = { leo: '#ffb81c', rosa: '#ff4f97', panda: '#3fcf62', ninja: '#ff3b30', wizard: '#9258ff', robot: '#19c8e0', gold: '#ff9d0a', artiea: '#7fd4ff' };
-const SHOCK = { far: 14, T: .5, t: 9, x: 0 }; // the wave of the fifth hit: how far it runs along the road (metres) and how long it takes
+const SHOCK = { far: 34, T: .6, t: 9, x: 0 }; // the wave of the fifth hit: how far it runs along the road (metres) and how long it takes
 const TR_N = 16, TR_SUB = 3, TR_ARC = 28, TR_V = (TR_N - 1) * TR_SUB * 6 + TR_ARC * 6 * 2 + 18 + 24 * 6 * 2 + 3 * 36, TR = { m: null, n: 0, step: 0, at: 0, hit: 0, big: -9, clock: 0 };
 const trS = Array.from({ length: TR_N }, () => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), age: 9 })), trHits = Array.from({ length: 3 }, () => ({ x: 0, y: 0, z: 0, t: 9, T: .1, s: 1, r: 0 }));
 const trA = new THREE.Vector3(), trB = new THREE.Vector3(), trC = new THREE.Vector3(), trD = new THREE.Vector3(), trU = new THREE.Vector3(), trR = new THREE.Vector3(); let trP, trQ, trW = 0;

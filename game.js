@@ -629,7 +629,6 @@ const arcGeo = new THREE.RingGeometry(1.25, 2.35, 26, 1, -.2, Math.PI * .95); ar
 const dome = glow(new THREE.CircleGeometry(1.45, 30), '#3b9bff', .4), rim = glow(new THREE.RingGeometry(1.33, 1.52, 34), '#e2f5ff', .95);
 // After a wrong answer, a tap runs on once there was time to look.
 function runOn() { if (mode !== 'run' || R.phase !== 'told' || R.over > 0 || $('quiz').className !== 'bad' || R.moss) return false; if (R.wait > .9) { R.wait = .9; Sound.hush(); } return true; }
-<<<<<<< HEAD
 function sword() {
   if (runOn()) return; if (R && R.safe && R.phase === 'ask') return dash(); if (mode !== 'run' || R.over > 0 || notNow('sword')) return;
   if (HA.rest > 0) return notYet(); if (HA.slash > .12) { HA.next = 1; return; } attack();
@@ -648,14 +647,9 @@ let comboKey = -1; function comboUi() {
   if (n !== was) for (let i = 0; i < COMBO; i++) c.children[i + 2].classList.toggle('on', i < n); if (!!n !== was > 0) c.classList.toggle('used', n > 0); if (r > 0 !== old) $('swordBtn').classList.toggle('rest', r > 0); if (r) c.children[1].style.strokeDashoffset = 251.3 * (r - 1) / 30;
 }
 function shield() { if (runOn()) return; if (mode !== 'run' || R.over > 0 || HA.block > .45 || notNow('shield')) return; didIt('shield'); HA.block = BLOCK; HA.slash = 0; comboOff(); Sound.fx(hero.userData.laser ? 'screen' : 'shield'); }
-const qBlock = new THREE.Quaternion().setFromUnitVectors(DOWN, new THREE.Vector3(.42, -.12, .9).normalize()), qSlash = new THREE.Quaternion(), vSlash = new THREE.Vector3();
-=======
-function sword() { if (runOn()) return; if (R && R.safe && R.phase === 'ask') return dash(); if (mode !== 'run' || R.over > 0 || HA.rest > 0 || notNow('sword')) return; if (HA.slash > .12) { HA.next = 1; return; } if (hero.userData.laser) { if (Z.t >= 0) return; didIt('sword'); shootAhead(); } else { didIt('sword'); Sound.fx('slash'); } swing(); }
-function shield() { if (runOn()) return; if (mode !== 'run' || R.over > 0 || HA.block > .45 || notNow('shield')) return; didIt('shield'); HA.block = BLOCK; HA.slash = 0; Sound.fx(hero.userData.laser ? 'screen' : 'shield'); }
 // An arm without bones in the combo: [to the side, up] where the swing starts, then where it ends
 const ARM5 = [null, [1.3, .8, -.5, -.5], [-.6, -.3, 1.4, 0], [1.2, -.9, -.3, 1], [1.3, .2, 0, .1], [.5, 1.4, .05, -.7]];
 const qBlock = new THREE.Quaternion().setFromUnitVectors(DOWN, new THREE.Vector3(.42, -.12, .9).normalize()), qSlash = new THREE.Quaternion(), vSlash = new THREE.Vector3(), qArm0 = new THREE.Quaternion();
->>>>>>> combo_moves
 function poseArms(dt) {
   const u = hero.userData, away = Math.cos(hero.rotation.y), x = hero.position.x, z = hero.position.z; HA.slash = Math.max(0, HA.slash - dt); HA.link = Math.max(0, HA.link - dt); if (HA.rest > 0 && !(HA.step === COMBO && HA.slash > 0)) HA.rest = Math.max(0, HA.rest - dt); if (HA.held) HA.heldT += dt; if (HA.slash <= .12 && (HA.next || HA.held && HA.heldT > .3 && HA.link > 0 && HA.step > 0 && HA.step < COMBO)) { HA.next = 0; attack(); } HA.block = Math.max(0, HA.block - dt); let far = .17;
   // Block: the left arm comes up in front, and the shield comes with it.
