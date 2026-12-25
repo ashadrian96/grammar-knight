@@ -10,7 +10,7 @@ const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1, THREE.RG
 // Called by the files in real/. set: 'all' or a world's number. pics: name -> picture as text.
 function realPics(set, pics) {
   REAL.asked[set] = 1; REAL.wait = REAL.wait || {}; REAL.wait[set] = Promise.all(Object.entries(pics).map(([k, src]) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { REAL.pic[k] = i; (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(ok); }; i.onerror = no; i.src = src; })))
-    .then(() => { REAL.ok[set] = 1; if (REAL.on) realReady(set); }).catch(e => console.warn('pictures', set, e));
+    .then(() => set === 'all' && stackUp()).then(() => { REAL.ok[set] = 1; if (REAL.on) realReady(set); }).catch(e => console.warn('pictures', set, e));
 }
 const askReal = n => { if (!REAL.asked[n]) { REAL.asked[n] = 1; if (!REAL.ok[n]) more('real/w' + n + '.js'); } };
 function picTex(k, srgb = true, repeat = true) {
@@ -279,14 +279,76 @@ const LEAVES = [
 // The small stones, and the stones along the road
 const PEBBLES = [['#a39a8a', 60, 'rock'], ['#6f746c', 70, 'rock'], ['#eef3f9', 110, 'snow'], ['#c39a68', 150, 'rock'], ['#3a3338', 130, 'rock']], KERBS = [['#b9ad98', 'stone'], ['#7f7a6c', 'stone'], ['#e9eff6', 'snow'], ['#cfa471', 'sandstone'], ['#575055', 'stone']];
 
+// All of the materials in one stack of pictures. It is made beside the game (a worker), or, where the browser has none for this, in small pieces with a short rest between them.
+function stackWork(S, N0, N1, coat) { // runs inside the worker, so it knows nothing of the game
+  onmessage = async e => { try {
+    const L = S * S * 4, d = new Uint8Array(L * (N0 + N1)), c = new OffscreenCanvas(S, S * Math.max(N0, N1)), x = c.getContext('2d', { willReadFrequently: true });
+    const read = async (b, n) => { const i = await createImageBitmap(b); x.clearRect(0, 0, S, c.height); x.drawImage(i, 0, 0, S, S * n); i.close(); return x.getImageData(0, 0, S, S * n).data; };
+    const [p, q, r, s] = e.data, a = await read(p, N0), h = await read(q, N0); d.set(a); for (let i = 3; i < a.length; i += 4) d[i] = h[i - 3]; if (N1) coat(d, a.length, await read(r, N1), await read(s, N1), S, N1); postMessage(d, [d.buffer]);
+  } catch (x) { postMessage(0); } };
+}
+function stackBeside(S, N0, N1) {
+  return new Promise(async ok => { try {
+    if (!AHEAD || typeof OffscreenCanvas === 'undefined') return ok(0); const url = URL.createObjectURL(new Blob([`(${stackWork})(${S}, ${N0}, ${N1}, ${coatStack})`], { type: 'text/javascript' })), w = new Worker(url), end = d => { clearTimeout(t); w.terminate(); URL.revokeObjectURL(url); ok(d); }, t = setTimeout(end, 8000, 0);
+    w.onmessage = e => end(e.data); w.onerror = () => end(0); const blobs = []; for (const k of ['layers', 'heights', ...(N1 ? ['coatS', 'coatH'] : [])]) blobs.push(await (await fetch(REAL.pic[k].src)).blob()); w.postMessage(blobs);
+  } catch (e) { ok(0); } });
+}
+async function stackSlowly(S, N0, N1) {
+  const L = S * S * 4, d = new Uint8Array(L * (N0 + N1)), c = document.createElement('canvas'); c.width = S; c.height = S * Math.max(N0, N1); const x = c.getContext('2d', { willReadFrequently: true });
+  const read = async (k, n) => { const i = REAL.pic[k], out = new Uint8ClampedArray(L * n); if (i.decode) await i.decode().catch(() => {}); x.clearRect(0, 0, S, c.height); x.drawImage(i, 0, 0, S, S * n); for (let q = 0; q < n; q++) { await breath(); out.set(x.getImageData(0, S * q, S, S).data, L * q); } return out; };
+  const a = await read('layers', N0), h = await read('heights', N0); d.set(a); await breath(); for (let i = 3; i < a.length; i += 4) d[i] = h[i - 3];
+  if (N1) { const s = await read('coatS', N1), b = await read('coatH', N1); for (let q = 0; q < N1; q++) { await breath(); coatStack(d, L * (N0 + q), s.subarray(L * q, L * (q + 1)), b.subarray(L * q, L * (q + 1)), S, 1); } }
+  return d;
+}
+async function stackUp() {
+  while (!REAL.go) await breath(30); // game.js is not here yet
+  REAL.all = 1; prepWorld(0); if (!GL2()) return; const S = POCKET ? 256 : 512, N0 = SIZE.length, N1 = REAL.pic.coatS ? COATS : 0, d = await stackBeside(S, N0, N1) || await stackSlowly(S, N0, N1);
+  const t = new THREE.DataTexture2DArray(d, S, S, N0 + N1); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = POCKET ? 2 : 4; t.needsUpdate = true; REAL.stack = t; await breath(); renderer.initTexture(t); await breath();
+}
+// A short rest: the browser can draw and answer to a finger. Not after every small step, only after 12 thousandths of a second of work.
+let rested = 0; const breath = (ms = 0) => !ms && performance.now() - rested < 12 ? Promise.resolve() : new Promise(ok => setTimeout(() => { rested = performance.now(); ok(); }, ms));
+// A picture is unpacked beside the game (not in it) and then goes to the graphics card. Before this, the game stood still for 0.1 to 0.2 seconds for each big one.
+// Only in Chrome and the browsers made from it, because others turn or colour such pictures in their own way: there it goes as before. After the upload the small original takes its place again (the card can lose its pictures).
+const AHEAD = typeof createImageBitmap === 'function' && +(/Chrome\/(\d+)/.exec(navigator.userAgent) || [])[1] >= 90;
+function unwrapPic(t) { // starts at once. The function it gives puts the picture on the card
+  const i = t.image, p = renderer.properties.get(t), v = t.version, flip = t.flipY, b = AHEAD && GL2() && i instanceof HTMLImageElement && /^data:/.test(i.src) ? fetch(i.src).then(r => r.blob()).then(x => createImageBitmap(x, { imageOrientation: flip ? 'flipY' : 'none', premultiplyAlpha: 'none' })).catch(() => 0) : 0;
+  return async () => {
+    const m = await b; if (m && (p.__version === t.version || v !== t.version || flip !== t.flipY)) m.close();
+    else if (m) { t.image = m; t.flipY = false; t.onUpdate = () => { t.image = i; t.flipY = flip; t.onUpdate = null; m.close(); }; }
+    if (p.__version !== t.version) renderer.initTexture(t); t.ahead = 0; await breath();
+  };
+}
+async function ahead(list) { // three at a time
+  list = [...new Set(list)].filter(t => t && t.image && renderer.properties.get(t).__version !== t.version && !t.ahead); list.forEach(t => { t.ahead = 1; });
+  const go = []; while (list.length || go.length) { while (go.length < 3 && list.length) go.push(unwrapPic(list.shift())); await go.shift()(); }
+}
+// The pictures of a world: ground, road, plants, rocks and the sky
+const prepped = {};
+const prepWorld = n => prepped[n] || !REAL.ok[n] || !REAL.all ? prepped[n] || Promise.resolve() : prepped[n] = breath(1).then(async () => {
+  const p = paper(n), l = ['ground', 'road', 'groundN', 'roadN'].map(k => p[k]); for (const [k] of LEAVES[n]) if (REAL.pic[k]) l.push(picTex(k, true, false));
+  for (const k in CARDS) if (+k[1] === n && REAL.pic[CARDS[k][0]] && !SCANNED[k]) l.push(cardMat(k).uniforms.map.value);
+  if (REAL.ok.scans) for (const k in SCANNED) if (+k[1] === n) { const m = scanMat(k); l.push(m.map, m.bumps); }
+  await ahead(l); envOf(n); await breath(); const s = REAL.pic['sky' + n]; if (s && s.decode) await s.decode().catch(() => {}); prepped[n].done = 1;
+}).catch(e => { console.warn('pictures of world', n, e); prepped[n].done = 1; });
+// Has the graphics card made all of the shaders? Those that were seen ready are not asked again.
+const madeOnce = new WeakSet(); function shadersIn() { const gl = renderer.getContext(); if (!gl.getExtension('KHR_parallel_shader_compile')) return true; for (const p of renderer.info.programs) if (!madeOnce.has(p)) { if (!gl.getProgramParameter(p.program, 0x91B1)) return false; madeOnce.add(p); } return true; }
+// The shaders of everything in the scene: they are handed over a few at a time, the graphics card makes them side by side, and nobody waits for one before it is ready.
+async function shadersUp(seenOnly) {
+  const seen = new Set(), list = [], own = Object.prototype.hasOwnProperty.call(scene, 'traverse');
+  scene[seenOnly ? 'traverseVisible' : 'traverse'](o => { if (!o.material) return; const k = [].concat(o.material).map(m => m.uuid) + '|' + [o.receiveShadow, o.isSkinnedMesh, o.isInstancedMesh]; if (!seen.has(k)) { seen.add(k); list.push(o); } });
+  let t = performance.now(); for (const o of list) { if (!own) scene.traverse = f => f(o); try { renderer.compile(scene, camera); } finally { if (!own) delete scene.traverse; } if (performance.now() - t > 30) { await breath(); t = performance.now(); } }
+  const all = [...renderer.info.programs], end = performance.now() + 5000; while (!shadersIn() && performance.now() < end) await breath(15);
+  for (const p of all) { p.getUniforms(); p.getAttributes(); if (performance.now() - t > 30) { await breath(); t = performance.now(); } }
+}
+// Every picture that is on the things that are in view now
+async function picsUp() {
+  const all = new Set(), add = t => { if (t && t.isTexture && t.image) all.add(t); }; scene.traverseVisible(o => { for (const m of o.material ? [].concat(o.material) : []) { ['map', 'normalMap', 'alphaMap', 'emissiveMap'].forEach(k => add(m[k])); if (m.uniforms) for (const k in m.uniforms) add(m.uniforms[k].value); } });
+  await ahead([...all].filter(t => t.image instanceof HTMLImageElement));
+}
+
 function realReady(set) {
   if (set === 'all') {
-    if (GL2()) { // all of the materials in one stack of pictures
-      const S = POCKET ? 256 : 512, N0 = SIZE.length, N1 = REAL.pic.coatS ? COATS : 0, N = N0 + N1, c = document.createElement('canvas'); c.width = S; c.height = S * Math.max(N0, N1); const x = c.getContext('2d', { willReadFrequently: true }); const read = (k, n) => { x.drawImage(REAL.pic[k], 0, 0, S, S * n); return x.getImageData(0, 0, S, S * n).data; }, a = read('layers', N0), h = read('heights', N0);
-      const d = new Uint8Array(S * S * 4 * N); for (let i = 0; i < a.length; i += 4) { d[i] = a[i]; d[i + 1] = a[i + 1]; d[i + 2] = a[i + 2]; d[i + 3] = h[i]; }
-      if (N1) coatStack(d, a.length, read('coatS', N1), read('coatH', N1), S, N1);
-      const t = new THREE.DataTexture2DArray(d, S, S, N); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = POCKET ? 2 : 4; t.needsUpdate = true; LAY.value = t; DETAIL.value = 1; delete REAL.pic.layers; delete REAL.pic.heights; delete REAL.pic.coatS; delete REAL.pic.coatH;
-    }
+    if (REAL.stack) { LAY.value = REAL.stack; DETAIL.value = 1; for (const k of ['layers', 'heights', 'coatS', 'coatH']) delete REAL.pic[k]; }
     leafMats.forEach(m => REAL.pic[m.pic] && dressLeaf(m));
   }
   if (set === 'scans') return scansReady(); if (set === 'high') return;

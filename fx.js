@@ -17,9 +17,11 @@ function strongPhone(n) {
 }
 // How many pixels are drawn: fewer on a phone with a low preset. The words and buttons are not part of this and stay sharp.
 const fxPixels = l => Math.min(devicePixelRatio || 1, POCKET ? [1.25, 1.5, 1.75, 1.75][l] : 1.75);
+// The name of the graphics card. Asked once and early, because the answer waits for everything that the card is busy with
+function gpuName() { if (gpuName.is) return gpuName.is; const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return gpuName.is = String(x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); }
 function fxGuess() { // the best preset for this device
   if (!GL2() || wasSlow) return 0; const top = FXS.auto && Date.now() - FXS.auto.t < 6048e5 ? FXS.auto.l : 3;
-  const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'), n = String(x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)), mem = navigator.deviceMemory || 8;
+  const n = gpuName(), mem = navigator.deviceMemory || 8;
   if (POCKET) return Math.min(strongPhone(n) ? 1 : 0, top);
   let l = 3;
   if (/swiftshader|llvmpipe|software|basic render/i.test(n) || mem <= 2) l = 0;
