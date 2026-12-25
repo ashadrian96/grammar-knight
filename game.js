@@ -573,7 +573,7 @@ function nextLine() {
       if (b.textContent !== right) { b.disabled = true; b.classList.add('crossed'); Sound.fx('wrong'); if (dragon.visible) feel(dragon, 'smug'); feel(hero, 'think'); $('line').innerHTML = 'Nearly! ' + paint(L.tip); tell(['Nearly!', L.tip], 1, 'Wizard Moss'); return; }
       Sound.fx('right'); $('line').innerHTML = 'Yes! ' + paint(L.ask, `<span class="fill">${esc(right)}</span>`); $('picks').innerHTML = ''; $('nextBtn').hidden = false; $('nextBtn').focus({ preventScroll: true }); if (R) R.coins += 5, P.coins += 5, save();
       if (L.kind || R && R.ch === 2 || !dragon.visible) { burst(0, 2, .5, ['#ffe14d', '#fff', '#ffb02e'], 26, 6); Sound.say(['Yes!', plain(L.ask).replace('_', right)], 1, 'Wizard Moss'); }
-      else { Sound.say('Yes!', 1, 'Wizard Moss'); S.said = [['Fix the sentence.', plain(L.ask)], 1, 'Wizard Moss']; HA.slash = SLASH; if (!hero.userData.laser) Sound.fx('slash'); feel(hero, 'brave'); starShot(hero.position.x + .6, 1.6, .6, () => { hurtDragon(true); feel(hero, 'happy'); if (princess.visible) { feel(princess, R.ch === 2 ? 'happy' : 'joy'); if (R.ch !== 2) hop(princess, .5); } cue('fixed'); }); }
+      else { Sound.say('Yes!', 1, 'Wizard Moss'); S.said = [['Fix the sentence.', plain(L.ask)], 1, 'Wizard Moss']; HA.slash = HA.len = SLASH; HA.step = 0; if (!hero.userData.laser) Sound.fx('slash'); feel(hero, 'brave'); starShot(hero.position.x + .6, 1.6, .6, () => { hurtDragon(true); feel(hero, 'happy'); if (princess.visible) { feel(princess, R.ch === 2 ? 'happy' : 'joy'); if (R.ch !== 2) hop(princess, .5); } cue('fixed'); }); }
     });
   }
 }
@@ -611,17 +611,20 @@ function poseDragon(dt) {
 
 const starGeo = bake([[G.star, '#ffd21f', 0, 0, 0, .4, .4, .7]], false), starMat = new THREE.MeshBasicMaterial({ vertexColors: true });
 // ---------- Sword and shield ----------
-const SLASH = .34, BLOCK = .85, HA = { red: 0, slash: 0, block: 0, k: 0 };
+const SLASH = .34, BLOCK = .85, HA = { red: 0, slash: 0, block: 0, k: 0, step: 0, len: .34, link: 0, rest: 0, next: 0 };
+// THE COMBO. HA.step: which of the five swings this is (0: a cut in a scene or at a gate). HA.len: how long this swing lasts. HA.link: seconds left in which the next press goes on with the combo. HA.rest: seconds left after the fifth, without an attack. HA.next: a press that came a little early.
+const HITS = 5, LINK = .6, REST = 1.5, SWING = [SLASH, SLASH, SLASH, SLASH, SLASH, .5];
+function swing() { HA.step = HA.link > 0 && HA.step < HITS ? HA.step + 1 : 1; HA.slash = HA.len = SWING[HA.step]; HA.link = HA.len + LINK; HA.next = 0; HA.block = 0; if (HA.step === HITS) HA.rest = REST; }
 const glow = (g, c, o) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, side: THREE.DoubleSide, depthWrite: false })); m.visible = false; scene.add(m); return m; };
 const arcGeo = new THREE.RingGeometry(1.25, 2.35, 26, 1, -.2, Math.PI * .95); arcGeo.rotateX(-Math.PI / 2); const arc = glow(arcGeo, '#fff6c4', .9);
 const dome = glow(new THREE.CircleGeometry(1.45, 30), '#3b9bff', .4), rim = glow(new THREE.RingGeometry(1.33, 1.52, 34), '#e2f5ff', .95);
 // After a wrong answer, a tap runs on once there was time to look.
 function runOn() { if (mode !== 'run' || R.phase !== 'told' || R.over > 0 || $('quiz').className !== 'bad' || R.moss) return false; if (R.wait > .9) { R.wait = .9; Sound.hush(); } return true; }
-function sword() { if (runOn()) return; if (R && R.safe && R.phase === 'ask') return dash(); if (mode !== 'run' || R.over > 0 || HA.slash > .08 || notNow('sword')) return; if (hero.userData.laser) { if (Z.t >= 0) return; didIt('sword'); shootAhead(); } else { didIt('sword'); Sound.fx('slash'); } HA.slash = SLASH; HA.block = 0; }
+function sword() { if (runOn()) return; if (R && R.safe && R.phase === 'ask') return dash(); if (mode !== 'run' || R.over > 0 || HA.rest > 0 || notNow('sword')) return; if (HA.slash > .12) { HA.next = 1; return; } if (hero.userData.laser) { if (Z.t >= 0) return; didIt('sword'); shootAhead(); } else { didIt('sword'); Sound.fx('slash'); } swing(); }
 function shield() { if (runOn()) return; if (mode !== 'run' || R.over > 0 || HA.block > .45 || notNow('shield')) return; didIt('shield'); HA.block = BLOCK; HA.slash = 0; Sound.fx(hero.userData.laser ? 'screen' : 'shield'); }
 const qBlock = new THREE.Quaternion().setFromUnitVectors(DOWN, new THREE.Vector3(.42, -.12, .9).normalize()), qSlash = new THREE.Quaternion(), vSlash = new THREE.Vector3();
 function poseArms(dt) {
-  const u = hero.userData, away = Math.cos(hero.rotation.y), x = hero.position.x, z = hero.position.z; HA.slash = Math.max(0, HA.slash - dt); HA.block = Math.max(0, HA.block - dt); let far = .17;
+  const u = hero.userData, away = Math.cos(hero.rotation.y), x = hero.position.x, z = hero.position.z; HA.slash = Math.max(0, HA.slash - dt); HA.link = Math.max(0, HA.link - dt); HA.rest = Math.max(0, HA.rest - dt); if (HA.next && HA.slash <= .12) { HA.next = 0; sword(); } HA.block = Math.max(0, HA.block - dt); let far = .17;
   // Block: the left arm comes up in front, and the shield comes with it.
   HA.k = lerp(HA.k, HA.block > 0 ? 1 : 0, Math.min(1, dt * 22)); if (HA.k < .01) HA.k = 0; else u.aL.quaternion.slerp(qBlock, HA.k);
   dome.visible = rim.visible = HA.k > .05 && !u.laser; if (dome.visible) { const s = HA.k * (1 + Math.sin(T * 30) * .02); [dome, rim].forEach(m => { m.position.set(x, 1.25 + u.g.position.y, z + 1.1 * away); m.scale.setScalar(s); }); }
@@ -629,7 +632,7 @@ function poseArms(dt) {
   arc.visible = HA.slash > 0 && !u.laser; u.fire = Z.t >= 0 || HA.slash > 0;
   if (u.laser && u.fire) { if (Z.t < 0) { HA.slash = 0; if (mode !== 'run') salute(); } aimHand(u);
   } else if (arc.visible) {
-    const p = 1 - HA.slash / SLASH, e = 1 - (1 - p) ** 2, yaw = 1.45 - e * (u.staff ? 1.3 : 2), lead = yaw * 1.45; vSlash.set(Math.sin(yaw), .25 - e * .4, Math.cos(yaw)).normalize(); u.aR.quaternion.slerp(qSlash.setFromUnitVectors(DOWN, vSlash), Math.min(1, .35 + p * 6));
+    const p = 1 - HA.slash / HA.len, e = 1 - (1 - p) ** 2, yaw = 1.45 - e * (u.staff ? 1.3 : 2), lead = yaw * 1.45; vSlash.set(Math.sin(yaw), .25 - e * .4, Math.cos(yaw)).normalize(); u.aR.quaternion.slerp(qSlash.setFromUnitVectors(DOWN, vSlash), Math.min(1, .35 + p * 6));
     u.aim = [Math.sin(lead), .55 - e * .5, Math.cos(lead)]; far = 1; u.body.rotation.y = .3 - e * .6; arc.position.set(x, 1.15 + u.g.position.y, z + .3 * away); arc.rotation.set(.12, (away < 0 ? 0 : Math.PI) + 1 - e * 2, .22); arc.material.opacity = .95 * (1 - p * p);
     if (u.bones) { const k = smooth(.2, .62, p); arc.rotation.set(0, (away < 0 ? 0 : Math.PI) + 1 - k * 2, -.36 * -away, 'ZYX'); arc.position.y += .1; arc.material.opacity = .8 * smooth(.16, .3, p) * (1 - smooth(.6, 1, p)); } else arc.rotation.order = 'XYZ'; // Sir Leo cuts from high to low, so the light does too
   } else u.body.rotation.y = 0;
@@ -649,14 +652,14 @@ const fresh = (story, ch) => ({ story, ch, std: P.std, score: 0, coins: 0, right
 // The very first play: he runs first. R.intro 1: the five obstacles, without Grumble, who comes only in the story. 2: the story, the lesson, then the run goes on with the safe gate.
 // P.ran is saved: undefined: never. 1: he has done the five obstacles, so this opening never comes back (P.coached starts again when all hearts are lost). 2: he also knows them in the real run, or he pressed Hide tutorial.
 const firstPlay = ch => ch === 0 && !P.ran && P.coached === undefined && !Object.keys(P.learned).length;
-function introDone() { R.intro = 2; R.out = 0; P.ran = P.coached ? 2 : 1; save(); mode = 'result'; arc.visible = dome.visible = rim.visible = false; Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); flash(); chapterStory(0); } // not 'run' while the story is still loading
+function introDone() { R.intro = 2; R.out = 0; P.ran = P.coached ? 2 : 1; save(); mode = 'result'; arc.visible = dome.visible = rim.visible = false; Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0, step: 0, link: 0, rest: 0, next: 0 }); flash(); chapterStory(0); } // not 'run' while the story is still loading
 function chapterStory(ch) { startScene(CHAPTERS[ch], ch, `Chapter ${ch + 1}: ${THEMES[ch].name}`, () => beginRun(ch)); }
 function newRun(story, ch, friends) { R = Object.assign(fresh(story, ch), friends); if (story && firstPlay(ch)) { R.intro = 1; beginRun(ch); } else if (story) chapterStory(ch); else beginRun(ch); }
 function newRunQuick(ch, keep = null) { R = Object.assign(fresh(true, ch), { keep }); beginRun(ch); }
 function beginRun(ch) {
   if (![...roadSets(ch), ...wearSets(P.eq)].every(hasSet)) return loadThen([...roadSets(ch), ...wearSets(P.eq)], () => beginRun(ch));
   $('turn').className = ''; stopShow(); wizard.visible = princess.visible = false; flash(); Sound.hush(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: R.intro === 2 ? R.chCoins : 0, chMiss: [], form: [], help: 0, from0: ch, wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], coach: '', look: 0, secs: 0, dx: 0, dy: 9, spit: 0, stars: 0, spin: 0, flee: 0, moss: null, again: 0, lost: '', bumps: 0 });
-  Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); if (R.keep) carryOn(R.keep); R.keep = null; Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); teach(P.coached || R.road ? 0 : 1); coach(''); liveStart(); R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
+  Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); if (R.keep) carryOn(R.keep); R.keep = null; Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0, step: 0, link: 0, rest: 0, next: 0 }); teach(P.coached || R.road ? 0 : 1); coach(''); liveStart(); R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
   setTheme(ch); clearAll(); stock(); scenery(0); dress(); setCam('run'); Sound.music(ch); Sound.calm(false); $('quiz').hidden = true; R.gate = segment(); if (R.intro !== 1) placeGate(); $('boss').hidden = R.intro === 1; show('hud'); hudKey = ''; hud();
   dragon.visible = R.intro !== 1; dragon.scale.setScalar(1.15); if (document.activeElement) document.activeElement.blur(); if (R.road) { R.hold = 3; R.count = 0; TS = 0; } else if (!R.tut.length) hint(R.safe ? 'Warm up! The first gate is safe.' : THEMES[ch].name, 2.4); if (R.intro === 2) R.intro = 0;
 }
@@ -780,7 +783,7 @@ function judge() {
      const pay = Math.min(PAY, R.streak), had = R.coins; R.score += 200 * pay + b; addCoins(10 * pay); if (g.mend) { g.mend.ok = 1; if (!R.story) addCoins(20); } R.wait = g.mend ? 2.6 : 2; quiz.className = 'good'; Sound.fx('right'); burst(x, 2, 0, ['#ffe14d', '#fff', '#7dff9a', '#6fd6ff'], 30, 8);
     let m = `You get ${R.coins - had} coins` + (b ? ` and ${b} points for speed.` : '.'); if (R.row % 3 === 0 && R.hearts < MAXH) { R.hearts++; Sound.fx('heart'); m = `You get a heart back and ${R.coins - had} coins.`; }
     $('tip').innerHTML = `<b>${g.mend ? 'You fixed it!' : R.row > 1 ? `Correct! ${R.row} in a row!` : pick(['Correct!', 'Well done!', 'Great job!', 'Brilliant!'])}</b>${m}`; Sound.say(full(q));
-    HA.slash = SLASH; if (!hero.userData.laser) Sound.fx('slash'); const end = R.story && R.n >= PER, last = end && R.chRight >= NEED && strong(R.form); if (last) R.wait = 3; else if (end) moreGate(); R.spin = hero.userData.laser ? 0 : .62; if (R.y <= 0) { R.vy = 9; R.y = .02; } if (R.story) R.stars = Math.min(PER, (R.stars || 0) + 1); starShot(x, 1.6, -1, () => { wound(2, last); hurtDragon(true); if (last && hero.userData.laser) boom(dragon.position.x, dragon.position.y + 2.4, dragon.position.z + 1.2, 3); });
+    HA.slash = HA.len = SLASH; HA.step = 0; if (!hero.userData.laser) Sound.fx('slash'); const end = R.story && R.n >= PER, last = end && R.chRight >= NEED && strong(R.form); if (last) R.wait = 3; else if (end) moreGate(); R.spin = hero.userData.laser ? 0 : .62; if (R.y <= 0) { R.vy = 9; R.y = .02; } if (R.story) R.stars = Math.min(PER, (R.stars || 0) + 1); starShot(x, 1.6, -1, () => { wound(2, last); hurtDragon(true); if (last && hero.userData.laser) boom(dragon.position.x, dragon.position.y + 2.4, dragon.position.z + 1.2, 3); });
   } else {
     R.streak = Math.max(0, Math.min(PAY, R.streak) - 1); R.row = 0; // the pay drops one step (streak), the answers in a row start again (row)
     R.hearts--; HA.red = RED; const say = plain(TIPS[q.tip]), c = Sound.clips[say], long = c && DB.voice && DB.sound ? (c[2] - c[1]) / .94 : say.split(' ').length * .34; R.wait = Math.max(3.8, .9 + long + .8); R.moss = { t: .9, say }; quiz.className = 'bad'; if (g.mend) g.mend.ok = 1; Sound.fx('wrong'); if (!calmMotion) shake = .5; burst(x, 2, 0, ['#e33a36', '#888'], 26, 7); R.trip = .8;
@@ -925,7 +928,7 @@ function runStep(dt) {
   u.head.rotation.set(sl ? .8 - HA.k * .75 : air ? -.12 - up * .12 : -.08, 0, 0);
   wings(u, air ? 1 : R.over > 0 ? .1 : 0, dt, air ? Math.sin(T * 16) * .1 : run * Math.sin(ph) * .03);
   if (u.cape) u.cape.rotation.x = .35 + run * .5 + Math.sin(R.step * .8) * .1; hero.children[1].scale.setScalar(1.3 - Math.min(.7, R.y * .3)); poseArms(go);
-  if (u.bones) { u.body.rotation.y = 0; u.head.rotation.set(-.08, 0, 0); u.act = { t: T, y: R.y, vy: R.vy, run, sl, bob: Math.abs(Math.sin(ph)) * .15 * run, cut: HA.slash, trip: R.trip, lean: (R.x - (R.lane - 1) * LANE) * -.15, hits: R.blocked, spin: R.spin > 0, left: R.slide }; } // Sir Leo's bones do the rest: actMix() in anime.js
+  if (u.bones) { u.body.rotation.y = 0; u.head.rotation.set(-.08, 0, 0); u.act = { t: T, y: R.y, vy: R.vy, run, sl, bob: Math.abs(Math.sin(ph)) * .15 * run, cut: HA.slash, step: HA.step, len: HA.len, trip: R.trip, lean: (R.x - (R.lane - 1) * LANE) * -.15, hits: R.blocked, spin: R.spin > 0, left: R.slide }; } // Sir Leo's bones do the rest: actMix() in anime.js
   if (Math.random() < s * (P.eq.trail === 'none' ? 9 : 42) && R.y < .2) bit(R.x + rnd(-.35, .35), rnd(.1, P.eq.trail === 'none' ? .2 : .7), .5, rnd(-.6, .6), rnd(.5, 2.2), 0, pick(by(TRAILS, P.eq.trail).cols), P.eq.trail === 'none' ? .16 : .27, .6, 3);
   if (R.sp > 21 && TS > .8 && !calmMotion && Math.random() < s * (R.sp - 18) * 2) bit(pick([-1, 1]) * rnd(4.5, 8), rnd(1, 6), -28, 0, 0, 20, '#ffffff', .1, 1, 0);
   // A right answer: he spins in the air. In the story each one leaves a gold star that circles him.
@@ -953,7 +956,7 @@ function runStep(dt) {
       } else if (z > 2) drop(i);
     } else {
       // The cut has caught it: it cannot hurt him any more. It comes to the blade, and breaks when the blade is there.
-      if (e.cut) { e.cut += go; if (z < -3) e.w -= go * 8; else if (z > -1.7) e.w = R.d + 1.7; if (SLASH - HA.slash >= .15 && z > -2.6 - R.sp * .03 || e.cut > .24) smash(e); continue; }
+      if (e.cut) { e.cut += go; if (z < -3) e.w -= go * 8; else if (z > -1.7) e.w = R.d + 1.7; if (HA.len - HA.slash >= .15 && z > -2.6 - R.sp * .03 || e.cut > .24) smash(e); continue; }
       const foe = e.type === 'foe'; if (foe && !e.gone) { e.y = Math.abs(Math.sin(T * 7 + e.x)) * .22; e.m.rotation.z = Math.sin(T * 7 + e.x) * .08; }
       if ((foe || e.type === 'crate') && dx < 1.4 && z > -reach * 2.2 && z < 0) foeNear = true;
       if ((foe || e.type === 'crate') && (hero.userData.laser ? e === gun : !e.cut && HA.slash > .02 && z > -reach && z < 1 && dx < 1.7)) { if (hero.userData.laser || z > -1.7) smash(e); else e.cut = .001; continue; }
