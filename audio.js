@@ -1,4 +1,4 @@
-// GRAMMAR KNIGHT: SOUND. Music and real effects come from music.js. The tunes and beeps made live here fill in until it has loaded. Story voices are recordings (voice.js); questions use the device's own voice.
+// GRAMMAR KNIGHT: SOUND. Music and real effects (music/) and story voices (voice/) are mp3 files that come when a chapter needs them: see THE FILES. The tunes and beeps made live here fill in until then. Questions use the device's own voice.
 const Sound = (() => {
   let ac, master, musicBus, noise, on = true, voice = true, tune = null, step = 0, next = 0, calm = false, tempo = 1, voiceBus, playing = null, pending = null, songs, musicOn = true, fed = 0, late = 0, waits = false, wanted, ear, heardNow, mouth = { who: null, end: 0 }; const bufs = {};
   const hz = m => 440 * 2 ** ((m - 69) / 12);
@@ -24,11 +24,30 @@ const Sound = (() => {
   // Recordings are unpacked only when a chapter needs them, and the last chapter's are let go, so phones use less memory.
   const ALWAYS = ['grumbleB', 'leoB', 'ariaB', 'aria2', 'storyB', 'moss3', 'short', 'tips', 'tips2'];
   const asked = {}; let more = [], opener = null;
+
+  // THE FILES. soundPlan() in load.js says which ones are needed now, the first one first. They are kept here as they came, and unpacked in load().
+  // The no-internet file, and index.html opened from a folder, have them all in VOICES and MUSIC (voice1.js, voice.js, music.js).
+  const FILES = /*FILES*/{ storyB: 'voice/storyteller-new.mp3', grumbleB: 'voice/grumble-new.mp3', aria2: 'voice/aria2.mp3', leoB: 'voice/leo-new.mp3', ariaB: 'voice/aria-new.mp3', moss3: 'voice/moss3.mp3', teach0: 'voice/moss-teach0.mp3', short: 'voice/moss-short.mp3', sent0: 'voice/moss-sent0.mp3', sent1: 'voice/moss-sent1.mp3', hints1: 'voice/moss-hints1.mp3', why0: 'voice/moss-why0.mp3', teach1: 'voice/moss-teach1.mp3', teach2: 'voice/moss-teach2.mp3', teach3: 'voice/moss-teach3.mp3', hints3: 'voice/moss-hints3.mp3', tips: 'voice/moss-tips.mp3', teach4: 'voice/moss-teach4.mp3', hints2: 'voice/moss-hints2.mp3', why1: 'voice/moss-why1.mp3', why2: 'voice/moss-why2.mp3', teach5: 'voice/moss-teach5.mp3', teach6: 'voice/moss-teach6.mp3', teach7: 'voice/moss-teach7.mp3', grumbleC: 'voice/grumble-new2.mp3', sent2: 'voice/moss-sent2.mp3', teach8: 'voice/moss-teach8.mp3', teach9: 'voice/moss-teach9.mp3', teachA: 'voice/moss-did.mp3', grumbleD: 'voice/grumble-did.mp3', tips2: 'voice/moss-tips2.mp3', town: 'music/town.mp3', forest: 'music/forest.mp3', ice: 'music/ice.mp3', desert: 'music/desert.mp3', boss: 'music/boss.mp3', fx: 'music/fx.mp3' }/*END*/; // tools/stamp.py writes this list
+  const INFO = /*INFO*/{"music":{"town":97.3451,"forest":44.736,"ice":41.9993,"desert":95.3864,"boss":123.4286},"fx":{"slash":[[0.1,0.374],[0.594,0.532],[1.247,0.396]],"clang":[[1.763,0.711],[2.594,0.323],[3.037,0.175]],"shield":[[3.333,0.456]],"roar":[[3.909,0.583]],"growl":[[4.612,0.519]],"ow":[[5.251,0.421]],"bonk":[[5.792,0.191],[6.103,0.487],[6.71,0.265]],"crack":[[7.095,0.188]],"coin":[[7.403,0.265]],"buy":[[7.788,0.843]],"hit":[[8.75,0.32]],"power":[[9.19,0.591]],"fire":[[9.902,2.471]],"dash":[[12.493,0.104]]}}/*END*/; // and this one: the length of each tune, and where each effect is
+  const got = {}, asking = {}, isTune = k => FILES[k].startsWith('music/'), web = () => typeof SHAPE_SETS !== 'undefined' && location.protocol !== 'file:'; let list = [], gate = 0, idle = [], awaits = '';
+  // Nothing comes for a sound that is turned off.
+  const may = k => FILES[k] && !got[k] && !asking[k] && on && (k === 'fx' || (isTune(k) ? musicOn : voice)) && gate >= (isTune(k) ? 2 : 1);
+  // It never gives up, like more() in index.html.
+  function bring(k) {
+    if (!web() || !FILES[k] || got[k] || asking[k]) return; asking[k] = 1; let n = 0, t; const f = FILES[k];
+    const go = () => { clearTimeout(t); removeEventListener('online', go); fetch(f + (VER[f] ? '?v=' + VER[f] : '')).then(r => { if (!r.ok) throw r; return r.arrayBuffer(); }).then(b => { got[k] = b; asking[k] = 0; if (awaits === k || wanted && wanted.includes(k)) load(k); pump(); },
+      () => { if (++n === 6) { asking[k] = 2; pump(); } t = setTimeout(go, n < 6 ? 6000 : 15000); addEventListener('online', go); }); };
+    go();
+  }
+  // Two at a time. idle: who wants to know when everything that is needed now is here.
+  function pump() { let busy = Object.values(asking).filter(x => x === 1).length, k; while (busy < 2 && (k = list.find(may))) { bring(k); busy++; } if (!busy) idle.splice(0).forEach(f => f()); }
+  function plan() { if (!web() || tune === null) return; try { list = soundPlan(tune); } catch (e) { console.warn(e); } if (gate) pump(); }
+  const bytes = (k, all) => got[k] ? got[k].slice(0) : all && all[k] ? unpack(all[k]) : null;
   function load(k) {
-    if (asked[k] || !ac || typeof VOICES === 'undefined' || !VOICES[k]) return; asked[k] = 1; const s = atob(VOICES[k]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+    if (asked[k] || !ac) return; const b = bytes(k, typeof VOICES !== 'undefined' && VOICES); if (!b) return; asked[k] = 1;
     // Speech does not need more than 24,000 samples a second. That is half the memory.
     if (!opener) try { opener = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 24000); } catch (e) { opener = ac; }
-    opener.decodeAudioData(u.buffer, b => { bufs[k] = b; if (pending) { const p = pending; pending = null; p(); } }, () => {});
+    opener.decodeAudioData(b, b => { bufs[k] = b; if (pending) { const p = pending; pending = null; p(); } }, () => {});
   }
   // texts: every line that this chapter can say. Only the recordings of those lines are kept.
   function moss(texts) {
@@ -64,15 +83,16 @@ const Sound = (() => {
   const TRACKS = ['town', 'forest', 'ice', 'desert', 'boss', 'town'], PAD = .25; let song = null, songBuf = {}, trying = {}, born = 0, fxBuf = null, dead = false;
   const unpack = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
   function sing() {
-    const M = window.MUSIC, name = tune === null ? '' : TRACKS[tune]; if (!M) return;
-    if (!trying.fx) { trying.fx = 1; ac.decodeAudioData(unpack(M.fx), b => fxBuf = b, () => {}); }
-    if (song && song.name !== name) { const s = song; song = null; s.g.gain.setTargetAtTime(0, ac.currentTime, .2); s.src.stop(ac.currentTime + 1.2); }
-    if (!name || song) return;
+    const M = window.MUSIC, name = tune === null ? '' : TRACKS[tune], has = k => got[k] || M;
+    if (!trying.fx && has('fx')) { trying.fx = 1; ac.decodeAudioData(bytes('fx', M), b => fxBuf = b, () => {}); }
+    if (song && song.name !== name && (!name || has(name))) { // a tune that is still on its way: the last one goes on
+      const s = song; song = null; s.g.gain.setTargetAtTime(0, ac.currentTime, .2); s.src.stop(ac.currentTime + 1.2); }
+    if (!name || song || !has(name)) return;
     if (!songBuf[name]) {
       if (trying[name]) return; trying[name] = 1; let small; try { small = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 24000); } catch (e) { small = ac; }
-      small.decodeAudioData(unpack(M[name]), b => { songBuf = { [name]: b }; trying = { fx: 1 }; dead = false; }, () => { dead = true; }); return; // only one track is kept in memory
+      small.decodeAudioData(bytes(name, M), b => { songBuf = { [name]: b }; trying = { fx: trying.fx }; dead = false; }, () => { dead = true; }); return; // only one track is kept in memory
     }
-    const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = songBuf[name]; src.loop = true; src.loopStart = PAD; src.loopEnd = PAD + M.info.music[name];
+    const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = songBuf[name]; src.loop = true; src.loopStart = PAD; src.loopEnd = PAD + INFO.music[name];
     g.gain.value = 0; src.connect(g); g.connect(musicBus); src.start(ac.currentTime, PAD); song = { name, src, g }; mood();
   }
   // Softer while someone thinks. A little slower in slow motion, and a little faster when the knight runs fast.
@@ -83,11 +103,11 @@ const Sound = (() => {
 
   function schedule() {
     if (!ac || ac.state !== 'running') return; sing();
-    // voice1.js and voice.js arrive after the game has started, one after the other
+    // Only for VOICES: voice1.js and voice.js arrive after the game has started, one after the other
     const got = typeof VOICES === 'undefined' ? 0 : Object.keys(VOICES).length; if (got !== fed) { fed = got; const p = pending; pending = null; if (p) p(); moss(); }
     // A line that waits for its recording: the button "Say it again" shows a speaker that gets bigger and smaller
     late = pending ? late || Date.now() : 0; const wait = !!late && Date.now() - late > 400 && Date.now() - late < 60000; if (wait !== waits) { waits = wait; document.body.classList.toggle('voicelate', wait); }
-    const live = song ? song.name === 'forest' : dead || !window.MUSIC && Date.now() - born > 8000; if (!live) return;
+    const live = song ? song.name === 'forest' : dead || !window.MUSIC && !got[TRACKS[tune]] && Date.now() - born > 8000; if (!live) return;
     if (tune === null || next < ac.currentTime - .3) next = ac.currentTime + .05;
     if (tune === null) return;
     const T = TUNES[tune], e = 30 / T.bpm / tempo;
@@ -145,7 +165,7 @@ const Sound = (() => {
   // How late the sound itself starts in each recording: this much is left out, so it comes with the hit.
   const LATE = { slash: [.14, .05, 0], hit: [.07], bonk: [.05, .07, .05] };
   function real(n) {
-    const o = REAL[n]; if (!o || !fxBuf) return false; const list = window.MUSIC.info.fx[n], i = Math.floor(Math.random() * list.length), [a, len] = list[i], cut = (LATE[n] || [])[i] || 0, rate = o[1] * (.95 + Math.random() * .1);
+    const o = REAL[n]; if (!o || !fxBuf) return false; const list = INFO.fx[n], i = Math.floor(Math.random() * list.length), [a, len] = list[i], cut = (LATE[n] || [])[i] || 0, rate = o[1] * (.95 + Math.random() * .1);
     const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = fxBuf; s.playbackRate.value = rate; g.gain.value = o[0]; if (cut) { g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(o[0], ac.currentTime + .005); } s.connect(g); g.connect(master); s.start(ac.currentTime, a + cut, len - cut + .06); return !o[2];
   }
   document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) { ac.suspend(); hush(); } else ac.resume(); });
@@ -563,7 +583,7 @@ const Sound = (() => {
     mine.forEach(u => speechSynthesis.speak(u));
   }
   function chain(list, rate) {
-    const s = playing = play(list[0], rate); if (!s) { pending = () => chain(list, rate); load(CLIPS[list[0]][0]); return; }
+    const s = playing = play(list[0], rate); if (!s) { pending = () => chain(list, rate); awaits = CLIPS[list[0]][0]; load(awaits); bring(awaits); return; }
     musicBus.gain.setTargetAtTime(.2, ac.currentTime, .1); s.onended = () => { if (playing !== s) return; if (list.length > 1) chain(list.slice(1), rate); else stopClip(); };
   }
   // text is one line or a list of lines. Recorded lines are played. Other lines are read by the device,
@@ -577,14 +597,15 @@ const Sound = (() => {
   return {
     start, say, hush, moss, silent,
     fx(n) { if (ac && on) try { if (!real(n)) FX[n](); } catch (e) {} },
-    music(n) { if (n !== tune) { tune = n; step = 0; } },
+    music(n) { if (n !== tune) { tune = n; step = 0; } plan(); }, plan, track: n => TRACKS[n], has: f => Object.keys(got).some(k => FILES[k] === f), files: FILES,
+    open(n, f) { gate = n; if (!web()) return f(); idle.push(f); plan(); if (tune === null) pump(); }, // 1: the voices may come, 2: the music too. f runs when they are here
     calm(v) { calm = v; mood(); }, tempo(v) { if (v !== tempo) { tempo = v; mood(); } }, song: () => song && song.name, clips: CLIPS, spoken: () => lines.map(u => [u.text, u.voice && u.voice.name, u.pitch, u.rate]), ready: () => Object.keys(bufs).length,
     // Who is speaking now in a recording, and how loud (0 to 1). act.js moves the mouths with it.
     voice() {
       if (!ac || ac.currentTime > mouth.end || !mouth.who) return {}; ear.getByteTimeDomainData(heardNow); let n = 0; for (let i = 0; i < 512; i += 4) n += (heardNow[i] - 128) ** 2;
       return { who: mouth.who, level: Math.min(1, Math.sqrt(n / 128) / 26) };
     },
-    clip(text, rate) { if (voice && on) play(text, rate); }, // a short shout over everything else
-    set(o) { if ('vol' in o) vol = o.vol; if ('on' in o) { on = o.on; if (!on) hush(); } if (master) { master.gain.cancelScheduledValues(ac.currentTime); master.gain.setTargetAtTime(loud(), ac.currentTime, .015); } if ('music' in o) { musicOn = o.music; if (songs) songs.gain.value = musicOn ? 1 : 0; } if ('voice' in o) { voice = o.voice; if (!voice) hush(); } }
+    clip(text, rate) { if (voice && on && !play(text, rate)) bring(CLIPS[text][0]); }, // a short shout over everything else
+    set(o) { if ('vol' in o) vol = o.vol; if ('on' in o) { on = o.on; if (!on) hush(); } if (master) { master.gain.cancelScheduledValues(ac.currentTime); master.gain.setTargetAtTime(loud(), ac.currentTime, .015); } if ('music' in o) { musicOn = o.music; if (songs) songs.gain.value = musicOn ? 1 : 0; } if ('voice' in o) { voice = o.voice; if (!voice) hush(); } if (gate) plan(); }
   };
 })();

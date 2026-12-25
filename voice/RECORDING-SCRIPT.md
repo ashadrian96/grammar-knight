@@ -7,7 +7,7 @@ The first version of the story and lessons is recorded (22 December 2026). The s
 In the game he is played a little slower and with more bass (WIZARD in audio.js), so he sounds older and deeper.
 Only the questions during the run are read by the device's own voice.
 
-If you change or add a line: record it, put the sound in voice.js (or voice1.js, for the very first lesson) and its times in CLIPS (audio.js). The game finds the file by itself. A character's line with no recording is shown but not spoken.
+If you change or add a line: record it, put the mp3 file in voice/, the same file as data (base64) in voice.js, and its times in CLIPS (audio.js). Then run tools/stamp.py: it checks that both are the same. The game finds the file by itself. A character's line with no recording is shown but not spoken.
 In practice sentences, say "blank" for the gap.
 Write "am" with a small a. A capital "Am" is read as the letters A, M.
 ## Sir Leo: Jett (6IwYbsNENZgAB1dtBZDp), brave and warm

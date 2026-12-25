@@ -1,7 +1,7 @@
 # Puts the whole game into one file: grammar-knight-offline.html
 $r = "$PWD"; $utf8 = New-Object Text.UTF8Encoding $false
-# First every big file gets its mark (?v=...), so that devices fetch it again when it has changed. tools/stamp.py does the same.
-$ver = @{}; $sha = [Security.Cryptography.SHA1]::Create(); foreach ($d in 'lib', 'real', 'shapes') { foreach ($f in Get-ChildItem "$r\$d\*.js") { $ver["$d/$($f.Name)"] = '' } }; $ver['music.js'] = ''; $ver['voice1.js'] = ''; $ver['voice.js'] = ''
+# First every big file gets its mark (?v=...), so that devices fetch it again when it has changed. tools/stamp.py does the same, and it also checks that the mp3 files and the scripts with the sounds are the same: run it after a change to a sound.
+$ver = @{}; $sha = [Security.Cryptography.SHA1]::Create(); foreach ($d in 'lib', 'real', 'shapes') { foreach ($f in Get-ChildItem "$r\$d\*.js") { $ver["$d/$($f.Name)"] = '' } }; foreach ($d in 'music', 'voice') { foreach ($f in Get-ChildItem "$r\$d\*.mp3") { $ver["$d/$($f.Name)"] = '' } }
 $h = [IO.File]::ReadAllText("$r\index.html"); foreach ($k in @($ver.Keys)) { $ver[$k] = -join ($sha.ComputeHash([IO.File]::ReadAllBytes("$r\$k"))[0..3] | ForEach-Object { $_.ToString('x2') }) }
 $map = '/*VER*/{' + (($ver.Keys | Sort-Object | ForEach-Object { "'$_':'$($ver[$_])'" }) -join ',') + '}/*END*/'; $h = [regex]::Replace($h, '(?s)/\*VER\*/.*?/\*END\*/', $map); $h = [regex]::Replace($h, '(<script src="[\w/.-]+?)\?v=\w+"', '$1"')
 foreach ($k in $ver.Keys) { $h = $h.Replace("<script src=`"$k`"", "<script src=`"$k`?v=$($ver[$k])`"") }; [IO.File]::WriteAllText("$r\index.html", $h, $utf8)

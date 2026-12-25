@@ -26,9 +26,32 @@ function loadThen(sets, f, text = 'Getting the road ready...') {
 }
 let loadStop = null; // while the loading bar is there: stops the waiting (the button "Back to menu", or the back button of the phone)
 let restIn = false; // true when every file has arrived
-// Everything else, in the order in which it is needed. The voices of the first lesson (voice1.js) come right after the models of the story. The big recordings come late, so they do not slow down the models.
+// Everything else, in the order in which it is needed. The voices of the next lesson come right after the models of the story, the music later: see soundPlan().
 function loadRest(fast) {
   if (typeof SHAPE_SETS === 'undefined') return; const pics = n => d => { if (REAL.asked[n]) return d(); REAL.asked[n] = 1; more('real/' + (isNaN(n) ? n : 'w' + n) + '.js', 0, d); }, set = s => d => getSet(s, d), file = f => d => more(f, 0, d);
-  const road = ['road', 'dragon', 'princess'].map(set), first = ['all', 0].map(pics), list = [...(fast ? [...first, ...road] : [...road, ...first]), set('c_wizard'), file('voice1.js'), set('wear'), pics('scans'), file('music.js'), set('w1'), pics(1), file('voice.js'), ...['c_rosa', 'c_ninja', 'c_panda', 'c_gold', 'c_robot', 'c_artiea', 'w2'].map(set), pics(2), set('w3'), pics(3), set('w4'), pics(4)];
-  let busy = 0; const next = () => { const j = list.shift(); if (j) { busy++; j(() => { busy--; next(); }); } else if (!busy) restIn = true; }; next(); if (fast) { next(); next(); } // a fast line takes three files at a time
+  const folder = location.protocol === 'file:'; // a page from a folder may not read mp3 files, so there the sounds are in scripts
+  const road = ['road', 'dragon', 'princess'].map(set), first = ['all', 0].map(pics), list = [...(fast ? [...first, ...road] : [...road, ...first]), set('c_wizard'), ...(folder ? [file('voice1.js')] : [d => Sound.open(1, d)]), set('wear'), pics('scans'), ...(folder ? [file('music.js')] : [d => Sound.open(2, d)]), set('w1'), pics(1), ...(folder ? [file('voice.js')] : []), ...['c_rosa', 'c_ninja', 'c_panda', 'c_gold', 'c_robot', 'c_artiea', 'w2'].map(set), pics(2), set('w3'), pics(3), set('w4'), pics(4)];
+  let busy = 0; const next = () => { const j = list.shift(); if (j) { busy++; j(() => { busy--; next(); }); } else if (!busy && !restIn) { restIn = true; Sound.plan(); } }; next(); if (fast) { next(); next(); } // a fast line takes three files at a time
+}
+// WHICH SOUNDS. The files with every line that a chapter can say in one Standard, found with the list of lines in audio.js (CLIPS), in the order of the story.
+// If a line is not in this list, nothing is lost: it is fetched when it is spoken.
+const SAID = ['Yes!', 'Good thinking!', 'You looked first. Well done!', 'Not yet. Look again.', 'That word is fine.', 'Which word is wrong? Tap it.', 'Grumble wrote this. Which word is wrong? Tap it.', 'Now with less help. Think first, then choose.', 'Fix the sentence.', 'Nearly!'], SHOUTS = ['Take that!', 'Ouch!', 'Argh! My head!', 'Not again!', 'Help!'];
+const filesOf = texts => [...new Set(texts.filter(t => typeof t === 'string').map(t => plain(t)).filter(t => Sound.clips[t]).map(t => Sound.clips[t][0]))];
+const tipsOf = (ch, std) => QUESTIONS[ch][std].map((_, i) => TIPS[readQ(ch + '-' + std, i).tip]);
+function soundsOf(ch, std) {
+  const me = P, said = t => t && Sound.clips[plain(t)]; let lines, ask; P = { ...P, std }; try { lines = [...linesFor(CHAPTERS[ch], ch), ...(ch === 4 ? linesFor(ENDING, ch) : [])]; ask = lessonOf(ch).ask; } finally { P = me; }
+  const texts = lines.flatMap(x => Array.isArray(x) ? [x[1]] : x.m ? [x.m] : x.opts ? [x.ask, ...x.opts.map(o => plain(x.ask).replace('_', o)), x.tip] : [said(x.hint) ? x.hint : ask, x.t, x.spot, said(x.why) ? x.why : TIPS[x.tip || (x.fix || x.o.split('|')[0]).toLowerCase()]]);
+  return filesOf([...texts.slice(0, 1), ...SAID, ...texts, ...SHOUTS, ...tipsOf(ch, std)]);
+}
+// Now: this chapter. During its run: the next chapter too. In the menu: the chapter that comes next. Without a story: the rules of all five chapters.
+let app = matchMedia('(display-mode: standalone)').matches || !!navigator.standalone; addEventListener('appinstalled', () => { app = true; Sound.plan(); });
+function soundPlan(n) {
+  const all = [0, 1, 2, 3, 4], stds = [1, 2, 3], tune = Sound.track(n), story = R && R.story && (mode === 'run' || mode === 'scene' || mode === 'show'), l = [];
+  if (story) { l.push(...soundsOf(R.ch, P.std), 'fx', tune); if (mode === 'run' && R.ch < 4 && !R.intro) l.push(...soundsOf(R.ch + 1, P.std), Sound.track(R.ch + 1)); }
+  else if (mode === 'run' || mode === 'room') l.push('fx', tune, ...filesOf([...SHOUTS, ...(R && R.turns ? stds : [P.std]).flatMap(s => all.flatMap(ch => tipsOf(ch, s)))]), ...(mode === 'run' ? [Sound.track((n + 1) % 5)] : []));
+  else if (DB.cur) l.push(...soundsOf(P.open, P.std), 'fx', tune);
+  else l.push(...soundsOf(0, 1).filter(k => stds.every(s => soundsOf(0, s).includes(k))), 'fx', tune); // nobody has chosen a Standard yet: only what every Standard needs
+  // The game was added to the desktop or home screen, so it must work without internet: everything for the players of this device, last of all.
+  if (app && restIn) l.push(...new Set(Object.values(DB.players).map(p => p.std).flatMap(s => all.flatMap(ch => soundsOf(ch, s)))), ...all.map(Sound.track));
+  return [...new Set(l)];
 }

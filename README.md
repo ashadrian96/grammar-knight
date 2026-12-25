@@ -16,8 +16,8 @@ Based on the grammar lists in the Dokumen Kurikulum Tahun 1 (KP2027) and the DSK
 
 ## Play
 
-- **Online:** [ashadrian96.github.io/grammar-knight](https://ashadrian96.github.io/grammar-knight/). The menu opens after about 1 MB. The other models, pictures, music and voices (about 25 MB) follow while you are in the menu. They are then kept on the device: the next visit downloads only what has changed.
-- **Shortcut:** press **Add to desktop** in the menu (**Add to home screen** on a phone or tablet). After one full visit it also opens without internet, but playing with friends needs it.
+- **Online:** [ashadrian96.github.io/grammar-knight](https://ashadrian96.github.io/grammar-knight/). The menu opens after about 1 MB. The other models and pictures follow while you are in the menu. The voices and music of a chapter come when it is needed. They are then kept on the device: the next visit downloads only what has changed.
+- **Shortcut:** press **Add to desktop** in the menu (**Add to home screen** on a phone or tablet). After one full visit it also opens without internet, but playing with friends needs it. Opened from its own icon, the game also fetches the voices of all five chapters for its players: leave it open for a few minutes with internet. In a normal browser tab, a chapter that was never opened has no voices without internet, only the words.
 - **Volume:** press the speaker in the menu, or use the slider in the pause screen. It changes music, effects and voices together.
 - **Graphics:** press the gear in the menu, or **Graphics** in the pause screen. Choose Auto, Low, Medium, High or Ultra, or turn single effects on and off.
 - **Without internet:** download `grammar-knight-offline.html` and double-click it. It is the whole game in one file and works without internet.
@@ -67,8 +67,8 @@ Teachers: open [teacher-guide.html](https://ashadrian96.github.io/grammar-knight
 - `laser.js`: Artiea's hand laser and the explosions.
 - `act.js`: how the characters act: faces, feelings (`MOODS`), arm movements (`GESTURES`), and mouths that follow the voices.
 - `shows.js`: the short scenes in the story. `CUES` says which line starts which scene.
-- `audio.js`: sounds, music, and where each spoken line starts and ends. `voice1.js` (the story and the first lesson, loaded early) and `voice.js` (all the others) hold the recordings as data.
-- `music.js` and `music/`: the music and sound effects, and `CREDITS.md`, which says where they come from.
+- `audio.js`: sounds, music, and where each spoken line starts and ends. The recordings are the mp3 files in `voice/`. A device gets only the files that its chapter and Standard need (`soundPlan` in `load.js`), and during a run the ones for the next chapter. `voice1.js` and `voice.js` hold the same recordings as data, for the no-internet file and for `index.html` opened from a folder.
+- `music/`: the music and sound effects, `music.js`, the same as data, and `CREDITS.md`, which says where they come from.
 - `voice/`: the recordings, and `RECORDING-SCRIPT.md` for adding lines.
 - `blender/build_models.py`: builds the 3D models and writes `meshes.js`. Run it with Blender 4.5:
   `blender --background --factory-startup --python blender/build_models.py`
@@ -77,7 +77,7 @@ Teachers: open [teacher-guide.html](https://ashadrian96.github.io/grammar-knight
 - **Slow devices:** on Auto, the game lowers its own graphics when it runs slowly (first `fxSlower` in `fx.js`, then `lessRich` in `look.js`, then `lighten` in `game.js`). A preset that somebody chose stays as it is.
 - **Bad internet:** a file that does not arrive is asked for again until it is here (`look` and `more` in `index.html`, `loadThen` in `load.js`). The coins and the score of a run are saved when the game leaves the screen (`keepRun` in `game.js`), and the back button of a phone is a pause in a run (`popstate`).
 - `sw.js`: keeps the game's files on the device, so the next visit does not download them again and works without internet.
-- **After a change to a file in `real/`, `shapes/` or `lib/`, or to `music.js`, `voice1.js` or `voice.js`, run `python3 tools/stamp.py` (or `build.ps1`).** It marks the new files in `index.html`. Without it, devices keep using the old ones. The other files need no mark.
+- **After a change to a file in `real/`, `shapes/` or `lib/`, or to `music/`, `voice/`, `music.js`, `voice1.js` or `voice.js`, run `python3 tools/stamp.py` (or `build.ps1`).** It marks the new files in `index.html`. Without it, devices keep using the old ones. The other files need no mark.
 - `icons/` and `manifest.webmanifest`: the game icon for browser tabs and home screens, and the picture for shared links. Made by `tools/build_icons.py`; after a change, raise the `?i=2` in `index.html`, `manifest.webmanifest` and `build.ps1`.
 - `build.ps1`: makes `grammar-knight-offline.html` again after you change something. Paste its contents into PowerShell in this folder, or run it.
 

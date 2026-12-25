@@ -1126,7 +1126,7 @@ function keepFiles() {
   if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol) || typeof SHAPE_SETS === 'undefined') return; const at = f => new URL(f, location.href.split(/[?#]/)[0]).href, marked = f => at(f) + '?v=' + VER[f];
   navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.kept) keptAll = true; });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(reg => {
-    const send = () => { const big = Object.keys(VER), small = [...document.scripts].map(s => s.getAttribute('src')).filter(s => s && !s.includes('?v=')); reg.active.postMessage({ keep: [at('./'), ...small.map(at), ...['andika-400', 'andika-700', 'lilita'].map(f => at('lib/' + f + '.woff2')), at('icons/icon-48.png'), ...big.filter(f => f !== 'real/high.js' || REAL.ok.high).map(marked)], known: big.map(marked) }); };
+    const send = () => { const big = Object.keys(VER), small = [...document.scripts].map(s => s.getAttribute('src')).filter(s => s && !s.includes('?v=')); reg.active.postMessage({ keep: [at('./'), ...small.map(at), ...['andika-400', 'andika-700', 'lilita'].map(f => at('lib/' + f + '.woff2')), at('icons/icon-48.png'), ...big.filter(f => f.endsWith('.mp3') ? Sound.has(f) : f !== 'real/high.js' || REAL.ok.high).map(marked)], known: big.map(marked) }); };
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     const t = setInterval(() => { if (!restIn) return; clearInterval(t); setTimeout(send, 4000); if (F.depth && !REAL.ok.high) setTimeout(send, 30000); }, 1000); // after everything has arrived, so that it never slows the first start
   }).catch(() => {});
