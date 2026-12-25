@@ -82,7 +82,7 @@ function paintSky() {
   const v = camera.view && camera.view.enabled ? camera.view.offsetY / camera.view.fullHeight : 0;
   const hz = Math.min(.9, Math.max(.1, .5 - .5 * Math.tan(pitch - dip) / Math.tan(camera.fov * Math.PI / 360) - v + .015));
   // A jump or more speed only moves the picture up or down. It is painted again for a new place, view or screen size.
-  const key = [TH, innerWidth, innerHeight, camMode, REAL.ok[TH] ? 1 : 0, Math.round(camera.fov / 9)].join(); if (key === skyKey && Math.abs(hz - skyHz) < .12) { skyTex.offset.y = hz - skyHz; return; } skyKey = key; skyHz = hz;
+  const key = [TH, innerWidth, innerHeight, camMode, REAL.ok[TH] ? 1 : 0, Math.round(camera.fov / 9)].join(); if (key === skyKey && Math.abs(hz - skyHz) < .2) { skyTex.offset.y = hz - skyHz; return; } skyKey = key; skyHz = hz;
   const t = THEMES[TH], H = REAL.ok[TH] && !POCKET ? 960 : 640, W = Math.max(200, Math.round(H * innerWidth / innerHeight));
   if (skyTex) skyTex.dispose();
   skyTex = canvasTex(W, H, x => {
@@ -182,7 +182,7 @@ const gateBits = [0, 1, 2].map(i => {
   const g = new THREE.Group(); g.position.x = (i - 1) * LANE; g.add(solid(new THREE.Mesh(forge([['arch', { gate: '#f08a1c' }]]), world)));
   const tex = canvasTex(512, 320, () => {}), board = new THREE.Mesh(new THREE.PlaneGeometry(2.36, 1.48), new THREE.MeshBasicMaterial({ map: tex })); board.position.set(0, 3.93, .22);
   const door = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 2.9), new THREE.MeshBasicMaterial({ color: '#ffb648', transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false })); door.position.y = 1.45;
-  g.add(board, door); gates.add(g); return { g, tex, door };
+  g.add(board, door); gates.add(g); return { g, tex, door, board };
 });
 function sign(i, w, how = '', keep = false) {
   const b = gateBits[i], x = b.tex.image.getContext('2d'), c = how === 'good' ? '#13743e' : how === 'bad' ? '#d0211c' : VERB; x.fillStyle = how === 'good' ? '#e2f8e8' : how === 'bad' ? '#ffe5e2' : '#fffaf0'; x.fillRect(0, 0, 512, 320); x.strokeStyle = c; x.lineWidth = 26; x.strokeRect(13, 13, 486, 294);
@@ -227,10 +227,10 @@ function voiceNow() {
 function cheer(a, dt, k = 0) { const u = a.userData; if (u.mood !== 'joy') feel(a, 'joy'); u.hold = a === hero || Math.sin(T * 1.3 + k) > 0 ? 'up' : 'roar'; if (!u.hop && Math.sin(T * 4.4 + k * 2) > .8) hop(a, a === dragon ? .35 : .55, a !== dragon && Math.random() < .12 ? 1 : 0); perform(a, dt); }
 
 // ---------- Camera ----------
-let camMode = 'menu'; const camP = new THREE.Vector3(), camL = new THREE.Vector3(), camNow = new THREE.Vector3(), lookNow = new THREE.Vector3(); let shake = 0, camTo = null, camHome = 0; // camTo: a show moves the camera. camHome: it goes back.
+let camMode = 'menu'; const camP = new THREE.Vector3(), camL = new THREE.Vector3(), camNow = new THREE.Vector3(), lookNow = new THREE.Vector3(); let shake = 0, dip = 0, camTo = null, camHome = 0; // camTo: a show moves the camera. camHome: it goes back.
 const VA = new THREE.Vector3(); function shift(x, y) { if (x || y) camera.setViewOffset(innerWidth, innerHeight, -x * innerWidth, -y * innerHeight, innerWidth, innerHeight); else camera.clearViewOffset(); }
 function setCam(mode) {
-  camTo = null; camHome = 0; camMode = mode; const tall = innerWidth / innerHeight; camera.aspect = tall; camera.fov = mode === 'run' ? (tall < .8 ? 72 : tall < 1.2 ? 64 : 56) : 44;
+  dip = 0; camTo = null; camHome = 0; camMode = mode; const tall = innerWidth / innerHeight; camera.aspect = tall; camera.fov = mode === 'run' ? (tall < .8 ? 72 : tall < 1.2 ? 64 : 56) : 44;
   if (mode === 'menu') { const n = tall < .85, s = innerWidth <= 640; camP.set(1.2, 1.9, n ? (s ? 8.8 : 7.8) : 6.6); camL.set(n ? .9 : 0, 1.4, 0); shift(n ? (s ? .285 : .12) : Math.min(.2, (tall - .7) * .3), n ? (s ? 180 : 205) / innerHeight - (s ? .383 : .39) : .04); } // upright screen: his head is under the round buttons, and on a phone he stands to the right of the title
   if (mode === 'shop') { const n = innerWidth <= 640 && tall < 1; camP.set(0, 1.9, n ? 9.3 : tall < .85 ? 8.4 : 6.8); camL.set(0, 1.25, 0); shift(n ? 0 : -.27, n ? -.28 : 0); }
   if (mode === 'room') { const n = innerWidth <= 640 && tall < 1; camP.set(0, 2, n ? 14.5 : Math.max(9.5, 7.4 * innerHeight / (innerWidth * .46 - 12))); /* four knights fit beside the page */ camL.set(0, 1.3, 0); shift(n ? 0 : -.27, n ? -.3 : 0); }
@@ -976,6 +976,8 @@ function update(dt) {
   if (hintT > 0 && mode === 'run') { hintT -= dt; if (hintT <= 0) $('hint').hidden = true; }
   shake = Math.max(0, shake - dt * 1.6); const sh = shake * .3;
   if (camMode === 'run' && R) { camP.x = R.x * .62; camL.x = R.x * .5; camP.y = 4.7 + R.y * .16; const tall = innerWidth / innerHeight, f = (tall < .8 ? 72 : tall < 1.2 ? 64 : 56) + (calmMotion ? 0 : Math.min(12, (R.sp - 15) * .7) * Math.min(1, TS)); if (Math.abs(f - camera.fov) > .05) { camera.fov = lerp(camera.fov, f, dt * 3); camera.updateProjectionMatrix(); } }
+  // A wide screen: during a question the picture moves down, so that the words on the gates are not behind the question. If the question reaches too far down, the words also hang in the doorways.
+  if (camMode === 'run' && R && mode === 'run') { const on = innerWidth > innerHeight && R.phase !== 'run' && R.over <= 0; if (on && !dip) R.lowSign = $('quiz').getBoundingClientRect().bottom > innerHeight * .36; const want = on ? R.lowSign ? .14 : .11 : 0; if (dip !== want) { dip = Math.abs(want - dip) < .001 ? want : lerp(dip, want, dt * 7); shift(0, dip); } gateBits.forEach(b => { b.board.position.y = R.lowSign && innerWidth > innerHeight ? 2.05 : 3.93; }); }
   if (camMode === 'run') { camNow.copy(camP); lookNow.copy(camL); } else { const c = camTo, q = Math.min(1, dt * (c ? c.sp : 4)); camNow.lerp(c ? VA.set(...c.p) : camP, c || camHome ? q : 1); lookNow.lerp(c ? VA.set(...c.l) : camL, c || camHome ? q : 1); }
   camera.position.set(camNow.x + Math.sin(T * 60) * sh, camNow.y + Math.cos(T * 53) * sh, camNow.z); camera.lookAt(lookNow);
 }
