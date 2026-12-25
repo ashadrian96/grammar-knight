@@ -31,7 +31,7 @@ function adopt(text) {
   try {
     const now = JSON.parse(text), old = was.players || {}; for (const id in now.players || {}) {
       const q = now.players[id], p = DB.players[id]; if (!p) { DB.players[id] = q; continue; }
-      const more = q.coins - (old[id] ? old[id].coins : 0) || 0, owned = [...new Set([...p.owned, ...q.owned])], open = Math.max(p.open, q.open), learned = { ...p.learned, ...q.learned }, coins = Math.max(0, p.coins + more); Object.assign(p, p === P ? {} : q, { coins, owned, open, learned });
+      const more = q.coins - (old[id] ? old[id].coins : 0) || 0, owned = [...new Set([...p.owned, ...q.owned])], open = Math.max(p.open, q.open), learned = { ...p.learned, ...q.learned }, stars = { ...p.stars }, coins = Math.max(0, p.coins + more); for (const k in q.stars || {}) stars[k] = Math.max(stars[k] || 0, q.stars[k]); Object.assign(p, p === P ? {} : q, { coins, owned, open, learned, stars });
     }
     const has = new Set(DB.scores.map(s => JSON.stringify(s))); DB.scores.push(...(now.scores || []).filter(s => !has.has(JSON.stringify(s))));
   } catch (e) {}
