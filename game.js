@@ -549,7 +549,10 @@ $('nextBtn').onclick = () => S && nextLine(); $('skip').onclick = () => S && ski
 // ---------- Grumble gets hurt ----------
 // A right answer sends a gold star at him. When it lands: the world stops for a moment, he flashes red, is pushed back,
 // wobbles, shuts his eyes, sees stars, cries out, and his health bar drops. At half health he has a bump and a plaster.
-const DG = { hurt: 0, red: 0, bump: false, ko: 0 }, HURT = 1.25, shots = []; let stop = 0;
+const DG = { hurt: 0, red: 0, bump: false, ko: 0 }, HURT = 1.25, shots = []; let stop = 0, stopN = 0, shakeT = 0;
+// A hit stops the picture for a moment: at least two frames, so that it is also there on a slow phone. buzz(): the phone shakes a little, only with the sound on.
+function freeze(s) { if (!calmMotion) { stop = Math.max(stop, s); stopN = 2; } }
+function buzz(ms) { try { if (!calmMotion && DB.sound && byTouch && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 function starShot(x, y, z, land, cols) { if (hero.userData.laser && !cols) return blastDragon(land); cols = cols || ['#ffe14d', '#ffffff']; shots.push({ t: 0, x, y, z, land, cols }); }
 function moveShots(dt) {
   for (let i = shots.length - 1; i >= 0; i--) {
@@ -559,7 +562,7 @@ function moveShots(dt) {
   }
 }
 function hurtDragon(big, cols = ['#ffe14d', '#ff8a3c', '#ffffff']) {
-  const p = dragon.position; DG.hurt = big ? HURT : .7; DG.red = RED; stop = calmMotion ? 0 : big ? .1 : .05; if (!calmMotion) shake = big ? .55 : .3;
+  const p = dragon.position; DG.hurt = big ? HURT : .7; DG.red = RED; freeze(big ? .1 : .05); if (!calmMotion) shake = big ? .55 : .3;
   Sound.fx('thud'); Sound.clip(big && S ? 'Ouch!' : pick(['Ouch!', 'Argh! My head!', 'Not again!'])); burst(p.x, p.y + 2.2 * dragon.scale.x, p.z + 1.6, cols, big ? 44 : 20, big ? 9 : 6);
   for (let i = 0; i < 6; i++) bit(p.x + rnd(-1, 1), p.y + rnd(1, 3), p.z + 1, rnd(-3, 3), rnd(2, 5), rnd(0, 3), '#b48cf0', .26, 1.1, 9);
 }
@@ -693,14 +696,16 @@ function ask() {
   $('quiz').className = ''; $('quiz').hidden = false; $('tip').hidden = true; $('answers').hidden = false; $('q').innerHTML = paint(g.q.s); $('keyWhen').hidden = !g.q.s.includes('{');
   $('answers').innerHTML = g.words.map(w => `<button>${esc(w)}</button>`).join(''); [...$('answers').children].forEach((b, i) => b.onclick = () => { b.blur(); if (mode !== 'run' || R.phase !== 'ask') return; if (R.lane !== i) goLane(i); else if (R.safe || R.chose) dash(); else choose(); });
   if (R.clue && !R.safe) { R.clue--; R.shut = pick([0, 1, 2].filter(i => g.words[i] !== g.q.a)); $('answers').children[R.shut].className = 'crossed'; sign(R.shut, g.words[R.shut], 'bad'); hint('Magic clue: one gate is closed!', 1.6); }
-  R.chose = false; $('goBtn').hidden = !R.safe; $('goBtn').classList.remove('gone'); if (R.safe) { R.asked--; $('quiz').className = 'safe'; $('slowmo').style.opacity = 0; if (!R.teach) hint('Safe gate: no clock! Choose, then go.', 9); }
-  mark(); Sound.say(plain(g.q.s).replace('_', ', blank, ')); if (!P.asked && !R.safe) { P.asked = 1; hint('Run to the gate with the right word!', 3); } else if (!R.safe && R.shut < 0 && (P.up || 0) < 3) { P.up = (P.up || 0) + 1; hint(TOUCH ? 'Swipe up to go fast!' : 'Press ↑ to go fast!', 4); }
+  R.chose = false; R.still = R.told = R.idle = 0; R.haste = 1; $('goBtn').hidden = !R.safe; $('goBtn').classList.remove('gone'); if (R.safe) { R.asked--; $('quiz').className = 'safe'; $('slowmo').style.opacity = 0; if (!R.teach) hint('Safe gate: no clock! Choose, then go.', 9); }
+  mark(); Sound.say(plain(g.q.s).replace('_', ', blank, ')); if (!P.asked && !R.safe) { P.asked = 1; hint('Run to the gate with the right word!', 3); } 
 }
-function mark() { [...$('answers').children].forEach((b, i) => b.classList.toggle('on', i === R.lane)); gateBits.forEach((b, i) => { b.door.material.opacity = i === R.lane ? .75 : .3; }); }
+function mark() { [...$('answers').children].forEach((b, i) => b.classList.toggle('on', i === R.lane && (R.chose || !!R.safe))); gateBits.forEach((b, i) => { b.door.material.opacity = i === R.lane ? .75 : .3; }); }
 // The Go button comes when the pupil has chosen a word, so nobody runs before looking at the answers. It goes away in a dash.
-function choose() { R.chose = true; if (R.live) liveDid('pick'); $('goBtn').hidden = false; $('goBtn').classList.remove('gone'); }
+function choose() { if (!R.chose && !R.safe) { if (R.shut < 0 && (P.up || 0) < 3) { P.up = (P.up || 0) + 1; hint(byTouch ? 'Swipe up to go fast!' : 'Press ↑ to go fast!', 4); } else if (R.told) $('hint').hidden = true; } R.chose = true; R.still = 0; R.haste = 1; /* a new lane ends the faster run at once */ mark(); if (R.live) liveDid('pick'); $('goBtn').hidden = false; $('goBtn').classList.remove('gone'); }
 $('goBtn').onclick = () => { $('goBtn').blur(); dash(); };
-function dash() { runOn(); if (mode !== 'run' || R.phase !== 'ask' || R.dash) return; R.dash = true; if (R.live) liveDid('go'); $('goBtn').classList.add('gone'); R.bonus = Math.round(Math.min(R.q, QT[R.std]) * 10); Sound.fx('dash'); }
+// At a gate with a clock nobody can go before he has chosen a word. A tap on the word in front of him is a choice too.
+function pickHint() { R.told = 1; hint('Choose a word! ' + (byTouch ? 'Tap it.' : 'Press 1, 2 or 3.'), 2); }
+function dash() { runOn(); if (mode !== 'run' || R.phase !== 'ask' || R.dash) return; if (!R.safe && !R.chose) return pickHint(); R.dash = true; if (R.live) liveDid('go'); $('goBtn').classList.add('gone'); R.bonus = Math.round(Math.min(R.q, QT[R.std]) * 10); Sound.fx('dash'); }
 // The chapter is not finished yet, so the road goes on to one more gate.
 function moreGate() { R.n--; R.next = segment(); const k = NEED - R.chRight; $('tip').innerHTML += `<small>${k > 0 ? `Grumble is still strong! ${k} more right ${k > 1 ? 'answers' : 'answer'} to go.` : 'Grumble is still flying. Hit him one more time!'}</small>`; }
 function judge() {
@@ -751,18 +756,18 @@ function hud() {
 // You can always change lanes, also in a dash. A new lane stops the dash.
 function goLane(l) { l = Math.max(0, Math.min(2, l)); if (l === R.lane || R.over > 0 || notNow('move')) return; didIt('move'); R.lane = l; R.dash = false; Sound.fx('lane'); if (R.phase === 'ask') { mark(); choose(); } }
 // Nothing is on the road between a question and its gate, so there up means go.
-function jump() { if (R.phase === 'ask') { if (!R.safe && R.over <= 0) P.up = 3; return dash(); } if (notNow('jump')) return; if (R.y <= .01 && R.over <= 0) { didIt('jump'); R.vy = 11.6; R.y = .02; R.slide = 0; Sound.fx('jump'); } }
-function duck() { if (R.over > 0 || notNow('duck')) return; didIt('duck'); if (R.y > .05) R.vy = -16; if (R.slide <= 0) Sound.fx('slide'); R.slide = .75; }
+function jump() { if (R.phase === 'ask') { if (R.still < (R.chose ? byTouch ? .25 : 0 : .4)) return; /* he was still jumping, or the thumb slipped */ if (!R.safe && !R.chose) return pickHint(); if (!R.safe && R.over <= 0) P.up = 3; return dash(); } if (notNow('jump')) return; if (R.y > .01) R.buf = .18; /* pressed a little too early: he jumps when he lands */ if (R.y <= .01 && R.over <= 0) { didIt('jump'); R.vy = 11.6; R.y = .02; R.slide = 0; Sound.fx('jump'); } }
+function duck() { if (R.over > 0 || notNow('duck')) return; didIt('duck'); R.buf = 0; if (R.y > .05) R.vy = -16; if (R.slide <= 0) Sound.fx('slide'); R.slide = .75; }
 const act = { left: () => goLane(R.lane - 1), right: () => goLane(R.lane + 1), up: jump, down: duck, sword, shield };
 
 function hit(e) {
   if (R.live && P.known[LIVEFOR[e.type]]) { delete P.known[LIVEFOR[e.type]]; save(); }
   const soft = R.story && R.ch === 0 && R.hearts <= 2; // chapter 1: only a wrong answer can take the last two hearts
-  R.guard = !R.safe && !soft && R.armour > 0; if (!R.guard) HA.red = RED; R.trip = .7; R.inv = 1.5; e.gone = .01; Sound.fx('hit'); if (!calmMotion) shake = .6; burst(e.x, 1, 0, ['#fff', '#ffe14d', '#c9d3e6'], 16, 6); R.sp *= .6; R.secs = Math.max(0, R.secs - 6);
+  R.guard = !R.safe && !soft && R.armour > 0; if (!R.guard) HA.red = RED; R.trip = .7; R.inv = 1.5; R.buf = 0; e.gone = .01; Sound.fx('hit'); freeze(.09); buzz(60); if (!calmMotion) shake = .6; burst(e.x, 1, 0, ['#fff', '#ffe14d', '#c9d3e6'], 16, 6); R.sp *= .6; R.secs = Math.max(0, R.secs - 6);
   if (R.safe || soft) hint(e.type === 'foe' || e.type === 'crate' ? 'No heart lost. ' + useSword : e.type === 'ball' ? 'No heart lost. ' + useShield : 'No heart lost. Try the next one!', 1.4); else if (R.armour > 0) { R.armour--; hint('Magic armour saved you!', 1.2); } else { R.hearts--; R.bumps++; if (e.type === 'foe' || e.type === 'crate') hint(useSword, 1.4); if (e.type === 'ball') hint(useShield, 1.4); if (R.hearts <= 0) R.over = 1.6; } hud();
 }
 function smash(e) {
-  const foe = e.type === 'foe'; if (foe) redden(e.m, true); e.gone = .01; R.slain++; addCoins(3); R.score += 20; if (hero.userData.laser) boom(e.x, 1.1, e.m.position.z + .4, foe ? 1.8 : 1.5, e.w); else Sound.fx(foe ? 'bonk' : 'crack'); stop = Math.max(stop, calmMotion ? 0 : .035); burst(e.x, 1, e.m.position.z, foe ? ['#23a890', '#a8f0d2', '#fff'] : ['#b87742', '#ffc928', '#7a4a26'], 18, 7);
+  const foe = e.type === 'foe'; if (foe) redden(e.m, true); e.gone = .01; R.slain++; addCoins(3); R.score += 20; if (hero.userData.laser) boom(e.x, 1.1, e.m.position.z + .4, foe ? 1.8 : 1.5, e.w); else Sound.fx(foe ? 'bonk' : 'crack'); freeze(.06); buzz(20); if (!calmMotion) shake = Math.max(shake, .18); burst(e.x, 1, e.m.position.z, foe ? ['#23a890', '#a8f0d2', '#fff'] : ['#b87742', '#ffc928', '#7a4a26'], 18, 7);
   if (!R.said && foe) { R.said = 1; Sound.clip('Take that!', by(CHARS, P.eq.char).rate); }
 }
 const TOUCH = matchMedia('(pointer: coarse)').matches, useSword = 'Use your sword!' + (TOUCH ? ' Tap the right side.' : ''), useShield = 'Use your shield!' + (TOUCH ? ' Tap the left side.' : '');
@@ -829,20 +834,21 @@ function liveKnow(k) { P.known[k] = (P.known[k] || 0) + 1; if (liveAt.e) liveAt.
 
 function runStep(dt) {
   // Speed of time. A question slows the world so that the gate arrives exactly when the time is up.
-  const goal = topSpeed() * (R.road ? MP.pace() : 1); let want = 1, left = R.gate.w - R.d; stop -= dt;
+  const goal = topSpeed() * (R.road ? MP.pace() : 1); let want = 1, left = R.gate.w - R.d; stop -= dt; const still = stop > 0 || stopN > 0, go = still ? 0 : dt; stopN--;
   // With friends: 3, 2, 1, go! Everybody starts together.
   if (R.hold > 0) { if (R.turns) R.hold -= dt; else { R.from = R.from || performance.now(); R.hold = 3 - (performance.now() - R.from) / 1000; } const n = Math.ceil(R.hold); if (n <= 0) { $('turn').hidden = true; hint('Go!', .9); Sound.fx('faster'); } else if (n !== R.count) { R.count = n; $('turnNum').textContent = n; Sound.fx('tick'); } }
+  if (R.phase === 'ask') { R.still += dt; if (R.still > 2 && !R.chose && !R.safe && !R.told && $('hint').hidden && !R.live) pickHint(); } // R.still: how long he has been in this lane
   if (R.back > 0) { const b = Math.min(R.back, dt * 34); R.back -= b; R.d -= b; left += b; }
-  if (R.phase === 'ask' && R.safe) { want = R.dash ? 1.7 : Math.max(0, Math.min(.7, (left - 14) / 12)); R.step += dt * 7; } else if (R.phase === 'ask') { R.q -= dt * (R.dash ? 0 : 1); want = R.dash ? 1.7 : Math.max(0, left) / Math.max(.02, R.q) / R.sp; } else if (R.phase === 'told' && R.miss.length && $('quiz').className === 'bad') want = R.wait > 1 ? .08 : 1;
+  if (R.phase === 'ask' && R.safe) { want = R.dash ? 1.7 : Math.max(0, Math.min(.7, (left - 14) / 12)); R.step += dt * 7; } else if (R.phase === 'ask') { R.haste = lerp(R.haste, R.chose && R.still > 1.2 && !P.slow && (!R.road || R.turns) ? 1.5 : 1, Math.min(1, dt * 5)); /* he has chosen and stays there: a little faster */ R.q -= dt * (R.dash ? 0 : R.haste); want = R.dash ? 1.7 : R.haste * Math.max(0, left) / Math.max(.02, R.q) / R.sp; } else if (R.phase === 'told' && R.miss.length && $('quiz').className === 'bad') want = R.wait > 1 ? .08 : 1;
   // First run: stop where the right move, made now, always works.
   if (R.phase === 'run' && R.tut.length) { const t = R.tut[0], z = t.w - R.d; if (z < -1) R.tut.shift(); else if (R.coach || z < (t.k === 'sword' ? 4 : .6 + R.sp * .36) + R.sp / 10 && !(t.k === 'move' && R.lane !== 1)) { want = 0; if (!R.coach) coach(R.coach = t.k); R.step += dt * 7; } }
   if (R.teach && R.phase === 'ask') { R.look += dt; coach(R.dash ? '' : R.chose || R.look > 7 ? 'go' : 'pick'); }
   if (R.live) liveStep();
-  if (R.over > 0 || R.hold > 0) want = 0; TS = R.phase === 'ask' && !R.dash && R.q < R.qt - .4 ? want : lerp(TS, want, dt * (want < TS ? 11 : 4)); const s = stop > 0 ? 0 : dt * TS;
+  if (R.over > 0 || R.hold > 0) want = 0; TS = R.phase === 'ask' && !R.dash && R.q < R.qt - .4 ? want : lerp(TS, want, dt * (want < TS ? 11 : 4)); const s = still ? 0 : dt * TS;
   if (R.phase === 'run') R.secs += s; R.sp = lerp(R.sp, goal, dt * 1.5); const v = R.sp * s; R.v = dt > 0 ? v / dt : 0; R.d += v; if (!R.safe || R.phase !== 'ask') R.score += v * .5; R.step += v; left -= v;
   for (const k in R.pow) if (R.phase !== 'ask') R.pow[k] -= s; R.inv -= dt; R.trip -= dt;
   // The knight
-  R.x = lerp(R.x, (R.lane - 1) * LANE, dt * 14); if (R.y > 0) { const j = R.phase === 'ask' || R.coach ? dt * .6 : s; R.vy -= 31 * j; R.y += R.vy * j; if (R.y <= 0) { R.y = 0; R.land = .2; burst(R.x, .1, .2, by(TRAILS, P.eq.trail).cols, 5, 2); } } R.slide -= R.phase === 'ask' || R.coach ? dt * .6 : s;
+  R.x = lerp(R.x, (R.lane - 1) * LANE, dt * 14); if (R.y > 0) { const j = R.phase === 'ask' || R.coach ? dt * .6 : s; R.vy -= 31 * j; R.buf -= dt; R.y += R.vy * j; if (R.y <= 0) { R.y = 0; R.land = .2; if (R.buf > 0 && R.phase !== 'ask') jump(); burst(R.x, .1, .2, by(TRAILS, P.eq.trail).cols, 5, 2); } } R.slide -= R.phase === 'ask' || R.coach ? dt * .6 : s;
   const u = hero.userData, ph = R.step * .72, run = R.over > 0 ? 0 : 1, sl = R.slide > 0 && R.y < .3;
   hero.position.set(R.x, 0, 0); hero.rotation.y = Math.PI; hero.visible = !(R.guard && R.inv > 0 && R.over <= 0 && Math.floor(R.inv * 14) % 2);
   u.g.position.y = R.y + (sl ? u.rig.slide : R.y > 0 ? 0 : Math.abs(Math.sin(ph)) * .15 * run); u.g.rotation.set(sl ? -1.15 : R.over > 0 ? 0 : .16 * run, 0, (R.x - (R.lane - 1) * LANE) * -.15 + (R.trip > 0 ? Math.sin(R.trip * 26) * .16 : 0));
@@ -855,7 +861,7 @@ function runStep(dt) {
   else armsTo(u, [-sw * .75, 0, -.24], [sw * .55, 0, .34], st || AIM.run, dt * 24);
   u.head.rotation.set(sl ? .8 - HA.k * .75 : air ? -.12 - up * .12 : -.08, 0, 0);
   wings(u, air ? 1 : R.over > 0 ? .1 : 0, dt, air ? Math.sin(T * 16) * .1 : run * Math.sin(ph) * .03);
-  if (u.cape) u.cape.rotation.x = .35 + run * .5 + Math.sin(R.step * .8) * .1; hero.children[1].scale.setScalar(1.3 - Math.min(.7, R.y * .3)); poseArms(dt);
+  if (u.cape) u.cape.rotation.x = .35 + run * .5 + Math.sin(R.step * .8) * .1; hero.children[1].scale.setScalar(1.3 - Math.min(.7, R.y * .3)); poseArms(go);
   if (u.bones) { u.body.rotation.y = 0; u.head.rotation.set(-.08, 0, 0); u.act = { t: T, y: R.y, vy: R.vy, run, sl, bob: Math.abs(Math.sin(ph)) * .15 * run, cut: HA.slash, trip: R.trip, lean: (R.x - (R.lane - 1) * LANE) * -.15, hits: R.blocked, spin: R.spin > 0, left: R.slide }; } // Sir Leo's bones do the rest: actMix() in anime.js
   if (Math.random() < s * (P.eq.trail === 'none' ? 9 : 42) && R.y < .2) bit(R.x + rnd(-.35, .35), rnd(.1, P.eq.trail === 'none' ? .2 : .7), .5, rnd(-.6, .6), rnd(.5, 2.2), 0, pick(by(TRAILS, P.eq.trail).cols), P.eq.trail === 'none' ? .16 : .27, .6, 3);
   if (R.sp > 21 && TS > .8 && !calmMotion && Math.random() < s * (R.sp - 18) * 2) bit(pick([-1, 1]) * rnd(4.5, 8), rnd(1, 6), -28, 0, 0, 20, '#ffffff', .1, 1, 0);
@@ -866,7 +872,7 @@ function runStep(dt) {
   const reach = 3.2 + R.sp * .15, gun = hero.userData.laser ? aimGun(reach * 2.2) : null; let fire = false, foeNear = false;
   for (let i = live.length - 1; i >= 0; i--) {
     const e = live[i], z = R.d - e.w, dx = Math.abs(e.x - R.x); if (e.type === 'deco') continue;
-    if (e.gone) { if (e.m.children[0]) e.m.children[0].visible = false; /* his shadow does not fly away with him */ e.gone += dt; e.y += dt * 14; e.x += dt * (e.x >= R.x ? 11 : -11); e.w += dt * 14; e.m.rotation.x += dt * 11; e.m.rotation.z += dt * 7; if (e.gone > .8) drop(i); continue; }
+    if (e.gone) { if (e.m.children[0]) e.m.children[0].visible = false; /* his shadow does not fly away with him */ e.gone += go; e.y += go * 14; e.x += go * (e.x >= R.x ? 11 : -11); e.w += go * 14; e.m.rotation.x += go * 11; e.m.rotation.z += go * 7; if (e.gone > .8) drop(i); continue; }
     if (e.type === 'coin') {
       e.m.rotation.y = T * 3.4 + e.w * .25;
       if (R.pow.magnet > 0 && z > -11 && z < 1) { e.x = lerp(e.x, R.x, dt * 11); e.y = lerp(e.y, R.y + 1, dt * 11); }
@@ -879,13 +885,15 @@ function runStep(dt) {
       const far = Math.max(34, R.sp * 1.7), k = -z / far; if (k > 1) { e.y = -50; continue; } if (dx < 1.4 && z < 0) fire = true; if (!e.lit) { e.lit = 1; R.spit = .45; Sound.fx('fire'); }
       e.fly = [lerp(e.x, dragon.position.x, k), 1.2 + (dragon.position.y + 1.4) * k * k, dragon.position.z * k]; e.y = e.fly[1]; e.m.rotation.z = T * 9; e.m.scale.setScalar(.55); if (Math.random() < dt * 40) bit(...e.fly, rnd(-1, 1), rnd(0, 2), -4, pick(['#ff5a1f', '#ffb02e', '#ffe14d']), .3, .4, 0);
       if (z > -1.1 && dx < 1.4 && R.over <= 0) {
-        if (HA.block > 0) { R.blocked++; R.score += 30; addCoins(3); Sound.fx('clang'); stop = calmMotion ? 0 : .05; for (let i = 0; i < 12; i++) { const a = i * .524 + rnd(-.2, .2), c = Math.cos(a), q = Math.sin(a); bit(R.x + c * 1.45, 1.3 + q * 1.45, -1.2, c * 4.5, q * 4.5 + 1.5, -1, pick(['#6fd6ff', '#ffffff', '#ffb02e']), rnd(.18, .34), .45, 6); } /* along the edge, so that the knight can be seen */ starShot(R.x, 1.4, -1.4, () => { wound(.5); hurtDragon(false, ['#ff5a1f', '#ffb02e', '#ffe14d']); }, ['#ff5a1f', '#ffb02e']); drop(i); }
+        if (HA.block > 0) { R.blocked++; R.score += 30; addCoins(3); Sound.fx('clang'); freeze(.07); buzz(25); if (!calmMotion) shake = Math.max(shake, .25); for (let i = 0; i < 12; i++) { const a = i * .524 + rnd(-.2, .2), c = Math.cos(a), q = Math.sin(a); bit(R.x + c * 1.45, 1.3 + q * 1.45, -1.2, c * 4.5, q * 4.5 + 1.5, -1, pick(['#6fd6ff', '#ffffff', '#ffb02e']), rnd(.18, .34), .45, 6); } /* along the edge, so that the knight can be seen */ starShot(R.x, 1.4, -1.4, () => { wound(.5); hurtDragon(false, ['#ff5a1f', '#ffb02e', '#ffe14d']); }, ['#ff5a1f', '#ffb02e']); drop(i); }
         else if (R.inv <= 0 && z > -.4) { hit(e); drop(i); }
       } else if (z > 2) drop(i);
     } else {
+      // The cut has caught it: it cannot hurt him any more. It comes to the blade, and breaks when the blade is there.
+      if (e.cut) { e.cut += go; if (z < -3) e.w -= go * 8; else if (z > -1.7) e.w = R.d + 1.7; if (SLASH - HA.slash >= .15 && z > -2.6 - R.sp * .03 || e.cut > .24) smash(e); continue; }
       const foe = e.type === 'foe'; if (foe && !e.gone) { e.y = Math.abs(Math.sin(T * 7 + e.x)) * .22; e.m.rotation.z = Math.sin(T * 7 + e.x) * .08; }
       if ((foe || e.type === 'crate') && dx < 1.4 && z > -reach * 2.2 && z < 0) foeNear = true;
-      if ((foe || e.type === 'crate') && (hero.userData.laser ? e === gun : HA.slash > .02 && z > -reach && z < 1 && dx < 1.7)) { smash(e); continue; }
+      if ((foe || e.type === 'crate') && (hero.userData.laser ? e === gun : !e.cut && HA.slash > .02 && z > -reach && z < 1 && dx < 1.7)) { if (hero.userData.laser || z > -1.7) smash(e); else e.cut = .001; continue; }
       if (R.inv <= 0 && R.over <= 0 && Math.abs(z) < .75 && dx < 1.45 && (e.type === 'low' ? R.y < .72 : e.type === 'high' ? !sl : e.type === 'crate' ? R.y < 1.5 : R.y < 2.6)) hit(e);
     }
   }
@@ -898,7 +906,7 @@ function runStep(dt) {
   else if (R.phase === 'ask') {
     const k = Math.max(0, R.q / R.qt); $('tbar').style.transform = `scaleX(${k})`; $('quiz').classList.toggle('low', k < .35);
     const t = Math.ceil(R.q); if (t < R.tick && !R.dash) { R.tick = t; if (t > 0) Sound.fx('tick'); }
-    if (R.back <= 0 && (left <= .05 || R.q <= 0)) judge();
+    if (R.back <= 0 && (left <= .05 || R.q <= 0)) { if (R.chose || R.safe || R.idle || R.road && !R.turns) judge(); else { R.idle = 1; R.back = 15; R.q = R.qt * .5; R.tick = 4; pickHint(); } } // no choice yet: the first time he goes back a little and gets half the time again
   }
   if (R.phase === 'told') {
     R.wait -= dt; if (R.moss && (R.moss.t -= dt) <= 0) { Sound.say(R.moss.say, 1, 'Wizard Moss'); R.moss = null; } if (left < -4.5) gates.visible = false;
@@ -962,30 +970,41 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 addEventListener('keydown', e => {
   const k = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ' ': 'sword', x: 'sword', f: 'shield', c: 'shield' }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
   if (e.repeat && e.key === 'Enter' && mode !== 'run') return e.preventDefault(); // a held key presses a button only once
-  if (mode === 'run') { if (k) { e.preventDefault(); if (!e.repeat) act[k](); } else if (e.key === 'Enter') { e.preventDefault(); dash(); } else if (/^[123]$/.test(e.key)) goLane(+e.key - 1); else if (e.key === 'Escape' || e.key === 'p') pause(); else if (e.key === 'h' || e.key === 'H') hideTutorial(); }
+  if (mode === 'run') { if (k) { e.preventDefault(); if (!e.repeat) act[k](); } else if (e.key === 'Enter') { e.preventDefault(); if (R.phase === 'ask' && !R.safe && !R.chose) choose(); /* the first Enter takes the word in front of him, the second one goes */ else dash(); } else if (/^[123]$/.test(e.key)) { const l = +e.key - 1; if (R.phase === 'ask' && l === R.lane && !R.chose) choose(); else goLane(l); } else if (e.key === 'Escape' || e.key === 'p') pause(); else if (e.key === 'h' || e.key === 'H') hideTutorial(); }
   else if (mode === 'show') { if (/^(Enter| |Escape)$/.test(e.key) && !e.repeat) { e.preventDefault(); endShow(); } }
   else if (!$('gfx').hidden && e.key === 'Escape') gfxBack();
   else if (mode === 'pause' && e.key === 'Escape') $('goOn').click();
   else if (mode === 'scene' && (e.key === 'Enter' || e.key === ' ') && !e.target.closest('button') && !$('nextBtn').hidden) { e.preventDefault(); if (!e.repeat) nextLine(); }
 });
 // Swipe to move. Tap the right side for the sword and the left side for the shield, the same sides as the two buttons. A mouse click is always the sword. One finger can make several moves without lifting, if each one has a new direction.
-let sw = null;
-// One hand can hold the shield button while the other hand swipes. A swipe that starts on an answer does not also choose that answer.
-let swiped = false;
-addEventListener('pointerdown', e => { if (mode === 'show') return endShow(); if (mode !== 'run') return; Sound.start(); swiped = false; if (sw && !e.isPrimary && !(sw.btn && !sw.dir)) return; sw = { id: e.pointerId, x: e.clientX, y: e.clientY, dir: '', btn: !!e.target.closest('button') }; });
+// Each finger is followed on its own, so one thumb can rest or swipe while the other one taps. A swipe that starts on an answer does not also choose that answer.
+// A thumb draws a curve: "right" often ends in "up". So a finger that is still moving gives a turn to the side only after a short rest (SWIPE.rest). Back the other way works at once.
+const fingers = new Map(), SWIPE = { far: 26, near: 12, rest: 160, tap: 400 }, /* px, px, ms, ms */ wayOf = (x, y) => Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'), acrossWay = d => d === 'left' || d === 'right';
+let swiped = false, helped = -1e9;
+addEventListener('pointerdown', e => { if (mode === 'show') return endShow(); if (mode !== 'run') return; Sound.start(); swiped = false; if (e.isPrimary) fingers.clear(); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp, at: e.timeStamp, dir: '', btn: e.target.closest('button') }); });
 // During a run a tap is only for the game. Without this, some phones zoom in on two quick taps.
 addEventListener('touchstart', e => { if (mode === 'run' && e.cancelable && !e.target.closest('button')) e.preventDefault(); }, { passive: false });
 // The second tap of a double tap must not press a button on the screen that has just opened.
-addEventListener('click', e => { if (e.isTrusted && e.detail && e.timeStamp - shownAt < 350) { e.stopPropagation(); e.preventDefault(); return; } if (swiped && mode === 'run' && e.target.closest('#answers,#hideTut')) { e.stopPropagation(); e.preventDefault(); } swiped = false; }, true);
+addEventListener('click', e => { if (e.isTrusted && Math.abs(e.timeStamp - helped) < 400) { e.stopPropagation(); e.preventDefault(); return; } if (e.isTrusted && e.detail && e.timeStamp - shownAt < 350) { e.stopPropagation(); e.preventDefault(); return; } if (swiped && mode === 'run' && e.target.closest('#answers,#hideTut')) { e.stopPropagation(); e.preventDefault(); } swiped = false; }, true);
 addEventListener('pointermove', e => {
-  if (!sw || e.pointerId !== sw.id || mode !== 'run') return; const x = e.clientX - sw.x, y = e.clientY - sw.y; if (Math.max(Math.abs(x), Math.abs(y)) < 26) return;
-  const d = Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'); sw.x = e.clientX; sw.y = e.clientY; if (d !== sw.dir) { sw.dir = d; act[d](); }
+  const f = fingers.get(e.pointerId); if (!f || mode !== 'run') return; const x = e.clientX - f.x, y = e.clientY - f.y; if (Math.max(Math.abs(x), Math.abs(y)) < SWIPE.far) return;
+  const d = wayOf(x, y), took = e.timeStamp - f.at; f.x = e.clientX; f.y = e.clientY; f.at = e.timeStamp; if (d === f.dir || f.dir && acrossWay(d) !== acrossWay(f.dir) && took < SWIPE.rest) return; f.dir = d; act[d]();
 });
-addEventListener('pointerup', e => { if (!sw || e.pointerId !== sw.id) return; swiped = !!sw.dir; if (!sw.dir && !sw.btn && mode === 'run' && !(R.safe && R.phase === 'ask')) (e.pointerType !== 'mouse' && e.clientX < innerWidth / 2 ? shield : sword)(); sw = null; }); addEventListener('pointercancel', e => { if (sw && e.pointerId === sw.id) sw = null; });
+addEventListener('pointerup', e => {
+  const f = fingers.get(e.pointerId); if (!f) return; fingers.delete(e.pointerId); swiped = !!f.dir; if (f.dir || mode !== 'run') return;
+  const x = e.clientX - f.x, y = e.clientY - f.y, a = Math.abs(x), b = Math.abs(y), mouse = e.pointerType === 'mouse';
+  // The browser makes no click for a second finger, so an answer gets it here.
+  if (f.btn) { if (!e.isPrimary && f.btn.closest('#answers,#goBtn') && Math.max(a, b) < SWIPE.far) { helped = e.timeStamp; f.btn.click(); } return; }
+  // A short quick swipe is still a swipe. A smear in no clear direction is a tap. In a question a short "up" does not start the dash.
+  if (!mouse && Math.max(a, b) >= SWIPE.near) { const d = wayOf(x, y); if (Math.max(a, b) >= 1.5 * Math.min(a, b)) { if (d !== 'up' || R.phase !== 'ask') act[d](); return; } }
+  // A thumb that only rested on the glass does nothing when it goes up.
+  if (R.safe && R.phase === 'ask' || !mouse && e.timeStamp - f.t > SWIPE.tap && !R.coach) return; (!mouse && e.clientX < innerWidth / 2 ? shield : sword)();
+});
+addEventListener('pointercancel', e => fingers.delete(e.pointerId));
 $('shieldBtn').addEventListener('pointerdown', shield); $('swordBtn').addEventListener('pointerdown', sword);
 // ---------- Main loop ----------
 function update(dt) {
-  T += mode === 'run' ? dt * Math.max(TS, .25) : dt; let back = 0;
+  T += mode === 'run' ? dt * (stop > dt || stopN > 0 ? .02 : Math.max(TS, .25)) : dt; shakeT += dt; let back = 0;
   if (mode === 'run') { runStep(dt); back = R.v || 0; }
   else if (mode !== 'pause') {
     const v = voiceNow(); if (S) S.talk -= dt; hero.visible = true;
@@ -1009,7 +1028,7 @@ function update(dt) {
   // A wide screen: during a question the picture moves down, so that the words on the gates are not behind the question. If the question reaches too far down, the words also hang in the doorways.
   if (camMode === 'run' && R && mode === 'run') { const on = innerWidth > innerHeight && R.phase !== 'run' && R.over <= 0; if (on && !dip) R.lowSign = $('quiz').getBoundingClientRect().bottom > innerHeight * .36; const want = on ? R.lowSign ? .14 : .11 : 0; if (dip !== want) { dip = Math.abs(want - dip) < .001 ? want : lerp(dip, want, dt * 7); shift(0, dip); } gateBits.forEach(b => { b.board.position.y = R.lowSign && innerWidth > innerHeight ? 2.05 : 3.93; }); }
   if (camMode === 'run') { camNow.copy(camP); lookNow.copy(camL); } else { const c = camTo, q = Math.min(1, dt * (c ? c.sp : 4)); camNow.lerp(c ? VA.set(...c.p) : camP, c || camHome ? q : 1); lookNow.lerp(c ? VA.set(...c.l) : camL, c || camHome ? q : 1); }
-  camera.position.set(camNow.x + Math.sin(T * 60) * sh, camNow.y + Math.cos(T * 53) * sh, camNow.z); camera.lookAt(lookNow);
+  camera.position.set(camNow.x + Math.sin(shakeT * 60) * sh, camNow.y + Math.cos(shakeT * 53) * sh, camNow.z); camera.lookAt(lookNow);
 }
 let last = 0, slow = 0, frames = 0, worn = 0, dull = 0, settle = 1;
 function frame(t) {

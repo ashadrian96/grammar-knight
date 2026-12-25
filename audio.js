@@ -142,9 +142,11 @@ const Sound = (() => {
   };
   // Real sounds: [loudness, speed, keep the live sound too].
   const REAL = { slash: [.9, 1, 0], clang: [1, 1, 0], shield: [.45, 1, 0], roar: [1.2, .7, 1], fire: [.45, 1.2, 1], bonk: [.8, 1, 1], crack: [1, .85, 1], coin: [.3, 1, 1], buy: [.7, 1, 0], hit: [.9, 1, 1], power: [.4, 1, 1], dash: [.6, 1, 1] };
+  // How late the sound itself starts in each recording: this much is left out, so it comes with the hit.
+  const LATE = { slash: [.14, .05, 0], hit: [.07], bonk: [.05, .07, .05] };
   function real(n) {
-    const o = REAL[n]; if (!o || !fxBuf) return false; const list = window.MUSIC.info.fx[n], [a, len] = list[Math.floor(Math.random() * list.length)], rate = o[1] * (.95 + Math.random() * .1);
-    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = fxBuf; s.playbackRate.value = rate; g.gain.value = o[0]; s.connect(g); g.connect(master); s.start(ac.currentTime, a, len + .06); return !o[2];
+    const o = REAL[n]; if (!o || !fxBuf) return false; const list = window.MUSIC.info.fx[n], i = Math.floor(Math.random() * list.length), [a, len] = list[i], cut = (LATE[n] || [])[i] || 0, rate = o[1] * (.95 + Math.random() * .1);
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = fxBuf; s.playbackRate.value = rate; g.gain.value = o[0]; if (cut) { g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(o[0], ac.currentTime + .005); } s.connect(g); g.connect(master); s.start(ac.currentTime, a + cut, len - cut + .06); return !o[2];
   }
   document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) { ac.suspend(); hush(); } else ac.resume(); });
 
