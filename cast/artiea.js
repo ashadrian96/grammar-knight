@@ -54,8 +54,8 @@ function eagleArms(u, r, a, dt) {
 // up, lo: how far the lids are shut (0 = open, 1 = to the middle); at: where they meet (+ high: glad, - low: tight or asleep); by, bt: brows up, brows to anger (+) or worry (-); c: corners of the beak; o: beak open; cr: the crest stands up; iris: size
 const EAGLE = {
   calm: { up: .08, lo: .06, by: .35, bt: -.35, c: .3, o: 0, cr: .1 }, happy: { up: .04, lo: .22, by: .6, bt: -.6, c: .9, o: .12, cr: .45 }, joy: { up: 1, lo: 1, at: .42, by: 1, bt: -.8, c: 1.1, o: .62, cr: .9 }, brave: { up: .22, lo: .14, by: -.25, bt: .55, c: .35, o: 0, cr: .6 }, angry: { up: .36, lo: .20, by: -.7, bt: 1, c: -.5, o: .12, cr: 1.1, iris: .92 },
-  scared: { up: -.12, lo: -.14, by: 1, bt: -1.5, c: -.7, o: .32, cr: -.7, iris: .68 }, sad: { up: .34, lo: .04, by: .5, bt: -1.6, c: -1, o: 0, cr: -.8 }, wow: { up: -.14, lo: -.14, by: 1.3, bt: -.8, c: .1, o: .85, cr: 1.2, iris: 1.04 }, think: { up: .20, lo: .12, by: .35, bt: .2, c: -.1, o: 0, cr: .0, odd: .5 }, smug: { up: .42, lo: .26, by: .0, bt: .25, c: .9, o: 0, cr: .3, odd: .45 },
-  shy: { up: .24, lo: .12, by: .7, bt: -1.2, c: .4, o: 0, cr: -.4 }, cold: { up: .30, lo: .24, by: .3, bt: -1.2, c: -.5, o: .12, cr: -.9 }, hurt: { up: 1, lo: 1, at: .05, by: .2, bt: -1.2, c: -.8, o: .5, cr: -.5 }, asleep: { up: 1, lo: 1, at: -.40, by: .3, bt: -.7, c: .2, o: 0, cr: -.6 }
+  scared: { up: -.12, lo: -.14, by: 1.2, bt: -2.1, c: -.7, o: .32, cr: -.7, iris: .68 }, sad: { up: .40, lo: .02, by: .8, bt: -2.3, c: -1, o: 0, cr: -.8 }, wow: { up: -.14, lo: -.14, by: 1.3, bt: -.8, c: .1, o: .85, cr: 1.2, iris: 1.04 }, think: { up: .20, lo: .12, by: .35, bt: .2, c: -.1, o: 0, cr: .0, odd: .5 }, smug: { up: .42, lo: .26, by: .0, bt: .25, c: .9, o: 0, cr: .3, odd: .45 },
+  shy: { up: .24, lo: .12, by: .8, bt: -1.7, c: .4, o: 0, cr: -.4 }, cold: { up: .30, lo: .24, by: .3, bt: -1.2, c: -.5, o: .12, cr: -.9 }, hurt: { up: 1, lo: 1, at: .05, by: .2, bt: -1.2, c: -.8, o: .5, cr: -.5 }, asleep: { up: 1, lo: 1, at: -.40, by: .3, bt: -.7, c: .2, o: 0, cr: -.6 }
 };
 function eagleHead(u, r, a, dt) {
   const b = r.b, f = u.face, D = BODIES[r.id].d.eyes, W = a.face, P = EAGLE[f.mood] || EAGLE.calm, hat = u.hat && u.hat !== 'none'; if (!b.eyL.set) { b.eyL.set = 1; for (const s of 'LR') for (const n of ['ey', 'ir', 'lu', 'ld']) b[n + s].matrixAutoUpdate = false; }
@@ -84,7 +84,7 @@ function eagleWings(u, r, a, dt) {
   const b = r.b, D = BODIES[r.id].d.wing, deg = Math.PI / 180, m = r.m, talk = u.face ? u.face.open : 0, slide = m.on && m.sat ? 1 : 0; if (talk > .45 && a.tk < .3 && a.fl > .5) { a.fl = 0; } a.tk = talk; a.fl += dt; // a flick when he says a strong word
   const fl = a.fl < .45 ? Math.sin(a.fl / .45 * Math.PI) * (1 - a.fl / .6) : 0, want = Math.max(0, Math.min(1.12, u.open + fl * .30)); a.open += (want - a.open) * Math.min(1, dt * 22); a.sl = (a.sl || 0) + (slide - (a.sl || 0)) * Math.min(1, dt * 12); const e = a.open, ease = e * e * (3 - 2 * Math.min(1, e));
   for (const s of 'LR') {
-    const i = s === 'L' ? -1 : 1, W = b['wg' + s]; W.quaternion.setFromEuler(eE.set(.10 + .10 * (1 - e) + a.sl * 1.0, i * (.95 - .82 * e), i * (.04 * e - fl * .10), 'YXZ')); let sum = 0; const P = [];
+    const i = s === 'L' ? -1 : 1, W = b['wg' + s]; W.quaternion.setFromEuler(eE.set(.10 + .10 * (1 - e) + a.sl * 1.0, i * (.70 - .57 * e), i * (.04 * e - fl * .10), 'YXZ')); let sum = 0; const P = [];
     D.arm.forEach(([op, fo], k) => { const x = lerp(fo - op, 0, k === 2 ? ease : Math.min(1, e)) * deg; b['w' + k + s].quaternion.setFromAxisAngle(AXZ, i * (x - sum)); P[k] = x; sum = x; });
     D.q.forEach(([part, op, fo], k) => { const n = (i > 0 ? 12 : 0) + k, late = 1 - k * .035; a.lag[n] += (e - a.lag[n]) * Math.min(1, dt * 26 * late); const v = Math.max(0, a.lag[n]), x = ((1 - v) * (fo - op) + Math.sin(T * 1.9 - k * .35) * .7 + a.sl * 0) * deg; b['q' + k.toString(16) + s].quaternion.setFromAxisAngle(AXZ, i * (x - P[part])); });
   }

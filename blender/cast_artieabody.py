@@ -5,16 +5,33 @@ exec(compile(open(__import__('os').path.join(__import__('os').path.dirname(__imp
 # Light versions of the tools: his many plates and lamps must fit in 26,000 triangles
 _lathe, _box, _slab, _ring, _path = mt_lathe, mt_box, mt_slab, mt_ring, mt_path
 def mt_lathe(prof, n=20, r=.006, sc=(1, 1), axis='Y', k=2):  # only real corners get a round edge
-    P = [V(p) for p in prof]; R = [0] + [r if (P[i] - P[i - 1]).angle(P[i + 1] - P[i], 0) > .75 else 0 for i in range(1, len(P) - 1)] + [0]; return _lathe(prof, max(8, int(n * .72)), R, sc, axis, k)
+    P = [V(p) for p in prof]; R = [0] + [r if (P[i] - P[i - 1]).angle(P[i + 1] - P[i], 0) > .75 else 0 for i in range(1, len(P) - 1)] + [0]; return _lathe(prof, max(8, int(n * .63)), R, sc, axis, k)
 def mt_box(w, h, d, b=.008, at=(0, 0, 0), top=(1, 1), rot=None, seg=1): return _box(w, h, d, b, at, top, rot, seg)
 def mt_slab(pts, d, bev=.006, dome=0, seg=1): return _slab(pts, d, bev, dome, seg)
 def mt_ring(pts, r, n=2): return _ring(pts, r, 2)
-def mt_path(pts, r, n=16, seg=6, closed=False, up=None): return _path(pts, r, max(3, int(n * .7)), 4, closed, up)
+def mt_path(pts, r, n=16, seg=6, closed=False, up=None): return _path(pts, r, max(3, int(n * .55)), 4, closed, up)
 def mt_ball(c, r, n=12, sq=(1, 1, 1)): n = max(8, int(n * .8)); return H_ball(*c, r * sq[0], r * sq[1], r * sq[2], n, max(5, int(n * .6)))
 def mt_plate(at, pts, off, sink=.02, bev=.006, rings=(.5,)):  # a plate that lies on a body, with one soft step at its edge
     C = V((sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))); lev = [(0, -sink), (0, off - bev), (bev, off)] + [(None, off, k) for k in rings] + [(None, off, .02)]
     def put(p, l): v = V(p) - C; L = v.length; q = C + v * ((L - l[0]) / L if l[0] is not None else l[2] * (L - bev) / L); return at(q.x, q.y, l[1])
     c = at(C.x, C.y, 0); n = (at(C.x, C.y, .05) - c).normalized(); return fr_grid([[put(p, l) for p in pts] for l in lev], True, lambda q: n, end=-1)
+
+
+# SRSC, the letters of the school: clean outlines in a box of 1 x 1.2 (the same strokes as ar_text), cut into small pieces that lie on the plate
+_t = [(0, .93), (.91, .93), (1, 1.02), (1, 1.11), (.91, 1.2), (.1, 1.2), (0, 1.1)]; LET = dict(S=[[(.09, 0), (.9, 0), (1, .1), (1, .27), (.09, .27), (0, .18), (0, .09)], [(.73, .27), (1, .27), (1, .465), (.73, .465)], [(.1, .465), (1, .465), (1, .635), (.9, .735), (0, .735), (0, .565)], [(0, .735), (.27, .735), (.27, .93), (0, .93)], _t],
+    R=[[(0, 0), (.27, 0), (.27, 1.2), (.1, 1.2), (0, 1.1)], [(.27, .93), (.73, .93), (.73, 1.2), (.27, 1.2)], [(.73, .42), (.9, .42), (1, .52), (1, 1.1), (.9, 1.2), (.73, 1.2)], [(.27, .42), (.73, .42), (.73, .67), (.27, .67)], [(.40, .42), (.70, 0), (1.02, 0), (.72, .42)]],
+    C=[[(.1, 0), (.91, 0), (1, .09), (1, .18), (.91, .27), (0, .27), (0, .1)], [(0, .27), (.27, .27), (.27, .93), (0, .93)], _t])
+def srsc(at, w, h, out):  # at(x, y) -> the place on the plate. out: 1 front, -1 back
+    cell = w / (4 + 3 * .22); bm = bmesh.new()
+    for i, ch in enumerate('SRSC'):
+        for P in LET[ch]: bm.faces.new([bm.verts.new((-w / 2 + i * cell * 1.22 + x * cell + (y - .6) * .06 * cell, (y / 1.2 - .5) * h, 0)) for x, y in P])
+    if out > 0:
+        for ax, lim in ((0, w / 2), (1, h / 2)):
+            k = -lim + .021
+            while k < lim: bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(k, 0, 0) if ax == 0 else (0, k, 0), plane_no=(1, 0, 0) if ax == 0 else (0, 1, 0)); k += .021
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    for v in bm.verts: v.co = at(v.co.x * out, v.co.y)
+    bm.normal_update(); bad = [f for f in bm.faces if f.normal.z * out < 0]; bmesh.ops.reverse_faces(bm, faces=bad); return bm
 
 
 def cull(B, far=.45):  # take away the faces that nobody can ever see: they are shut in by parts that move with the same bone
@@ -25,7 +42,7 @@ def cull(B, far=.45):  # take away the faces that nobody can ever see: they are 
         vs, fs = [], []
         for it in l:
             bmesh.ops.triangulate(it.bm, faces=it.bm.faces); it.bm.verts.index_update(); o = len(vs); vs += [v.co.copy() for v in it.bm.verts]; fs += [tuple(o + v.index for v in f.verts) for f in it.bm.faces]
-        if w == 'eye' or len(l) < 2: continue
+        if w in ('eye', 'neck') or len(l) < 2: continue
         t = BVHTree.FromPolygons(vs, fs)
         for it in l:
             it.bm.normal_update(); dead = []
@@ -41,7 +58,7 @@ def cull(B, far=.45):  # take away the faces that nobody can ever see: they are 
 
 
 NAV, NAV2, ORA, AMB, WHT, JNT, STL, BLU, TXT = '#211f78|gloss', '#14124a|gloss', '#ff7a18|gloss', '#ffa81f|gloss', '#f3f5fa|gloss', '#262a3a|steel', '#8d98ad|steel', '#2f7bff|glow', '#17145e|plain'
-FEA, FEB, FEC, BEK, BEL, CLW, LIN = '#eff3fb|plain', '#dbe5f5|plain', '#b9c9e8|plain', '#ffb516|gloss', '#f2920c|gloss', '#23242e|gloss', '#1b1d3a|gloss'
+FEA, FEB, FEC, BEK, BEL, CLW, LIN = '#eff3fb|plain', '#dbe5f5|plain', '#cbd7ee|plain', '#ffb516|gloss', '#f2920c|gloss', '#23242e|gloss', '#1b1d3a|gloss'
 Ty = lambda x=0, y=0, z=0: Matrix.Translation((x, y, z)); Rx = lambda a: Matrix.Rotation(a, 4, 'X'); Ry = lambda a: Matrix.Rotation(a, 4, 'Y'); Rz = lambda a: Matrix.Rotation(a, 4, 'Z')
 sidek = ((-1, 'L'), (1, 'R'))
 # ---------- the head: numbers are in head units (chin 0, crown .95); K makes them real ----------
@@ -77,8 +94,7 @@ def trunk_part(B):
     # the shield of the school on his chest: an orange frame, a white plate, SRSC and orange lines
     O0 = [(-.045, 1.226), (.045, 1.226), (.098, 1.268), (.166, 1.36), (.196, 1.455), (.186, 1.520), (.140, 1.556), (.046, 1.536), (-.046, 1.536), (-.140, 1.556), (-.186, 1.520), (-.196, 1.455), (-.166, 1.36), (-.098, 1.268)]; ol = mt_ring(O0, .016, 3)
     B.add(mt_plate(fr, grow(ol, 1.085, (0, 1.41)), .012, bev=.005, rings=(.9,)), ORA, 'chest', 64); pl = mt_plate(fr, ol, .027, bev=.007); PT = H_tree(pl.copy()); B.add(pl, WHT, 'chest', 64); on = lambda x, y, o=0: H_on(PT, x, y)[0] + V((0, 0, o))
-    zf = lambda x, y: sum(on(x + a, y + b).z for a in (-.018, 0, .018) for b in (-.015, 0, .015)) / 9; PF = lambda x, y: V((x, y, zf(x, y) - .0055))
-    B.add(ar_text('SRSC', lambda x, y: PF(x, y + 1.468), .325, .100, 1), TXT, 'chest', 180, ao=.3); line = lambda pts, r, c, n=10: B.add(mt_path([on(*p, .0008) for p in pts], r, n, 6), c, 'chest', 180, ao=.3); line([(x, 1.405) for x in (-.135, -.07, 0, .07, .135)], .0052, ORA, 12)
+    B.add(srsc(lambda x, y: on(x, y + 1.468, .0032), .320, .098, 1), TXT, 'chest', 180, ao=0); line = lambda pts, r, c, n=10: B.add(mt_path([on(*p, .0008) for p in pts], r, n, 6), c, 'chest', 180, ao=.3); line([(x, 1.405) for x in (-.135, -.07, 0, .07, .135)], .0052, ORA, 12)
     for s, k in sidek:
         line([(s * .138, 1.374), (s * .092, 1.344), (s * .076, 1.294), (s * .064, 1.262)], .0055, ORA)
         # collar: two navy wings with a blue light, orange plates at his sides, blue lines
@@ -92,7 +108,7 @@ def trunk_part(B):
         B.add(mt_lathe([(0, .012), (.050, .012), (.062, 0), (.064, -.05), (0, -.05)], 18, .006, axis='Z'), JNT, 'chest', 64, Ty(s * WR.x, WR.y, WR.z + .012) @ Ry(pi)); B.add(mt_lathe([(.030, .016), (.036, .024), (.044, .016)], 18, .002, axis='Z'), BLU, 'chest', 60, Ty(s * WR.x, WR.y, WR.z + .012) @ Ry(pi), ao=0)
     # the back: the white plate with SRSC again
     P = mt_ring([(-.118, 1.395), (-.128, 1.320), (-.078, 1.245), (.078, 1.245), (.128, 1.320), (.118, 1.395), (.062, 1.418), (-.062, 1.418)], .012, 3)[::-1]; z0 = min(bk(x, y).z for x, y in ((0, 1.33), (0, 1.40))) ; flat = lambda x, y, o=0: V((x, y, z0 - o + .35 * x * x)); B.add(mt_plate(flat, grow(P, 1.10, (0, 1.33)), .010, .06, .005, rings=(.9,)), ORA, 'chest', 64); B.add(mt_plate(flat, P, .024, .05, .006), WHT, 'chest', 64)
-    B.add(ar_text('SRSC', lambda x, y: flat(x, y + 1.348, .0165), .200, .064, -1), TXT, 'chest', 180, ao=.3); B.add(mt_path([flat(x, 1.298, .0245) for x in (-.085, 0, .085)], .0045, 6, 6), ORA, 'chest', 180, ao=.3)
+    B.add(srsc(lambda x, y: flat(x, y + 1.348, .0265), .204, .066, -1), TXT, 'chest', 180, ao=0); B.add(mt_path([flat(x, 1.298, .0245) for x in (-.085, 0, .085)], .0045, 6, 6), ORA, 'chest', 180, ao=.3)
     B.add(mt_path([bk(0, y, .001) for y in (1.236, 1.222, 1.208)], .007, 4, 6), BLU, 'chest', 180, ao=0)
     B.add(mt_lathe([(.080, 1.585), (.120, 1.588), (.126, 1.604), (.114, 1.618), (.070, 1.616)], 26, .006, (1, .84)), NAV2, 'chest', 64)
     # waist, belt, hip plates
@@ -185,7 +201,7 @@ def head(B):
     Mh = Matrix.Translation(HD) @ Matrix.Scale(K, 4); C = V((0, .48, -.05)); soft = lambda p, n: (n * .45 + ((p - HD) / K - V((0, min(.5, max(-.1, ((p - HD) / K).y)), -.05))).normalized() * .55).normalized()
     def nk(p): y = (p.y - HD.y) / K; a = H_st(-.02, .20, y); b = H_st(-.22, -.02, y); return {'skull': a, 'head': (1 - a) * b, 'chest': (1 - a) * (1 - b)}
     def add(bm, col, w, sharp=180, nor=None, **k): it = B.add(bm, col, w, sharp, Mh, **k); it.nor = nor; return it
-    add(fr_dec(sk.copy(), 380), FEA, nk, nor=soft, hard=0)
+    add(fr_dec(sk.copy(), 330), FEA, nk, nor=soft, hard=0)
     def on(q): h = T0.find_nearest(q); n = h[1] if h[1].dot(h[0] - V((0, min(.5, h[0].y), -.05))) > 0 else -h[1]; return h[0], n
     # feathers: even places all over the head, each one lies the way the wind would press it
     def flow(p): t = H_st(.25, .80, p.y) * (1 - .85 * H_st(.10, .42, -p.z)); return V((p.x * .55, H_mix(-1, -.10, t), H_mix(-.22, -1, t))).normalized()
