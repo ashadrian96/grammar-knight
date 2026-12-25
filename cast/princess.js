@@ -1,8 +1,9 @@
 // PRINCESS ARIA. Kind, brave and a bit funny. She has no sword: both hands talk. Her gown hangs on a ring of cloth bones and her long hair on seven chains (blender/cast_princessbody.py, tools/build_girls_face.py).
+const RIG_ARIA = { leg: [.112, 1.045], body: 1.05, arm: [.215, 1.545], hand: .60, head: 1.628, cape: [1.62, -.2, .72], shield: .74, slide: -.12 }; // the joints of cast_princessbody.py
 ROLES.princess = (() => {
   const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), clamp = (v, a) => Math.max(-a, Math.min(a, v)), soft = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
   // ---------- how she stands and talks: [out, up, forward, elbow: out, up, forward], like LEOPOSE. Hands that hang down rest on the skirt.
-  const REST = [.115, -.50, .13, 1, .1, -.6], own = {
+  const REST = [.125, -.50, .12, .8, 0, -.8], own = {
     undefined: {}, rest: {}, limp: { L: [.06, -.53, .13, 1, 0, -.5], R: [.06, -.53, .13, 1, 0, -.5] },
     clasp: { L: [-.155, -.285, .26, .9, -.6, -.2], R: [-.155, -.305, .275, .9, -.6, -.2], h: [.04, 0, .09] }, hips: { L: [-.02, -.40, .03, 1, .1, -.5], R: [-.02, -.40, .03, 1, .1, -.5], h: [-.03, 0, .05], b: [-.05, 0, 0] },
     chest: { L: [-.16, -.17, .23, .8, -.7, -.2], h: [.03, .05, .06] }, open: { L: [.12, -.25, .36, .5, -1, -.5], R: [.12, -.25, .36, .5, -1, -.5], h: [.02, 0, .04] }, offer: { R: [.05, -.17, .42, .5, -1, -.3], L: [-.12, -.32, .22, .9, -.6, -.3], h: [.03, 0, -.06] },
@@ -63,6 +64,6 @@ ROLES.princess = (() => {
     // ---------- both hands ----------
     const name = GESTURES[u.hold] || poses[u.hold] ? u.hold : u.now || (u.mood && STANCE[u.mood]) || 'rest'; for (const s of 'LR') { const to = HAND[handOf(name, s)], w = A.fin[s], k = Math.min(1, h * 11), m = s === 'L' ? 1 : -1; for (let i = 0; i < 7; i++) w[i] += (to[i] - w[i]) * k; ['ixA', 'ixB', 'ixC', 'fgA', 'fgB', 'fgC'].forEach((n, i) => b[n + s].quaternion.setFromAxisAngle(AXZ, m * w[i])); b['tmA' + s].quaternion.setFromEuler(bE.set(-.25 * w[6], 0, m * .35 * w[6])); b['tmB' + s].quaternion.setFromAxisAngle(AXZ, m * .7 * w[6]); }
   }
-  return { look: { size: .5, y: .06, z: 0, eyes: .9 }, freeHair: true, noSword: true, poses, talk: ['clasp', 'open', 'chest', 'shrug', 'offer', 'sweet', 'open'], feet: [[-.075, -.01, -.10], [.085, .045, .22]], after,
+  return { rig: { ...RIG_ARIA }, look: { size: .52, y: .05, z: 0, eyes: .9 }, freeHair: true, noSword: true, poses, talk: ['clasp', 'open', 'chest', 'shrug', 'offer', 'sweet', 'open'], feet: [[-.075, -.01, -.10], [.085, .045, .22]], after,
     mix: { happy: { MTH_Fun: 1.3, BRW_Fun: .6, BRW_Surprised: .25, EYE_Surprised: .3 }, brave: { MTH_Fun: 1.15, BRW_Angry: .7, EYE_Angry: .15 }, scared: { MTH_Sorrow: .8, MTH_E: .5, BRW_Sorrow: 1.5, EYE_Surprised: 1 } } };
 })();
