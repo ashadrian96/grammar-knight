@@ -6,7 +6,7 @@ def R_build():
     B.ring(8, [(1.035, .175, .145), (.885, .262, .232), (.700, .325, .300)], 'AB'); CL = B.cloth(.045)
     # ---------- trunk ----------
     ridge = lambda a, y, o=0: W_trunk(a, y, o) + Vector((0, 0, .010 * H_G(a, .22) * H_st(1.12, 1.25, y) * (1 - H_st(1.45, 1.56, y))))
-    B.shell(.99, 1.20, .002, 24, 3, B.tw, SILK, sharp=180); B.shell(1.40, 1.605, .004, 28, 4, chest, SILK, sharp=180)
+    B.shell(1.088, 1.20, .002, 24, 3, B.tw, SILK, sharp=180); B.shell(1.40, 1.605, .004, 28, 4, chest, SILK, sharp=180)
     side = lambda a: abs(abs(a) - pi / 2); hole = lambda a: 1.405 + .165 * (1 - H_G(side(a), .42)) ** 1.4 - .030 * H_G(a, .5)
     T = B.shell(1.175, hole, .016, 40, 7, B.tw, [SIL, PINK], trims=(None, .0078), sharp=50, f=ridge, mat=lambda a, v: int(abs(a) < .40))
     B.shell(lambda a: 1.135 - .018 * H_G(a, .5), lambda a: 1.195 + .055 * H_G(a, .55), .023, 36, 2, B.mix('hips', 'spine', .55), SIL, trims=(.0055, .0055), f=ridge)
@@ -62,7 +62,7 @@ def R_build():
     RW, RD = [sorted(q) for q in (RW, RD)]
     def flare(a, y, o=0): return Vector((math.sin(a) * (H_cr(RW, y) + o), y, math.cos(a) * (H_cr(RD, y) + o)))
     def under(u, v):
-        t = min(1, v * 6 / 5); a = u * 2 * pi; w = a * 16 / 2 / pi + .2 * math.sin(a * 3); q = w % 1; fo = H_st(0, .7, q) - H_st(.7, 1, q); y = H_mix(1.08, .725, t); return flare(a, y, -.022 + .034 * t * (fo - .5) - (.02 if v == 1 else 0))
+        t = min(1, v * 6 / 5); a = u * 2 * pi; w = a * 16 / 2 / pi + .2 * math.sin(a * 3); q = w % 1; fo = H_st(0, .7, q) - H_st(.7, 1, q); y = H_mix(1.08, .725, t); return flare(a, y, -.022 * H_st(0, .4, t) + .034 * t * (fo - .5) - (.02 if v == 1 else 0))
     B.add(H_It(H_grid(under, 48, 6, cu=True, ref=lambda c: Vector((0, c.y, 0)), mat=lambda u, v: int(.68 < v < .84)), [WHITE, '#f3aac2|silk'], 60), CL)
     def over(u, v):
         t = min(1, v * 7 / 6); a = H_mix(.30, 2 * pi - .30, u); e = min(u, 1 - u) * 2; dr = H_st(0, .45, e); a += .22 * t * (1 - H_st(0, .30, e)) * (1 if u < .5 else -1); w = a * 11 / 2 / pi + .15 * math.sin(a * 2); q = w % 1; fo = H_st(0, .7, q) - H_st(.7, 1, q); y = H_mix(1.095, H_mix(.86, .690, dr), t); return flare(a, y, .006 + .012 * t + .046 * t * (fo - .5) * H_st(0, .08, e) - (.02 if v == 1 else 0))
@@ -89,7 +89,7 @@ def R_build():
         for s in S2: p = hp(s * .105, .975, -.60); o += [i.move(H_frame(p, (s * .9, .6, -.15))) for i in H_rose(.050, ['#c2255c|silk', '#e0457c|silk', '#f79ab8|silk'], nu=3, nv=2)] + [H_leaf(.055, .015, '#3f8a55|plain', 4).move(H_frame(p, (s * .9, .6, -.15), r)) for r in (2.2, -2.4)]
         return o
     def tiara():
-        yy = lambda a: .915 - .10 * H_st(.3, 1.6, abs(a)); kk = lambda a: math.sqrt(1 - ((yy(a) - .56) / .5) ** 2); P = lambda a, h=0, o=0: hp(math.sin(a) * (.425 * kk(a) + .036 + o), yy(a) + h, -.115 + math.cos(a) * (.435 * kk(a) + .062 + o)); o = []; A1 = 1.42
+        yy = lambda a: .935 - .10 * H_st(.3, 1.6, abs(a)); kk = lambda a: math.sqrt(1 - ((yy(a) - .56) / .5) ** 2); P = lambda a, h=0, o=0: hp(math.sin(a) * (.425 * kk(a) + .050 + o), yy(a) + h, -.115 + math.cos(a) * (.435 * kk(a) + .055 + .065 * max(0, math.cos(a)) ** 2 + o)); o = []; A1 = 1.42
         o.append(H_It(H_tube([tuple(P(H_mix(-A1, A1, i / 24))) for i in range(25)], .0088, 18, 5, half=False), H_GOLD, 180)); o.append(H_It(H_tube([tuple(P(H_mix(-A1 * .7, A1 * .7, i / 20), .032, .004)) for i in range(21)], .0045, 14, 4, half=False), '#ffdc8c|gold', 180))
         for i in range(-3, 4):
             a = i * .155; h = .150 - abs(i) * .030; l, m, r = P(a - .072, .01), P(a, 0), P(a + .072, .01); y = Vector((0, SZ, .06)); w = (r - l) * .46
