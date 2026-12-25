@@ -41,6 +41,8 @@ The devices send the player's name, Standard, character and moves directly to ea
 
 ## What happens in a chapter
 
+A new player's very first game starts with a short run: five obstacles that teach the controls, with no questions. Then chapter 1 goes on like every chapter:
+
 1. **Story:** a short scene. Tap **Next** at any time.
 2. **Lesson:** Wizard Moss teaches, then three practice sentences with no clock. It cannot be skipped the first time.
 3. **Fix the sentence:** the pupil repairs what Grumble said.
