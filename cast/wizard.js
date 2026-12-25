@@ -3,6 +3,7 @@
 // The shapes come from blender/cast_wizardbody.py (real/wizard_body.js), the face, hair and beard from tools/build_elders.py (real/wizard.js).
 // About 70, wise and kind and a little clumsy: slightly bent, he leans on his staff, strokes his beard, and his robe, sleeves, hair and beard follow late.
 ROLES.wizard = {
+  combo: { big: .8, low: .05, jump: .8 },
   look: { size: .56, y: .06, z: 0, eyes: 1.1, shade: '.76, .76, .92' }, freeHair: true,
   rig: { leg: [.10, .96], body: .98, arm: [.232, 1.468], hand: .6, head: 1.545, cape: [1.5, -.17, .84], shield: .72, slide: -.12 },
   feet: [[-.115, -.02, -.22], [.15, .05, .34]], back: [-.02, -.10, -.42], clear: { leg: .18, torso: [[1.3, .28], [1.0, .3]], head: [.34, .42] },
@@ -32,7 +33,14 @@ const boneTurn = (b, q) => { q.copy(b.quaternion); for (let o = b.parent; o && o
 const MOSS = {
   up: { p: [.52, 1.70, .16], d: [.10, 1, .04], g: -.10 }, a_proud: { p: [.52, 1.70, .16], d: [.10, 1, .04], g: -.10 }, point: { p: [.36, 1.28, .46], d: [.0, .42, .9], g: -.35 },
   jump: { p: [.55, 1.52, .20], d: [.05, 1, .14], g: .02 }, slide: { p: [.50, 1.22, .24], d: [.10, .46, .88], g: .02 }, trip: { p: [.44, 1.18, .46], d: [.04, 1, -.12], g: .02 }, block: { p: [.52, 1.14, .26], d: [.04, 1, .06], g: .0 },
-  cut: [[0, [.44, 1.60, -.02, .34, .86, -.42]], [.22, [.50, 1.62, .22, .46, .84, .30]], [.5, [.40, 1.36, .44, .22, .36, .92]], [.8, [.24, 1.16, .46, -.50, -.02, .86]], [1.15, [.20, 1.14, .44, -.62, .04, .78]], [1.72, [.36, 1.08, .20, .06, .40, .90]]]
+  cut: [[0, [.44, 1.60, -.02, .34, .86, -.42]], [.22, [.50, 1.62, .22, .46, .84, .30]], [.5, [.40, 1.36, .44, .22, .36, .92]], [.8, [.24, 1.16, .46, -.50, -.02, .86]], [1.15, [.20, 1.14, .44, -.62, .04, .78]], [1.72, [.36, 1.08, .20, .06, .40, .90]]],
+  // The five swings of the combo: [time, [hand, where the crystal points, grip]]. The last one: the staff turns once beside him in the leap, then the crystal comes down.
+  combo: [null,
+    [[0, [.46, 1.40, .06, .30, .90, .20, -.4]], [.2, [.52, 1.62, .04, .42, .82, -.42, -.5]], [.38, [.42, 1.42, .42, .36, .60, .75, -.5]], [.5, [.28, 1.22, .50, -.15, .10, .98, -.5]], [.62, [.20, 1.12, .50, -.60, -.20, .78, -.5]], [.95, [.18, 1.10, .48, -.68, -.22, .70, -.5]], [1.5, [.36, 1.08, .22, .0, .36, .92, -.3]]],
+    [[0, [.18, 1.12, .48, -.66, -.10, .74, -.5]], [.18, [.16, 1.24, .48, -.72, .34, .62, -.6]], [.36, [.34, 1.24, .50, -.25, .20, .95, -.7]], [.48, [.46, 1.22, .48, .35, .06, .94, -.75]], [.62, [.54, 1.20, .42, .82, -.05, .55, -.75]], [.95, [.55, 1.16, .38, .88, -.12, .42, -.75]], [1.5, [.44, 1.06, .16, .20, .36, .90, -.3]]],
+    [[0, [.55, 1.14, .36, .85, -.15, .45, -.75]], [.18, [.58, 1.00, .10, .62, -.52, -.25, -.6]], [.34, [.50, 1.02, .34, .42, -.45, .75, -.6]], [.46, [.42, 1.28, .50, .10, .30, .94, -.6]], [.6, [.36, 1.62, .42, -.22, .92, .28, -.6]], [.95, [.36, 1.68, .36, -.30, .94, .10, -.6]], [1.5, [.44, 1.20, .20, .05, .55, .85, -.3]]],
+    [[0, [.38, 1.58, .32, -.18, .92, .35, -.6]], [.2, [.54, 1.32, -.10, .10, .22, .97, -.4]], [.36, [.44, 1.32, .30, .02, .12, 1, -.5]], [.46, [.32, 1.32, .58, -.05, .08, 1, -.7]], [.66, [.32, 1.33, .59, -.05, .10, 1, -.7]], [.95, [.36, 1.24, .42, .0, .24, .96, -.5]], [1.5, [.43, 1.06, .16, .08, .40, .91, -.2]]],
+    [[0, [.36, 1.28, .48, .02, .10, 1, -.5]], [.1, [.52, 1.42, .28, .22, -.66, .70, -.2]], [.2, [.58, 1.58, .16, .30, -.75, -.58, -.1]], [.3, [.56, 1.72, .14, .26, .25, -.93, -.2]], [.4, [.50, 1.78, .16, .14, .90, -.38, -.4]], [.5, [.42, 1.66, .38, .04, .82, .56, -.5]], [.6, [.32, 1.26, .54, -.05, .05, 1, -.6]], [.74, [.28, 1.08, .54, -.10, -.26, .96, -.6]], [1.35, [.28, 1.10, .52, -.10, -.20, .97, -.6]], [1.95, [.42, 1.05, .16, .08, .40, .91, -.2]]]]
 };
 const LONG = 1.13; // from the place of the hand down to the tip
 function mossStaff(u, r, g, dt) {
@@ -40,7 +48,7 @@ function mossStaff(u, r, g, dt) {
   if (on) { // the run: he carries it beside him, the crystal in front
     const drop = b.hips.position.y - r.at.hips[1], K = m.sat ? MOSS.slide : o.y > .02 ? MOSS.jump : m.tt < .6 ? MOSS.trip : (u.gk || 0) > .1 ? MOSS.block : null;
     wzP.set(.43, 1.05, .10 + .15 * q); wzD.set(.10 + .04 * q, .44 - .05 * q, .90); if (K) { wzP.fromArray(K.p); wzD.fromArray(K.d); G = K.g; sp = 20; } wzP.y += drop;
-    if (m.cut > .01) { const C = g.c || (g.c = []); along(MOSS.cut, Math.min(1.72, m.ct), C); wzP.lerp(wzA.set(C[0], C[1] + drop, C[2]), m.cut); wzD.normalize().lerp(wzA.set(C[3], C[4], C[5]).normalize(), m.cut); G = lerp(G, -.5, m.cut); sp = m.ct < 1.2 ? 46 : 14; }
+    if (m.cut > .01) { const C = g.c || (g.c = []); const K5 = MOSS.combo[m.step]; if (K5) along(K5, m.ct, C); else { along(MOSS.cut, Math.min(1.72, m.ct), C); C[6] = -.5; } wzP.lerp(wzA.set(C[0], C[1] + drop, C[2]), m.cut); wzD.normalize().lerp(wzA.set(C[3], C[4], C[5]).normalize(), m.cut); G = lerp(G, C[6], m.cut); sp = m.ct < 1.2 ? K5 ? 60 : 46 : 14; }
   } else if (MOSS[name] && MOSS[name].p) { const K = MOSS[name]; wzP.fromArray(K.p); wzD.fromArray(K.d); G = K.g; sp = 9; }
   else { // he stands: the tip is on the ground and he leans on it. He walks: it steps with his left foot
     const go = 1 - still; wzD.set(.05 + .015 * Math.sin(T * .7) * still, 1, .01 - .20 * q * go).normalize(); wzA.set(.50, -u.g.position.y * (u.hop ? 0 : 1), .37 + .26 * q * go); wzP.copy(wzA).addScaledVector(wzD, LONG); wzP.y += .06 * go * Math.max(0, Math.cos(u.leo ? u.leo.ph : 0)); G = 0; }
