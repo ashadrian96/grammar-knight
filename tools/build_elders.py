@@ -9,7 +9,7 @@ from PIL import Image, ImageFilter
 WHO = sys.argv[1]; D = sys.argv[3]; rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float); st = lambda a, b, v: (lambda q: q * q * (3 - 2 * q))(np.clip((np.asarray(v, float) - a) / (b - a), 0, 1)); G = lambda v, s: np.exp(-(np.asarray(v, float) / s) ** 2)
 LOOK = dict(
     gold=dict(eyes=(1.06, 1.08), iris=['#3a1c0c', '#8a4f22', '#e0a050'], pupil='#1c0d08', skin='#cc905f', shade='#a5633f', blush='#c4553c', line='#2e1710', brow=['#3b2013', '#6b3f22'], hair=['#2a140c', '#54301b', '#80502c', '#d59a5e'], ring=.55, jaw=.13, nose=(1.62, .022, .030)),
-    wizard=dict(eyes=(1.02, 1.0), iris=['#1d4684', '#4b8fd6', '#b4ecff'], pupil='#10203c', skin='#f1cba9', shade='#d59a7a', blush='#e58a78', line='#4a3a44', brow=['#c3c8d8', '#ffffff'], hair=['#9aa3bd', '#d3d8e6', '#f7f7fb', '#ffffff'], ring=.5, jaw=.03, nose=(1.72, .034, .040)))[WHO]
+    wizard=dict(eyes=(1.10, 1.10), iris=['#1d4684', '#4b8fd6', '#b4ecff'], pupil='#10203c', skin='#eec19b', shade='#cf9272', blush='#e5806c', line='#4a3a44', brow=['#aab2c8', '#f6f7fb'], hair=['#7683a6', '#abb5cd', '#dde2ec', '#ffffff'], ring=.7, jaw=.03, nose=(1.72, .034, .040)))[WHO]
 KEEP = 'BRW_Fun BRW_Sorrow BRW_Angry BRW_Joy BRW_Surprised EYE_Close EYE_Joy EYE_Angry EYE_Sorrow EYE_Surprised MTH_Up MTH_Down MTH_A MTH_O MTH_E MTH_Fun MTH_Joy MTH_Sorrow MTH_Angry MTH_Surprised'.split()
 # ---------- the face ----------
 b = open(sys.argv[2], 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); raw = b[28 + n:]
@@ -41,9 +41,9 @@ def shape(p):  # the build of his face. The feelings go through it too.
     ns = G(y - .285, .075) * G(x, .075) * st(.26, .30, z); p[:, 0] += x * ns * (LOOK['nose'][0] - 1) * 1.6; p[:, 2] += LOOK['nose'][1] * ns; br = G(y - .36, .07) * G(x, .03) * st(.2, .26, z); p[:, 2] += LOOK['nose'][2] * br * .8 # the nose: broad, with a strong bridge
     p[:, 1] -= .012 * ns; return p
 PS = shape(P); Mo = {k: shape(P + Mo[k]) - PS for k in KEEP}; P = PS
-k = SP['FaceBrow']; q = P[k]; cx = np.sign(q[:, :1]) * .185; fat = 1.75 if WHO == 'gold' else 2.1; mid = np.zeros(len(q))  # thick brows: the strip gets higher, along its own middle line
+k = SP['FaceBrow']; q = P[k]; cx = np.sign(q[:, :1]) * .185; fat = 1.75 if WHO == 'gold' else 1.65; mid = np.zeros(len(q))  # thick brows: the strip gets higher, along its own middle line
 for s in (-1, 1): m = q[:, 0] * s > 0; c = np.polyfit(q[m, 0], q[m, 1], 2); mid[m] = np.polyval(c, q[m, 0])
-q[:, 1] = mid + (q[:, 1] - mid) * fat + (.0 if WHO == 'gold' else .012); q[:, 0] = cx[:, 0] + (q[:, 0] - cx[:, 0]) * (1.1 if WHO == 'gold' else 1.2); q[:, 2] += .012; P[k] = q
+q[:, 1] = mid + (q[:, 1] - mid) * fat + (.0 if WHO == 'gold' else .012); q[:, 0] = cx[:, 0] + (q[:, 0] - cx[:, 0]) * (1.1 if WHO == 'gold' else 1.12); q[:, 2] += .012; P[k] = q
 k = SP['FaceEyeline']; q = P[k]; ax = np.abs(q[:, 0]); P[k] = np.stack([np.sign(q[:, 0]) * np.where(ax > .275, .275 + (ax - .275) * .3, ax), q[:, 1], q[:, 2]], 1)  # short lashes
 # neck
 nu, prof = 18, [(.17, .17, -.10), (.08, .185, -.08), (-.02, .19, -.075), (-.12, .195, -.08), (-.24, .22, -.085)]; q, t = [], []
