@@ -16,9 +16,10 @@ function loadThen(sets, f, text = 'Getting the road ready...') {
   sets = sets.filter(s => !hasSet(s)); if (!sets.length) return f(); show(); $('load').hidden = false; const n = sets.length;
   const t = setInterval(() => up(8 + 88 * sets.filter(hasSet).length / n, text), 150); up(8, text); withShapes(sets, () => { clearInterval(t); $('load').hidden = true; f(); });
 }
+let restIn = false; // true when every file has arrived
 // Everything else, in the order in which it is needed. The big recordings come late, so they do not slow down the models.
 function loadRest(fast) {
-  if (typeof SHAPE_SETS === 'undefined') return; const pics = n => d => { if (REAL.asked[n]) return d(); REAL.asked[n] = 1; more('real/' + (n === 'all' ? n : 'w' + n) + '.js', 0, d); }, set = s => d => getSet(s, d), file = f => d => more(f, 0, d);
-  const road = ['road', 'dragon', 'princess'].map(set), first = ['all', 0].map(pics), list = [...(fast ? [...first, ...road] : [...road, ...first]), set('c_wizard'), set('wear'), file('music.js'), set('w1'), pics(1), file('voice.js'), ...['c_rosa', 'c_ninja', 'c_panda', 'c_gold', 'c_robot', 'c_artiea', 'w2'].map(set), pics(2), set('w3'), pics(3), set('w4'), pics(4)];
-  const next = () => { const j = list.shift(); if (j) j(next); }; next(); if (fast) { next(); next(); } // a fast line takes three files at a time
+  if (typeof SHAPE_SETS === 'undefined') return; const pics = n => d => { if (REAL.asked[n]) return d(); REAL.asked[n] = 1; more('real/' + (isNaN(n) ? n : 'w' + n) + '.js', 0, d); }, set = s => d => getSet(s, d), file = f => d => more(f, 0, d);
+  const road = ['road', 'dragon', 'princess'].map(set), first = ['all', 0].map(pics), list = [...(fast ? [...first, ...road] : [...road, ...first]), set('c_wizard'), set('wear'), pics('scans'), file('music.js'), set('w1'), pics(1), file('voice.js'), ...['c_rosa', 'c_ninja', 'c_panda', 'c_gold', 'c_robot', 'c_artiea', 'w2'].map(set), pics(2), set('w3'), pics(3), set('w4'), pics(4)];
+  let busy = 0; const next = () => { const j = list.shift(); if (j) { busy++; j(() => { busy--; next(); }); } else if (!busy) restIn = true; }; next(); if (fast) { next(); next(); } // a fast line takes three files at a time
 }

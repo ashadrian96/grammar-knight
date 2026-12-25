@@ -15,7 +15,7 @@ const dice = seed => { let s = seed * 7919 + 17; return (a = 0, b = 1) => { s = 
 
 // ---------- Real shadows ----------
 // The world is bent away from the camera (models.js), but not when it is seen from the sun.
-THREE.ShaderChunk.project_vertex = THREE.ShaderChunk.project_vertex.replace('mvPosition.y -= mvPosition.z * mvPosition.z * 0.0006;', 'if (projectionMatrix[3][3] < 0.5) mvPosition.y -= mvPosition.z * mvPosition.z * 0.0006;');
+THREE.ShaderChunk.project_vertex = THREE.ShaderChunk.project_vertex.replace('mvPosition.y -= mvPosition.z * mvPosition.z * 0.0006;', 'if (projectionMatrix[3][3] < 0.5) mvPosition.y -= mvPosition.z * mvPosition.z * 0.0006 * sign(viewMatrix[1][1]);'); // sign: the mirror picture for the puddles is upside down
 function sunShadows(sun, scene) {
   const dir = new THREE.Vector3(-6.2, 8, 7.4).normalize(), aim = new THREE.Vector3(0, 0, -16), s = sun.shadow, c = s.camera;
   sun.position.copy(aim).addScaledVector(dir, 60); sun.target.position.copy(aim); scene.add(sun.target); sun.updateMatrixWorld(); sun.target.updateMatrixWorld();
@@ -57,7 +57,9 @@ function plant(n) {
 }
 function dressDown() { greenBox.visible = LIGHT < 2; greens.forEach(g => { if (g) g.grass.visible = RICH; }); }
 // The first step for a slow device: no real shadows and no grass. Everything else stays.
-function lessRich() { RICH = false; sun.castShadow = false; blobMat.opacity = .3; dressDown(); }
+function lessRich() { RICH = false; sun.castShadow = false; nearShadows(); blobMat.opacity = .3; dressDown(); }
+
+function moreRich() { RICH = true; sun.castShadow = true; blobMat.opacity = .17; dressDown(); }
 
 // ---------- Painted ground and road ----------
 const GROUND = 19, PX = POCKET ? 512 : 1024;
@@ -128,7 +130,7 @@ const GLOWS = { d1_3: [.82, 2.25, 0, '#ffd36a', 5], d1_2: [1.2, .9, .6, '#5ce1c5
 const GLOW_N = 90, glowGeo = new THREE.BufferGeometry(), gPos = new Float32Array(GLOW_N * 3), gCol = new Float32Array(GLOW_N * 4), gTint = {};
 glowGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3)); glowGeo.setAttribute('shine', new THREE.BufferAttribute(gCol, 4)); glowGeo.setDrawRange(0, 0);
 const glowMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { px: { value: 500 } },
-  vertexShader: 'attribute vec4 shine; uniform float px; varying vec3 c; void main() { vec4 p = modelViewMatrix * vec4(position, 1.); float d = -p.z; p.y -= d * d * .0006; p.xyz *= max(.4, 1. - .7 / max(d, .1)); c = shine.rgb * (1. - smoothstep(60., 125., d)) * smoothstep(1.5, 5., d); gl_Position = projectionMatrix * p; gl_PointSize = min(px * shine.a / max(d, .5), 420.); }',
+  vertexShader: 'attribute vec4 shine; uniform float px; varying vec3 c; void main() { vec4 p = modelViewMatrix * vec4(position, 1.); float d = -p.z; p.y -= d * d * .0006 * sign(viewMatrix[1][1]); p.xyz *= max(.4, 1. - .7 / max(d, .1)); c = shine.rgb * (1. - smoothstep(60., 125., d)) * smoothstep(1.5, 5., d); gl_Position = projectionMatrix * p; gl_PointSize = min(px * shine.a / max(d, .5), 420.); }',
   fragmentShader: 'varying vec3 c; void main() { float r = length(gl_PointCoord - .5) * 2.; float k = max(0., 1. - r); gl_FragColor = vec4(c * (k * k * .6 + k * k * k * k * .5), 1.); }' });
 const glows = new THREE.Points(glowGeo, glowMat); glows.frustumCulled = false; glows.renderOrder = 5;
 function moveGlows(list, T, cam, high, bright) {

@@ -16,8 +16,9 @@ Based on the grammar lists in the Dokumen Kurikulum Tahun 1 (KP2027) and the DSK
 
 ## Play
 
-- **Online:** [ashadrian96.github.io/grammar-knight](https://ashadrian96.github.io/grammar-knight/). The menu opens after about 1 MB. The other models, pictures, music and voices (23 MB) follow while you are in the menu.
-- **Shortcut:** press **Add to desktop** in the menu (**Add to home screen** on a phone or tablet). It still needs internet.
+- **Online:** [ashadrian96.github.io/grammar-knight](https://ashadrian96.github.io/grammar-knight/). The menu opens after about 1 MB. The other models, pictures, music and voices (about 25 MB) follow while you are in the menu. They are then kept on the device: the next visit downloads only what has changed.
+- **Shortcut:** press **Add to desktop** in the menu (**Add to home screen** on a phone or tablet). After one full visit it also opens without internet, but playing with friends needs it.
+- **Graphics:** press the gear in the menu, or **Graphics** in the pause screen. Choose Auto, Low, Medium, High or Ultra, or turn single effects on and off.
 - **Without internet:** download `grammar-knight-offline.html` and double-click it. It is the whole game in one file and works without internet.
 - **Editable copy:** open `index.html`.
 
@@ -67,7 +68,10 @@ Teachers: open [teacher-guide.html](https://ashadrian96.github.io/grammar-knight
 - `voice/`: the recordings, and `RECORDING-SCRIPT.md` for adding lines.
 - `blender/build_models.py`: builds the 3D models and writes `meshes.js`. Run it with Blender 4.5:
   `blender --background --factory-startup --python blender/build_models.py`
-- **Slow devices:** the game lowers its own graphics when it runs slowly (first `lessRich` in `look.js`, then `lighten` in `game.js`).
+- `fx.js`: the best-looking extras and the **Graphics** screen (`EXTRAS`, `PRESETS`): puddles with ripples and reflections, deep road stones, sun beams, smoke, hot air, motion blur, sharp shadows, light through leaves. Add `?fx=0` to `?fx=3` to the address to test one preset.
+- **Slow devices:** on Auto, the game lowers its own graphics when it runs slowly (first `fxSlower` in `fx.js`, then `lessRich` in `look.js`, then `lighten` in `game.js`). A preset that somebody chose stays as it is.
+- `sw.js`: keeps the game's files on the device, so the next visit does not download them again and works without internet.
+- **After a change to a file in `real/`, `shapes/` or `lib/`, or to `music.js` or `voice.js`, run `python3 tools/stamp.py` (or `build.ps1`).** It marks the new files in `index.html`. Without it, devices keep using the old ones. The other files need no mark.
 - `icons/` and `manifest.webmanifest`: the game icon for browser tabs and home screens.
 - `build.ps1`: makes `grammar-knight-offline.html` again after you change something. Paste its contents into PowerShell in this folder, or run it.
 
@@ -83,6 +87,8 @@ Colour marks in sentences: `[who]` blue, `~verb~` orange, `{when}` purple, `^wro
 - `real.js`: materials (`MADE`, `SIZE`, `ROUGH`), light of each world (`LIGHTS`), plants and rocks (`CARDS`, `LEAVES`) and the photo skies.
 - `real/`: the pictures. `all.js` is shared; `w0.js` to `w4.js` are the five worlds. The game loads world 1 first and the others while you play. Until a world has arrived, its painted version from `look.js` is shown.
 - The textures, skies, trees, plants and rocks come from Poly Haven (polyhaven.com). They are CC0: free to use, also in school, with no credit needed. The far castle was made for this game.
+
+- `real/scans.js` (3D rocks and stumps, scanned by Poly Haven, CC0) and `real/high.js` (how high each point of the roads is) are made by `tools/build_scans.py`.
 
 ## Characters
 - `blender/cast_heroes.py` (Leo, Rosa, Aurum), `cast_friends.py` (Bao, Ninja, Wizard/Moss, Robo, hats, capes) `cast_school.py` (Artiea) and `cast_creatures.py` (Grumble, Aria, monsters) are run by `build_models.py`. Quick build of one file: `CAST=heroes python3 build_models.py` (Artiea needs two: `CAST=friends,school`). Artiea's shield of light and wings are in `models.js`, his laser is in `laser.js`.

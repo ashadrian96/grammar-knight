@@ -125,7 +125,7 @@ function geoOf(kind) {
   if (geoCache[kind]) return geoCache[kind]; if (CARDS[kind]) return geoCache[kind] = cardGeo(kind);
   if (!here(kind)) { const other = kind.endsWith('~') ? kind.slice(0, -1) : kind + '~'; return here(other) ? geoOf(other) : EMPTY; } return geoCache[kind] = forge([[kind]]);
 }
-const matOf = kind => CARDS[kind] ? cardMat(kind) : kind === 'ball' ? fireMat : /^(foe|pow_)/.test(kind) ? toon : world;
+const matOf = kind => REAL.ok.scans && SCANNED[kind] ? scanMat(kind) : CARDS[kind] ? cardMat(kind) : kind === 'ball' ? fireMat : /^(foe|pow_)/.test(kind) ? toon : world;
 const FAR = 30, farOf = (kind, z) => MESHES[kind + '~'] && (LIGHT || z < -FAR) ? kind + '~' : kind; // houses, towers and pyramids have a simple copy for far away and for slow devices
 function spawn(kind, w, x, y = 0, o = {}) {
   let m = (pools[kind] = pools[kind] || []).pop();
@@ -146,9 +146,10 @@ function warm() {
 // Light mode for a slow device. 1: a shorter view, fewer plants and sparkles. 2: also no ink lines.
 let LIGHT = 0, SEE = 150;
 function lighten(n) {
-  LIGHT = Math.min(2, n); SEE = LIGHT ? 105 : 150; scene.fog.near = LIGHT ? 38 : 60; scene.fog.far = LIGHT ? 100 : 160; if (LIGHT) { lessRich(); lowReal(); } document.body.classList.toggle('light', LIGHT > 0);
+  LIGHT = Math.min(2, n); SEE = LIGHT ? 105 : 150; scene.fog.near = LIGHT ? 38 : 60; scene.fog.far = LIGHT ? 100 : 160; if (LIGHT) { setFx(0); lessRich(); lowReal(); } document.body.classList.toggle('light', LIGHT > 0);
   if (LIGHT > 1) try { localStorage.setItem(SLOW, Date.now()); } catch (e) {}
 }
+function unlighten() { LIGHT = 0; SEE = 150; scene.fog.near = 60; scene.fog.far = 160; document.body.classList.remove('light'); highReal(); wasSlow = false; try { localStorage.removeItem(SLOW); } catch (e) {} renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75)); renderer.setSize(innerWidth, innerHeight, false); }
 function scenery(d) {
   while (decoW < d + SEE) {
     for (const s of [-1, 1]) {
@@ -239,11 +240,12 @@ addEventListener('resize', resize);
 
 // ---------- Screens ----------
 let mode = 'menu', lastFocus = null;
-const SCREENS = ['menu', 'players', 'map', 'shop', 'board', 'share', 'servers', 'room', 'turns', 'addhow', 'scene', 'hud', 'pause', 'result'];
+const SCREENS = ['menu', 'players', 'map', 'shop', 'board', 'share', 'gfx', 'servers', 'room', 'turns', 'addhow', 'scene', 'hud', 'pause', 'result'];
 let shownAt = 0; function show(...ids) { shownAt = performance.now(); SCREENS.forEach(s => $(s).hidden = !ids.includes(s)); }
 function flash() { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = calmMotion ? .4 : 1; f.offsetWidth; f.style.transition = 'opacity .6s'; f.style.opacity = 0; }
 const setPressed = (box, i) => [...box.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
 
+const GEAR = svg('m10 1-.6 3a8 8 0 0 0-2 1.200L4.500 4.200l-2 3.500 2.300 2a8 8 0 0 0 0 2.400v.4l-2.300 2 2 3.500 2.900-1a8 8 0 0 0 2 1.200l.6 3h4l.6-3a8 8 0 0 0 2-1.200l2.900 1 2-3.500-2.300-2a8 8 0 0 0 0-2.800l2.300-2-2-3.500-2.900 1a8 8 0 0 0-2-1.200L14 1zm2 7a3.600 3.600 0 1 1 0 7.200A3.600 3.600 0 0 1 12 8z');
 function toMenu() {
   MP.leave(); TURNS.finish(); mode = 'menu'; HA.red = DG.red = 0; arc.visible = dome.visible = rim.visible = false; $('slowmo').style.opacity = 0; Sound.tempo(1); Sound.music(0); Sound.calm(false); Sound.hush(); setTheme(0); clearAll(); gates.visible = false; scenery(0);
   stopShow(); hideStars(); princess.visible = dragon.visible = wizard.visible = false; dress(); hero.position.set(1, 0, 0); hero.rotation.y = -.25; feel(hero, 'happy'); setCam('menu'); drawMenu(); show('menu'); if (SHOWS.menu && actorsIn) startShow('menu');
@@ -279,6 +281,7 @@ async function addShortcut(showSteps) {
 }
 $('addBtn').hidden = !canAdd(); $('addBtn').innerHTML = svg('M10.500 2h3v7H17l-5 5.500L7 9h3.500zM2 4h5v3H5v9h14V7h-2V4h5v15H2zM7 20h10v2.500H7z') + ADD_LABEL; $('addTitle').textContent = ADD_LABEL; $('addSteps').innerHTML = ADD_STEPS.map(s => `<li>${s}</li>`).join('');
 $('addBtn').onclick = () => addShortcut(() => show('addhow')); addEventListener('appinstalled', () => { $('addBtn').hidden = true; });
+$('gfxBtn').innerHTML = GEAR; $('gfxBtn').onclick = () => openGfx(toMenu); $('gfx2').onclick = () => openGfx(() => { show('hud', 'pause'); $('goOn').focus({ preventScroll: true }); }); $('gfxClose').innerHTML = I.x; $('gfxClose').onclick = () => gfxBack();
 $('sndBtn').onclick = () => { DB.sound = !DB.sound; Sound.set({ on: DB.sound }); save(); drawMenu(); };
 $('musBtn').onclick = () => { DB.music = !DB.music; Sound.set({ music: DB.music }); save(); drawMenu(); };
 $('voiceBtn').onclick = () => { DB.voice = !DB.voice; Sound.set({ voice: DB.voice }); save(); drawMenu(); if (DB.voice) Sound.say('Well done!'); };
@@ -910,6 +913,7 @@ addEventListener('keydown', e => {
   if (e.repeat && e.key === 'Enter' && mode !== 'run') return e.preventDefault(); // a held key presses a button only once
   if (mode === 'run') { if (k) { e.preventDefault(); if (!e.repeat) act[k](); } else if (e.key === 'Enter') { e.preventDefault(); dash(); } else if (/^[123]$/.test(e.key)) goLane(+e.key - 1); else if (e.key === 'Escape' || e.key === 'p') pause(); else if (e.key === 'h' || e.key === 'H') hideTutorial(); }
   else if (mode === 'show') { if (/^(Enter| |Escape)$/.test(e.key) && !e.repeat) { e.preventDefault(); endShow(); } }
+  else if (!$('gfx').hidden && e.key === 'Escape') gfxBack();
   else if (mode === 'pause' && e.key === 'Escape') $('goOn').click();
   else if (mode === 'scene' && (e.key === 'Enter' || e.key === ' ') && !e.target.closest('button') && !$('nextBtn').hidden) { e.preventDefault(); if (!e.repeat) nextLine(); }
 });
@@ -953,27 +957,41 @@ function update(dt) {
   if (camMode === 'run') { camNow.copy(camP); lookNow.copy(camL); } else { const c = camTo, q = Math.min(1, dt * (c ? c.sp : 4)); camNow.lerp(c ? VA.set(...c.p) : camP, c || camHome ? q : 1); lookNow.lerp(c ? VA.set(...c.l) : camL, c || camHome ? q : 1); }
   camera.position.set(camNow.x + Math.sin(T * 60) * sh, camNow.y + Math.cos(T * 53) * sh, camNow.z); camera.lookAt(lookNow);
 }
-let last = 0, slow = 0, frames = 0, worn = 0, dull = 0;
+let last = 0, slow = 0, frames = 0, worn = 0, dull = 0, settle = 1;
 function frame(t) {
   requestAnimationFrame(frame); const raw = (t - last) / 1000, dt = Math.min(.05, raw || .016); last = t;
   // Slow device: draw fewer pixels. Still slow, or very slow: light mode. One long stop, such as a voice being unpacked, counts little.
   if (mode === 'run' || mode === 'scene') {
-    slow += Math.min(raw, .1); if (++frames === 90 || slow > 3) {
+    slow += Math.min(raw, .1); if (++frames >= (FXL ? 50 : 90) || slow > (FXL ? 2 : 3)) {
       const a = slow / frames, p = renderer.getPixelRatio(); slow = frames = 0;
+      // The extras go first (fx.js). The next count is skipped, because the change itself takes a moment.
+      if (settle > 0) settle--; else if (fxSlower(a)) settle = 1;
       // First the shadows and the grass go: at once when it is slow, or when it was not smooth two times.
-      if (RICH && a > .026 && a < .07) { if (a > .036 || ++dull > 1) lessRich(); }
+      else if (RICH && a > .026 && a < .07) { if (a > .036 || ++dull > 1) lessRich(); }
       else { if (a > .036 && (!LIGHT || ++worn > 1 || a > .05)) lighten(a > .07 ? 2 : LIGHT + 1);
       if (a > .03 && p > (LIGHT > 1 ? .6 : .8)) { renderer.setPixelRatio(p * .75); renderer.setSize(innerWidth, innerHeight, false); } }
     }
   }
-  warm(); update(dt); paintSky(); renderer.render(scene, camera);
+  warm(); update(dt); paintSky(); fxRender(mode === 'pause' ? 0 : dt);
 }
 
 Sound.set({ on: DB.sound, music: DB.music, voice: DB.voice });
 function begin() {
-  if (REAL.on) return; REAL.on = 1; actorsReady(); for (const k in REAL.ok) realReady(k === 'all' ? k : +k);
-  if (wasSlow) lighten(1); setTheme(0); renderer.setSize(innerWidth, innerHeight, false); MP.init(); TURNS.init(); toMenu(); $('load').hidden = true; MP.arrive(); requestAnimationFrame(frame); Sound.start(); // plays at once where the browser allows it
+  if (REAL.on) return; REAL.on = 1; actorsReady(); for (const k in REAL.ok) realReady(isNaN(k) ? k : +k);
+  fxStart(); if (wasSlow && fxAuto()) lighten(1); setTheme(0); renderer.setSize(innerWidth, innerHeight, false); MP.init(); TURNS.init(); toMenu(); $('load').hidden = true; MP.arrive(); requestAnimationFrame(frame); Sound.start(); // plays at once where the browser allows it
 }
 // On a fast line the menu waits a little for the first world's pictures. On a slow line it opens at once with the painted world, and the pictures come when they are ready.
 const FAST = performance.now() < 5000 && !(navigator.connection && /2g|3g/.test(navigator.connection.effectiveType)); loadRest(FAST);
+// Keeps the files on this device (sw.js), so that the next visit does not download them again. Only what this device uses is kept.
+let keptAll = false;
+function keepFiles() {
+  if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol) || typeof SHAPE_SETS === 'undefined') return; const at = f => new URL(f, location.href.split(/[?#]/)[0]).href, marked = f => at(f) + '?v=' + VER[f];
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.kept) keptAll = true; });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(() => navigator.serviceWorker.ready).then(reg => {
+    const send = () => { const big = Object.keys(VER), small = [...document.scripts].map(s => s.getAttribute('src')).filter(s => s && !s.includes('?v=')); reg.active.postMessage({ keep: [at('./'), ...small.map(at), ...['andika-400', 'andika-700', 'lilita'].map(f => at('lib/' + f + '.woff2')), at('icons/icon-48.png'), ...big.filter(f => f !== 'real/high.js' || REAL.ok.high).map(marked)], known: big.map(marked) }); };
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    const t = setInterval(() => { if (!restIn) return; clearInterval(t); setTimeout(send, 4000); if (F.depth && !REAL.ok.high) setTimeout(send, 30000); }, 1000); // after everything has arrived, so that it never slows the first start
+  }).catch(() => {});
+}
+keepFiles();
 Promise.all([new Promise(ok => { const s = wearSets(P.eq); withShapes(s, ok); if (s.length) setTimeout(ok, FAST ? 6000 : 15000); }), Promise.race([Promise.all(['all', 0].map(k => REAL.wait && REAL.wait[k] || new Promise(ok => { const t = setInterval(() => { if (REAL.ok[k]) { clearInterval(t); ok(); } }, 100); }))), new Promise(ok => setTimeout(ok, FAST || typeof SHAPE_SETS === 'undefined' ? 6000 : 300))])]).then(begin);

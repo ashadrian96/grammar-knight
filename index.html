@@ -17,7 +17,8 @@
 var askAdd=null;addEventListener('beforeinstallprompt',function(e){e.preventDefault();askAdd=e});
 // The loading bar, and the big sound files that come after the game has started (tried again if the internet stops)
 function up(n,t){document.getElementById('loadbar').style.width=n+'%';document.getElementById('loadmsg').textContent=t}
-function more(f,n,done){var s=document.createElement('script');s.src=f;s.onload=done||null;s.onerror=function(){s.remove();if((n=n||0)<5)setTimeout(more,6000,f,n+1,done);else if(done)done()};document.body.appendChild(s)}
+var VER=/*VER*/{'lib/peerjs.min.js':'4762aa73','lib/qrcode.js':'e84be42f','lib/three.min.js':'7a7802bf','music.js':'876fc725','real/all.js':'42be2f6b','real/high.js':'9bf6ffcd','real/scans.js':'fb269ca7','real/w0.js':'174e6369','real/w1.js':'9ec27751','real/w2.js':'fac27c83','real/w3.js':'f848376c','real/w4.js':'cbed4881','shapes/c_artiea.js':'f071dc43','shapes/c_gold.js':'e938911c','shapes/c_ninja.js':'b3e2debb','shapes/c_panda.js':'c3d8778f','shapes/c_robot.js':'f77e080b','shapes/c_rosa.js':'9c9793bd','shapes/c_wizard.js':'5c54abc0','shapes/core.js':'0aa60819','shapes/dragon.js':'a01656cf','shapes/princess.js':'a8ead100','shapes/road.js':'4a835ce8','shapes/w1.js':'db5955b4','shapes/w2.js':'865193d1','shapes/w3.js':'a91bee30','shapes/w4.js':'2e7c811b','shapes/wear.js':'d41b53ad','voice.js':'d064538d'}/*END*/;
+function more(f,n,done){var s=document.createElement('script');s.src=f+(VER[f]?'?v='+VER[f]:'');s.onload=done||null;s.onerror=function(){s.remove();if((n=n||0)<5)setTimeout(more,6000,f,n+1,done);else if(done)done()};document.body.appendChild(s)}
 </script>
 <meta name="claude:search" content="A 3D endless runner game for children in Standard 1 to 3, in the style of Subway Surfers. A knight runs through five worlds to save a princess, using a sword and shield, dodging obstacles, collecting coins and power-ups, and choosing the gate with the right English grammar answer before time runs out. Has a story, a wizard who teaches a lesson with safe practice before each run, 450 questions that follow the Malaysian syllabus for Standard 1, 2 and 3 (am, is, are, there is, can, present, past and future), a shop for characters and hats, and a leaderboard. Bright cartoon graphics.">
 
@@ -132,6 +133,7 @@ ol.board .s{font:400 24px var(--big);font-variant-numeric:tabular-nums}ol.board 
 .how{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:16px}.how dt{font-weight:700}.how dd{margin:0}
 #tip{padding:9px 14px 12px;text-align:center}#tip b{font:400 25px var(--big);display:block}#tip small{display:block;font-size:16px;font-weight:700;color:#7424c4}
 #quiz.good #tip b{color:#13743e}#quiz.bad #tip b{color:#b3261e}
+#gfx .sheet{margin:auto 14px auto auto;width:min(430px,calc(100% - 24px))}#gfx .in{padding:14px;gap:10px}#gfxNote{font-size:16px}#gfxList{display:grid;gap:6px}#gfxList button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;padding:5px 12px;border-radius:12px;background:#fff;text-align:left;font-weight:700}#gfxList button:disabled{opacity:.45;cursor:default}#gfxList i{flex:none;width:52px;height:30px;border-radius:99px;background:#a9b4c9;position:relative;transition:background .15s}#gfxList i:after{content:"";position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}#gfxList [aria-checked=true] i{background:var(--green)}#gfxList [aria-checked=true] i:after{transform:translateX(22px)}@media(max-width:640px) and (orientation:portrait){#gfx{align-items:flex-end}#gfx .sheet{width:calc(100% - 16px);height:54%;margin:8px}}
 #hint{font:400 clamp(24px,4.4vw,38px)/1.15 var(--big);color:#fff;-webkit-text-stroke:2px var(--deep);paint-order:stroke fill;text-align:center;position:absolute;bottom:22px;left:110px;right:110px}@media(max-width:640px){#hint{left:12px;right:12px;bottom:112px}#pows{bottom:190px}}#quiz.good .key,#quiz.bad .key{display:none}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
 #stars{display:flex;justify-content:center;gap:6px}#stars svg{width:62px;height:62px}#stars .off{opacity:.2;filter:grayscale(1)}
@@ -202,7 +204,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webk
 
 <section class="screen" id="menu" hidden>
   <div class="top"><button class="who" id="whoBtn" aria-label="Change player"></button><div class="tools"><span class="chip" id="purse"></span>
-    <button class="round" id="sndBtn" aria-label="Sound"></button><button class="round" id="musBtn" aria-label="Music"></button><button class="round" id="voiceBtn" aria-label="Reading voice"></button><button class="round" id="fullBtn" aria-label="Full screen" hidden></button></div></div>
+    <button class="round" id="sndBtn" aria-label="Sound"></button><button class="round" id="musBtn" aria-label="Music"></button><button class="round" id="voiceBtn" aria-label="Reading voice"></button><button class="round" id="gfxBtn" aria-label="Graphics"></button><button class="round" id="fullBtn" aria-label="Full screen" hidden></button></div></div>
   <div><h1>Grammar<br>Knight</h1><p class="sub">Save Princess Aria!</p>
   <nav><button class="btn" id="playBtn"></button><button class="btn blue" id="endBtn"></button><button class="btn blue" id="multiBtn"></button><button class="btn white" id="charBtn"></button><button class="btn white" id="shopBtn"></button><button class="btn white" id="boardBtn"></button><button class="btn white" id="shareBtn"></button><button class="btn white" id="addBtn" hidden></button></nav></div>
 </section>
@@ -236,6 +238,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webk
   <div class="in"><div id="roomTop"><svg id="roomQr" role="img" aria-label="QR code for this server" shape-rendering="crispEdges"></svg><div><p>Scan the picture, or type this code:</p><span id="roomCode"></span><button class="btn white" id="friendBtn">Send the link</button><p id="friendNote" role="status"></p></div></div><ul id="knights"></ul></div>
   <footer><span id="roomSays" role="status"></span><button class="btn" id="readyBtn"></button></footer></div></section>
 
+<section class="screen" id="gfx" hidden><div class="sheet"><header><h2>Graphics</h2><button class="round" id="gfxClose" aria-label="Close"></button></header><div class="in"><div class="tabs" id="gfxSets" role="group" aria-label="Preset"></div><p id="gfxNote" role="status"></p><div id="gfxList"></div></div></div></section>
 <section class="screen" id="addhow" hidden><div class="sheet"><header><h2 id="addTitle"></h2><button class="round" data-close aria-label="Close"></button></header><div class="in"><ol id="addSteps" style="margin:0;padding-left:26px;font-size:20px;display:grid;gap:10px"></ol><p>Added it already? Look for the Grammar Knight icon.</p></div></div></section>
 
 <section class="screen" id="scene" hidden><h2 id="place"></h2><button class="btn white" id="skip">Skip story</button>
@@ -245,28 +248,29 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webk
   <div id="boss">Grumble<div role="img" aria-label="Grumble's health"><i id="glag"></i><i id="gbar"></i></div></div><div id="mates" hidden></div><div id="pows"></div><div id="coach" hidden><i class="side"></i><div id="coachCard" role="status"><b id="coachDo"></b><span id="coachWhy"></span><em id="coachStage"></em></div><div id="coachHand" aria-hidden="true"><svg class="way" viewBox="0 0 240 72"><g fill="#ffe14d" stroke="#17317d" stroke-width="5" stroke-linejoin="round"><path class="l" d="M106 24H50V6L8 36l42 30V48h56z"/><path d="M134 24h56V6l42 30-42 30V48h-56z"/></g></svg><i class="ring"></i><svg class="point" viewBox="0 0 96 112"><path d="M26 14a9 9 0 0 1 18 0v36l3-1a8 8 0 0 1 14 2 8 8 0 0 1 14 3 8 8 0 0 1 13 7v19c0 17-11 28-28 28H49c-9 0-15-4-20-11L10 71c-6-9 5-17 12-10l4 4z" fill="#fff" stroke="#17317d" stroke-width="5" stroke-linejoin="round"/><path d="M47 50v14M61 52v13M75 55v11" stroke="#17317d" stroke-width="4" stroke-linecap="round"/></svg></div><div id="coachKeys" aria-hidden="true"></div></div><button id="hideTut" hidden>Hide tutorial</button><button class="hand" id="shieldBtn" aria-label="Shield"></button><button class="hand" id="swordBtn" aria-label="Sword"></button>
   <div id="quiz" hidden><div class="time"><i id="tbar"></i></div><p class="q" id="q" aria-live="polite"></p><div class="key"><span class="who-w">who</span><span class="verb-w">verb</span><span class="when-w" id="keyWhen">when</span></div><div id="answers"></div><div id="tip" hidden></div><button class="btn" id="goBtn" hidden>Go!<svg viewBox="0 0 28 20" aria-hidden="true"><path d="M2 2l11 8-11 8zM15 2l11 8-11 8z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button></div><p id="hint" hidden></p><div id="turn" role="status" hidden><img id="turnPic" alt=""><span id="turnWho"></span><b id="turnNum">3</b><div id="turnHow" hidden></div></div></section>
 
-<section class="screen" id="pause" hidden><div class="sheet" style="width:min(440px,94%)"><header><h2>Paused</h2></header><div class="in"><p id="stillOn" hidden><b>Your friends are still running!</b></p><dl class="how"><dt>Move</dt><dd>Left and right arrows, or swipe</dd><dt>Jump, slide</dt><dd>Up and down arrows, or swipe</dd><dt>Sword</dt><dd>Space, or tap the right side: hits monsters and barrels</dd><dt>Shield</dt><dd>F, or tap the left side: stops fire</dd></dl><div class="key big"><span class="who-w">blue: who</span><span class="verb-w">orange: verb</span><span class="when-w">purple: when</span><span class="fill">green: right</span><span class="bad-w">red: wrong</span></div><button class="btn" id="goOn">Keep running</button><button class="btn white" id="quit">Go to menu</button></div></div></section>
+<section class="screen" id="pause" hidden><div class="sheet" style="width:min(440px,94%)"><header><h2>Paused</h2></header><div class="in"><p id="stillOn" hidden><b>Your friends are still running!</b></p><dl class="how"><dt>Move</dt><dd>Left and right arrows, or swipe</dd><dt>Jump, slide</dt><dd>Up and down arrows, or swipe</dd><dt>Sword</dt><dd>Space, or tap the right side: hits monsters and barrels</dd><dt>Shield</dt><dd>F, or tap the left side: stops fire</dd></dl><div class="key big"><span class="who-w">blue: who</span><span class="verb-w">orange: verb</span><span class="when-w">purple: when</span><span class="fill">green: right</span><span class="bad-w">red: wrong</span></div><button class="btn" id="goOn">Keep running</button><button class="btn blue" id="gfx2">Graphics</button><button class="btn white" id="quit">Go to menu</button></div></div></section>
 
 <section class="screen" id="result" hidden><div class="sheet"><header><h2 id="rTitle"></h2></header><div class="in"><div id="stars"></div><p id="rText" style="text-align:center;font-size:19px"></p><ol class="board" id="party" hidden></ol><div class="nums" id="nums"></div><div id="fix"></div><div class="row end"><button class="btn" id="rNext"></button><button class="btn blue" id="rLearn" hidden>Learn with Moss</button><button class="btn white" id="rMenu">Menu</button></div></div></div></section>
 <div id="flash"></div>
 
-<script src="lib/three.min.js"></script>
+<script src="lib/three.min.js?v=7a7802bf"></script>
 <script>if(!window.THREE)document.getElementById('loadmsg').textContent='The 3D part could not load. Please check that the lib folder is next to this page.';else up(17,'Getting the 3D world ready...')</script>
 <script src="questions.js"></script>
 <script src="audio.js"></script>
-<script src="shapes/core.js"></script>
+<script src="shapes/core.js?v=0aa60819"></script>
 <script src="load.js"></script>
 <script>up(96,'Nearly ready...')</script>
 <script src="act.js"></script>
 <script src="models.js"></script>
 <script src="look.js"></script>
 <script src="real.js"></script>
+<script src="fx.js"></script>
 <!-- worlds -->
 <script src="lessons.js"></script>
 <script src="shows.js"></script>
 <script src="laser.js"></script>
-<script src="lib/peerjs.min.js"></script>
-<script src="lib/qrcode.js"></script>
+<script src="lib/peerjs.min.js?v=4762aa73"></script>
+<script src="lib/qrcode.js?v=e84be42f"></script>
 <script src="multi.js"></script>
 <script src="turns.js"></script>
 <script src="game.js"></script>

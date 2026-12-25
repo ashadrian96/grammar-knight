@@ -116,6 +116,7 @@ function castReal(m, o) {
             st = st * .7 + getLightProbeIndirectRadiance(V, Ng, .08, maxMipLevel) * .8;
             #endif
             reflectedLight.indirectSpecular += st * fr * 1.5; reflectedLight.directSpecular += Lc * vMb.w * (1.6 * pow(nh, 420.) + .10 * pow(nh, 40.)) * saturate(ndl * 4.); }
+          ${two && F.coat ? `if (L == 24) ${FLAKES}` : ''}
           if (vMc.x > .01) { // hair and silk: a highlight that is stretched across the strands
             vec3 To = -vec3(0., 1., 0.) + oN * oN.y; To = length(To) > .05 ? normalize(To) : vec3(0., 0., 1.); vec3 T = normalize(normalMatrixOf(To)); T = normalize(T - Nv * dot(T, Nv)); float hairy = step(.9, vMc.x), j = (mark - .5) * hairy;
             vec3 T1 = normalize(T + Nv * (j * .55 - .08)), T2 = normalize(T + Nv * (j * .8 + .16)), up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz * .9 + V * .75), H = normalize(Ld + V), Hu = normalize(up + V);
@@ -131,7 +132,7 @@ function castReal(m, o) {
       .replace('#include <tonemapping_fragment>', `gl_FragColor.rgb = max(mix(vec3(dot(gl_FragColor.rgb, vec3(.3, .55, .15))), gl_FragColor.rgb, L == 22 ? 1. : 1.1), 0.) * mix(vec3(1.), uEvenC, isGlow + isCry > .5 ? 0. : L == 22 ? 1. : L == 41 || L == 43 ? .8 : .5);\n${FILMED}`)
       .replace('void main() {', 'uniform mat4 modelViewMatrix; vec3 normalMatrixOf(vec3 v) { return (modelViewMatrix * vec4(v, 0.)).xyz; }\nvoid main() {');
   };
-  m.customProgramCacheKey = () => 'cast' + JSON.stringify(o) + GL2(); return m;
+  m.customProgramCacheKey = () => 'cast' + JSON.stringify(o) + GL2() + (F.coat ? 'f' : ''); return m;
 }
 // Puts the layers of the characters behind those of the scenery: red and green = slope, blue = light and dark, alpha = height
 function coatStack(d, at, a, h, S, n) {
@@ -168,8 +169,9 @@ function real(m, o = {}) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += diffuseColor.rgb * (isGlow * 2.6 + isCry * .28 + uFill * (L == 22 ? 1.5 : 1.) * (1. - .7 * metalnessFactor)); if (L == 22) totalEmissiveRadiance += diffuseColor.rgb * vec3(.09, .035, .02); ${o.flat === 2 ? 'totalEmissiveRadiance += uEdge * ed * ed;' : ''}${o.flat === 1 && !o.low ? 'totalEmissiveRadiance += uEdge * crk * 3.;' : ''}`)
       .replace('#include <tonemapping_fragment>', FILMED);
+    if (o.flat) fxFlat(s, o.flat, o.low);
   };
-  m.customProgramCacheKey = () => 'real' + JSON.stringify(o) + GL2(); return m;
+  m.customProgramCacheKey = () => 'real' + JSON.stringify(o) + GL2() + (o.flat ? fxKey() : ''); return m;
 }
 // A copy that can have its own colour (used for the dragon and for the red flash)
 const cloneReal = m => { const c = m.clone(); c.envMap = m.envMap; return real(c, m.realOpt); };
@@ -240,10 +242,10 @@ function cardGeo(kind) { const [, a, h] = CARDS[kind], g = new THREE.PlaneGeomet
 const ALPHA = 'vec4 t = texture2D(map, vUv); float aa = clamp((t.a - .42) / max(fwidth(t.a), .001) + .5, 0., 1.); if (aa < .1) discard;';
 function cardMat(kind) {
   const [p, , h, sway] = CARDS[kind], key = p + h; if (cardMats[key]) return cardMats[key];
-  const m = cardMats[key] = new THREE.ShaderMaterial({ fog: true, extensions: { derivatives: true }, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), map: { value: blank }, uFilm: FILM, uCard: CARD, uT: DRIFT.t, uH: { value: h } },
+  const m = cardMats[key] = new THREE.ShaderMaterial({ fog: true, extensions: { derivatives: true }, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), map: { value: blank }, uFilm: FILM, uCard: CARD, uT: DRIFT.t, uH: { value: h }, ...thinU({}) },
     vertexShader: `uniform float uT, uH; varying vec2 vUv; varying float fogDepth; void main() { vUv = uv; vec3 o = (modelMatrix * vec4(0., 0., 0., 1.)).xyz; float s = length(modelMatrix[1].xyz); vec2 f = normalize(cameraPosition.xz - o.xz + vec2(0., .01)); f = normalize(mix(vec2(0., 1.), f, .8));
-      vec3 p = position; float hh = p.y / uH; p.x += (sin(uT * 1.3 + o.x) * .05 + sin(uT * 3.1 + o.x * 2. + p.y) * .018) * ${sway.toFixed(2)} * uH * .16 * hh * hh * 2.; vec3 q = o + vec3(f.y * p.x, p.y, -f.x * p.x) * s; vec4 mvPosition = viewMatrix * vec4(q, 1.); mvPosition.y -= mvPosition.z * mvPosition.z * .0006; fogDepth = -mvPosition.z; gl_Position = projectionMatrix * mvPosition; }`,
-    fragmentShader: `uniform sampler2D map; uniform float uFilm; uniform vec3 uCard, fogColor; uniform float fogNear, fogFar; varying vec2 vUv; varying float fogDepth; void main() { ${ALPHA} gl_FragColor = vec4(pow(t.rgb, vec3(2.2)) * uCard * (.72 + .28 * smoothstep(0., .25, vUv.y)), aa); ${FILMED} gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(fogNear, fogFar, fogDepth)); }` });
+      vec3 p = position; float hh = p.y / uH; p.x += (sin(uT * 1.3 + o.x) * .05 + sin(uT * 3.1 + o.x * 2. + p.y) * .018) * ${sway.toFixed(2)} * uH * .16 * hh * hh * 2.; vec3 q = o + vec3(f.y * p.x, p.y, -f.x * p.x) * s; vec4 mvPosition = viewMatrix * vec4(q, 1.); mvPosition.y -= mvPosition.z * mvPosition.z * .0006 * sign(viewMatrix[1][1]); fogDepth = -mvPosition.z; gl_Position = projectionMatrix * mvPosition; }`,
+    fragmentShader: `uniform sampler2D map; uniform float uFilm; uniform vec3 uCard, fogColor; uniform float fogNear, fogFar; varying vec2 vUv; varying float fogDepth; ${THIN} void main() { ${ALPHA} vec3 lin = pow(t.rgb, vec3(2.2)); gl_FragColor = vec4(lin * uCard * (.72 + .28 * smoothstep(0., .25, vUv.y)) + through(lin) / uFilm * .8, aa); ${FILMED} gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(fogNear, fogFar, fogDepth)); }` });
   m.alphaToCoverage = true; m.pic = p; m.depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: blank, alphaTest: .45 }); if (REAL.pic[p]) dressCard(m); return m;
 }
 function dressCard(m) { const t = picTex(m.pic, false, false); m.uniforms.map.value = m.depth.map = t; m.depth.needsUpdate = true; }
@@ -260,9 +262,9 @@ function driftVertex(s, sway, metre) {
 }
 function leafMat(pic) {
   const m = new THREE.MeshLambertMaterial({ map: blank, alphaTest: .4, side: THREE.DoubleSide }); m.pic = pic; m.alphaToCoverage = true; m.extensions = { derivatives: true };
-  m.onBeforeCompile = s => { driftVertex(s, 1, STRIP); s.uniforms.uFilm = FILM;
-    s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uFilm;\nvoid main() {').replace('#include <alphatest_fragment>', 'diffuseColor.a = clamp((diffuseColor.a - .4) / max(fwidth(diffuseColor.a), .001) + .5, 0., 1.); if (diffuseColor.a < .1) discard; diffuseColor.rgb *= .55 + .45 * smoothstep(0., .5, vUv.y);')
-      .replace(/\( ?gl_FrontFacing ?\) \?/g, '( true ) ?').replace('#include <tonemapping_fragment>', FILMED); };
+  m.onBeforeCompile = s => { driftVertex(s, 1, STRIP); s.uniforms.uFilm = FILM; thinU(s.uniforms);
+    s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uFilm;\n' + THIN + '\nvoid main() {').replace('#include <alphatest_fragment>', 'diffuseColor.a = clamp((diffuseColor.a - .4) / max(fwidth(diffuseColor.a), .001) + .5, 0., 1.); if (diffuseColor.a < .1) discard; diffuseColor.rgb *= .55 + .45 * smoothstep(0., .5, vUv.y);')
+      .replace(/\( ?gl_FrontFacing ?\) \?/g, '( true ) ?').replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb += through(diffuseColor.rgb) / uFilm * .5 * smoothstep(.1, .7, vUv.y);' + FILMED); };
   m.customProgramCacheKey = () => 'leaf'; if (REAL.pic[pic]) dressLeaf(m); leafMats.push(m); return m;
 }
 const leafMats = [], dressLeaf = m => { m.map = picTex(m.pic, true, false); m.needsUpdate = true; };
@@ -287,6 +289,7 @@ function realReady(set) {
     }
     leafMats.forEach(m => REAL.pic[m.pic] && dressLeaf(m));
   }
+  if (set === 'scans') return scansReady(); if (set === 'high') return;
   for (const k in cardMats) if (REAL.pic[cardMats[k].pic]) dressCard(cardMats[k]);
   if (set === TH) { const n = TH; TH = -1; setTheme(n); }
 }
@@ -306,6 +309,7 @@ function light(n) {
 function lowReal() {
   if (LOW) return; LOW = 1; for (const m of realMats) { m.realOpt.low = 1; m.envMap = null; m.normalMap = null; m.needsUpdate = true; }
 }
+function highReal() { if (!LOW) return; LOW = 0; for (const m of realMats) { m.realOpt.low = 0; if (m.bumps) m.normalMap = m.bumps; m.needsUpdate = true; } const n = TH; TH = -1; setTheme(n); } // and back, when somebody chooses better graphics
 // Every frame: the plants and the reflections get darker together with the sun in the story scenes.
 function followLight(n) { castLight(n); const t = LIGHTS[n], k = hemi.intensity / t.h * .5 + sun.intensity / t.s * .5; CARD.value.set(t.plant).multiplyScalar(t.p * k); FILL.value = (.17 / t.film + (LOW ? t.env * .45 : 0)) * (.35 + .65 * k); EVEN.value = t.env * .42 * k; NOFILL.value = LOW ? t.env * .45 * k : 0; for (const m of realMats) m.envMapIntensity = t.env * k; }
 
