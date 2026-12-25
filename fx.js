@@ -239,7 +239,7 @@ function fxRender(dt) {
   if (post.defines.BLUR !== +blurOn) { post.defines.BLUR = +blurOn; post.needsUpdate = true; }
   if (blurOn) { const v = mode === 'run' && R ? R.v || 0 : 0; u.tV.value = velT.texture; u.blur.value = hasPrev ? Math.min(1, .0065 / Math.max(dt, .004)) : 0; u.back.value.copy(prevV).multiply(MI.makeTranslation(0, 0, -v * dt)).multiply(PM.copy(camera.matrixWorld)); }
   drawPost(post, null); renderer.setRenderTarget(null);
-  if (blurOn) { list.forEach(o => o.traverse(m => { if (m.userData.vel) { m.userData.vel.copy(m.matrixWorld); m.userData.velAt = velN; } })); prevV.copy(camera.matrixWorldInverse); prevP.copy(camera.projectionMatrix); hasPrev = true; } else hasPrev = false;
+  if (blurOn) { list.forEach(o => o.traverse(m => { if (m.userData.velAt !== undefined) { m.userData.vel.copy(m.matrixWorld); m.userData.velAt = velN; } })); prevV.copy(camera.matrixWorldInverse); prevP.copy(camera.projectionMatrix); hasPrev = true; } else hasPrev = false;
 }
 
 // ---------- Presets and switches ----------
