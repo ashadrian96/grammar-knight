@@ -307,17 +307,21 @@ $('voiceBtn').onclick = () => { DB.voice = !DB.voice; Sound.set({ voice: DB.voic
 // Players
 let after = null;
 const STDNOTE = ['', 'You learn: am, is, are, not, has, have, like, likes, don\'t and doesn\'t. You have about 8 to 13 seconds for each question.', 'You learn: play and plays, there is and there are, can, is wearing, Do and Does. You have about 8 to 13 seconds for each question.', 'You learn: every day or now, was, were, had, past verbs, did and didn\'t. You have about 8 to 13 seconds for each question.'];
-function addPlayer(name) { const id = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 99); DB.players[id] = newPlayer(name, P.std); DB.cur = id; P = DB.players[id]; save(); }
-function openPlayers(then) { after = then || null; show('players'); drawPlayers(); }
+function addPlayer(name) { const id = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 99); DB.players[id] = newPlayer(name, P.std); if (!DB.cur && P.slow) DB.players[id].slow = 1; DB.cur = id; P = DB.players[id]; save(); }
+let newbie = false; // the very first player on this device
+function openPlayers(then) { after = then || null; newbie = !Object.keys(DB.players).length; teacherBox(false); show('players'); drawPlayers(); }
+function teacherBox(on) { $('tBox').hidden = !on; $('forT').setAttribute('aria-expanded', on); }
+$('forT').onclick = () => teacherBox($('tBox').hidden);
 function drawPlayers() {
+  $('players').classList.toggle('first', newbie); $('whoOk').innerHTML = newbie ? I.play + 'Play' : 'Ready'; $('pname').placeholder = newbie ? 'Your name' : 'New name';
   const ids = Object.keys(DB.players); $('plist').innerHTML = ids.map(i => `<button type="button" aria-pressed="${i === DB.cur}">${esc(DB.players[i].name)}</button>`).join('');
   [...$('plist').children].forEach((b, i) => b.onclick = () => { DB.cur = ids[i]; P = DB.players[ids[i]]; save(); dress(); hero.position.set(1, 0, 0); hero.rotation.y = -.25; drawPlayers(); });
-  $('stds').innerHTML = [1, 2, 3].map(n => `<button type="button" aria-pressed="${P.std === n}">Standard ${n}</button>`).join('');
+  $('stds').innerHTML = [1, 2, 3].map(n => `<button type="button" aria-label="Standard ${n}" aria-pressed="${P.std === n}">${newbie ? n : 'Standard ' + n}</button>`).join('');
   [...$('stds').children].forEach((b, i) => b.onclick = () => { P.std = i + 1; save(); drawPlayers(); }); $('stdNote').textContent = STDNOTE[P.std]; $('slowBtn').textContent = 'More reading time: ' + (P.slow ? 'on' : 'off'); $('slowBtn').setAttribute('aria-pressed', !!P.slow); $('slowBtn').style.background = P.slow ? '' : '#e8f0ff'; $('slowBtn').style.boxShadow = P.slow ? '' : '0 4px 0 #b9cbea'; $('slowBtn').onclick = () => { P.slow = P.slow ? 0 : 1; save(); drawPlayers(); };
 }
 function takeName() { const n = $('pname').value.trim().replace(/\s+/g, ' '); if (!n) return false; $('pname').value = ''; addPlayer(n); drawPlayers(); return true; }
-$('newP').onsubmit = e => { e.preventDefault(); if (!takeName()) $('pname').focus(); };
-$('whoOk').onclick = () => { takeName(); if (!DB.cur) addPlayer('Knight'); const f = after; toMenu(); if (f) f(); };
+$('newP').onsubmit = e => { e.preventDefault(); if (newbie) return $('whoOk').click(); if (!takeName()) $('pname').focus(); };
+$('whoOk').onclick = () => { takeName(); if (!DB.cur) addPlayer('Knight'); const f = after || (newbie ? $('playBtn').onclick : null); $('pname').blur(); toMenu(); if (f) f(); };
 $('whoBtn').onclick = () => openPlayers();
 const needPlayer = f => () => DB.cur ? f() : openPlayers(f);
 $('playBtn').onclick = needPlayer(() => { if (P.open === 0) startStory(0); else { drawMap(); show('map'); } });
