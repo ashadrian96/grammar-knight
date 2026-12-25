@@ -629,6 +629,7 @@ const arcGeo = new THREE.RingGeometry(1.25, 2.35, 26, 1, -.2, Math.PI * .95); ar
 const dome = glow(new THREE.CircleGeometry(1.45, 30), '#3b9bff', .4), rim = glow(new THREE.RingGeometry(1.33, 1.52, 34), '#e2f5ff', .95);
 // After a wrong answer, a tap runs on once there was time to look.
 function runOn() { if (mode !== 'run' || R.phase !== 'told' || R.over > 0 || $('quiz').className !== 'bad' || R.moss) return false; if (R.wait > .9) { R.wait = .9; Sound.hush(); } return true; }
+<<<<<<< HEAD
 function sword() {
   if (runOn()) return; if (R && R.safe && R.phase === 'ask') return dash(); if (mode !== 'run' || R.over > 0 || notNow('sword')) return;
   if (HA.rest > 0) return notYet(); if (HA.slash > .12) { HA.next = 1; return; } attack();
@@ -648,6 +649,13 @@ let comboKey = -1; function comboUi() {
 }
 function shield() { if (runOn()) return; if (mode !== 'run' || R.over > 0 || HA.block > .45 || notNow('shield')) return; didIt('shield'); HA.block = BLOCK; HA.slash = 0; comboOff(); Sound.fx(hero.userData.laser ? 'screen' : 'shield'); }
 const qBlock = new THREE.Quaternion().setFromUnitVectors(DOWN, new THREE.Vector3(.42, -.12, .9).normalize()), qSlash = new THREE.Quaternion(), vSlash = new THREE.Vector3();
+=======
+function sword() { if (runOn()) return; if (R && R.safe && R.phase === 'ask') return dash(); if (mode !== 'run' || R.over > 0 || HA.rest > 0 || notNow('sword')) return; if (HA.slash > .12) { HA.next = 1; return; } if (hero.userData.laser) { if (Z.t >= 0) return; didIt('sword'); shootAhead(); } else { didIt('sword'); Sound.fx('slash'); } swing(); }
+function shield() { if (runOn()) return; if (mode !== 'run' || R.over > 0 || HA.block > .45 || notNow('shield')) return; didIt('shield'); HA.block = BLOCK; HA.slash = 0; Sound.fx(hero.userData.laser ? 'screen' : 'shield'); }
+// An arm without bones in the combo: [to the side, up] where the swing starts, then where it ends
+const ARM5 = [null, [1.3, .8, -.5, -.5], [-.6, -.3, 1.4, 0], [1.2, -.9, -.3, 1], [1.3, .2, 0, .1], [.5, 1.4, .05, -.7]];
+const qBlock = new THREE.Quaternion().setFromUnitVectors(DOWN, new THREE.Vector3(.42, -.12, .9).normalize()), qSlash = new THREE.Quaternion(), vSlash = new THREE.Vector3(), qArm0 = new THREE.Quaternion();
+>>>>>>> combo_moves
 function poseArms(dt) {
   const u = hero.userData, away = Math.cos(hero.rotation.y), x = hero.position.x, z = hero.position.z; HA.slash = Math.max(0, HA.slash - dt); HA.link = Math.max(0, HA.link - dt); if (HA.rest > 0 && !(HA.step === COMBO && HA.slash > 0)) HA.rest = Math.max(0, HA.rest - dt); if (HA.held) HA.heldT += dt; if (HA.slash <= .12 && (HA.next || HA.held && HA.heldT > .3 && HA.link > 0 && HA.step > 0 && HA.step < COMBO)) { HA.next = 0; attack(); } HA.block = Math.max(0, HA.block - dt); let far = .17;
   // Block: the left arm comes up in front, and the shield comes with it.
@@ -657,8 +665,10 @@ function poseArms(dt) {
   arc.visible = HA.slash > 0 && !u.laser; u.fire = Z.t >= 0 || HA.slash > 0;
   if (u.laser && u.fire) { if (Z.t < 0) { HA.slash = 0; if (mode !== 'run') salute(); } aimHand(u);
   } else if (arc.visible) {
-    const p = 1 - HA.slash / HA.len, e = 1 - (1 - p) ** 2, yaw = 1.45 - e * (u.staff ? 1.3 : 2), lead = yaw * 1.45; vSlash.set(Math.sin(yaw), .25 - e * .4, Math.cos(yaw)).normalize(); u.aR.quaternion.slerp(qSlash.setFromUnitVectors(DOWN, vSlash), Math.min(1, .35 + p * 6));
-    u.aim = [Math.sin(lead), .55 - e * .5, Math.cos(lead)]; far = 1; u.body.rotation.y = .3 - e * .6; arc.position.set(x, 1.15 + u.g.position.y, z + .3 * away); arc.rotation.set(.12, (away < 0 ? 0 : Math.PI) + 1 - e * 2, .22); arc.material.opacity = .95 * (1 - p * p);
+    const p = 1 - HA.slash / HA.len, e = 1 - (1 - p) ** 2, yaw = 1.45 - e * (u.staff ? 1.3 : 2), lead = yaw * 1.45; qArm0.copy(u.aR.quaternion); vSlash.set(Math.sin(yaw), .25 - e * .4, Math.cos(yaw)).normalize(); u.aR.quaternion.slerp(qSlash.setFromUnitVectors(DOWN, vSlash), Math.min(1, .35 + p * 6));
+    u.aim = [Math.sin(lead), .55 - e * .5, Math.cos(lead)]; far = 1; u.body.rotation.y = .3 - e * .6;
+    if (!u.bones && mode === 'run' && ARM5[HA.step]) { const A = ARM5[HA.step], k = smooth(.2, .62, p), a = lerp(A[0], A[2], k), b = lerp(A[1], A[3], k), l = Math.sin(k * Math.PI) * .5, a2 = a + (A[2] > A[0] ? l : -l), b2 = b + .25 * (1 - k); u.aR.quaternion.copy(qArm0).slerp(qSlash.setFromUnitVectors(DOWN, vSlash.set(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b))), Math.min(1, .35 + p * 6)); u.aim[0] = Math.sin(a2) * Math.cos(b2); u.aim[1] = Math.sin(b2); u.aim[2] = Math.cos(a2) * Math.cos(b2); u.body.rotation.y = (a - .4) * .35; }
+    arc.position.set(x, 1.15 + u.g.position.y, z + .3 * away); arc.rotation.set(.12, (away < 0 ? 0 : Math.PI) + 1 - e * 2, .22); arc.material.opacity = .95 * (1 - p * p);
     if (u.bones) { const k = smooth(.2, .62, p); arc.rotation.set(0, (away < 0 ? 0 : Math.PI) + 1 - k * 2, -.36 * -away, 'ZYX'); arc.position.y += .1; arc.material.opacity = .8 * smooth(.16, .3, p) * (1 - smooth(.6, 1, p)); } else arc.rotation.order = 'XYZ'; // Sir Leo cuts from high to low, so the light does too
   } else u.body.rotation.y = 0;
   if (HA.step > 0 && arc.visible) { if (u.edge !== 0) arc.visible = false; /* the combo has its own light: moveTrail() in fx.js */ else arc.rotation.z = [0, .36, -.1, -1.1, .05, 0][HA.step] * away; } // no blade: the old light, turned to the move
