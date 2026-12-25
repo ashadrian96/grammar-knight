@@ -219,14 +219,16 @@ function headLife(u, r, dt) {
   if (dv > .5) h.v[0] += Math.min(dv, 9) * (vy > 4 ? .02 : .42) * k;
   const cut = m.on && m.ct < .5; if (cut && !h.body) h.v[0] += 1.4 * k; h.body = cut; // a slash
   const red = me && HA.red > RED - .15; if (red && !h.red) { h.v[0] -= 3 * k; h.v[2] += 1.6 * k; } h.red = red; // hurt
+  const dip = Math.max(0, m.h[0] + m.c[0]) * (1 - slide); // bent far forward: the chin goes down to the scarf
   // He looks towards the lane he runs to: quickly there, slowly back
   const want = clamp(side * .06, .42) * go; h.look += (want - h.look) * Math.min(1, dt * (Math.abs(want) > Math.abs(h.look) ? 22 : 4.5));
-  spring(0, (-.1 * clamp01(vy / 6) + .13 * clamp01(-vy / 8)) * air * k + slide * .13 + .07 * (u.gk || 0) * go + still * (.012 * Math.sin(T * 1.9 - .7) + .012 * Math.sin(T * .83)), 190, 15);
+  spring(0, (-.1 * clamp01(vy / 6) + .13 * clamp01(-vy / 8)) * air * k + slide * .13 + .16 * Math.min(1, dip) + .07 * (u.gk || 0) * go + still * (.012 * Math.sin(T * 1.9 - .7) + .012 * Math.sin(T * .83)), 190, 15);
   spring(1, h.look - p * .1 * k + (m.c[1] + m.h[1]) * .22 * go + still * (.022 * Math.sin(T * .71) + .014 * Math.sin(T * 1.33 + 1)), 130, 16);
   spring(2, -G1.z * .45 - h.look * .22 - p * .06 * k + slide * .07 + still * .02 * Math.sin(T * .53 + 2), 130, 15);
   for (let i = 0; i < 3; i++) h.p[i] = clamp(h.p[i], .5); h.q.setFromEuler(hE.set(h.p[0], h.p[1], h.p[2], 'YXZ'));
   // The neck and the scarf take half of the turn
   hQ.copy(u.head.quaternion).multiply(h.q); bQ.identity().slerp(hQ, .5); r.b.head.quaternion.copy(qCH).multiply(bQ);
+  if (dip > .01) { u.head.position.y -= .07 * dip; u.head.position.z -= .05 * dip; }
   // How fast the head turns, seen from the road: the plume and the hair stay behind
   const now = [G1.x + R0.x + h.p[0], near(o.rotation.y, 0) + G1.y + R0.y + h.p[1], G1.z + R0.z + h.p[2]], w = h.was ? now.map((v, i) => clamp(near(v - h.was[i], 0) / dt, 9)) : [0, 0, 0]; h.was = now; const drag = clamp(side * .025, .3);
   if (h.plume) h.plume.forEach((b, i) => { const wind = (.012 + .045 * go) * k, to = [-w[0] * .05 - clamp(vy, 7) * .035 + wind * Math.sin(T * (1.8 + 9 * go) - i * 1.1), -w[1] * .05 + drag + wind * .8 * Math.sin(T * (1.3 + 6.3 * go) - i * .9)]; for (let j = 0; j < 2; j++) { b.v[j] += ((clamp(to[j], .4) - b.a[j]) * (130 - i * 30) - b.v[j] * (9 - i * 1.4)) * dt; b.a[j] = clamp(b.a[j] + b.v[j] * dt, .5); } b.b.rotation.set(b.a[0], b.a[1], 0); });
