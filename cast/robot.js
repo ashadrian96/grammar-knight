@@ -71,9 +71,9 @@ function roboLife(u, r, dt) {
   const w = r.fin ? r.fin.w[6] : 0, t = L.th || (L.th = (() => { const d = new THREE.Vector3(...at.haL).sub(new THREE.Vector3(...at.faL)).normalize(), z = new THREE.Vector3(0, 0, 1).addScaledVector(d, -d.z).normalize(), x = d.clone().cross(z); if (x.x > 0) x.negate(); const v = (i, j, k2) => new THREE.Vector3().addScaledVector(x, i).addScaledVector(d, -j).addScaledVector(z, k2).normalize(), q = (p, o) => new THREE.Quaternion().setFromUnitVectors(p, o), A2 = q(v(-.022, -.032, .026), v(-.042, -.016, .018)); return { A: A2, B: A2.clone().invert().multiply(q(v(-.016, -.032, .008), v(-.020, -.028, -.020))) }; })()); b.tmAL.quaternion.identity().slerp(t.A, w); b.tmBL.quaternion.identity().slerp(t.B, w);
 }
 Object.assign(ROLES.robot = {}, {
-  plainFace: true, headSize: .63,
-  rig: { leg: [.128, 1.0], body: 1.05, arm: [.283, 1.532], hand: .64, head: 1.672, cape: [1.60, -.24, .74], shield: .74, slide: -.12 },
-  back: [0, -.06, -.36], strap: .02, clear: { leg: .15, torso: [[1.4, .27], [1.05, .26]], head: [.26, .40] },
+  plainFace: true, headSize: .7,
+  rig: { leg: [.152, .93], body: .98, arm: [.35, 1.45], hand: .61, head: 1.60, cape: [1.53, -.31, .92], shield: .84, slide: -.12 },
+  back: [0, -.08, -.42], strap: .05, clear: { leg: .19, torso: [[1.33, .32], [.98, .32]], head: [.30, .46] },
   makeFace(u) {
     const f = roboFace(u); if (u.hat === 'none') { // the antenna: three parts of spring and the lamp, each on the one before
       let o = f.g; f.ant = []; for (let i = 0; i < 4; i++) { const p = limb([[i < 3 ? 'ant_robot_0' : 'ant_robot_1']]); p.position.set(0, i ? .062 : .895, i ? 0 : -.02); o.add(p); f.ant.push(p); o = p; } } return f;
