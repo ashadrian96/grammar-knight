@@ -47,12 +47,12 @@ const MP = (() => {
     const u = m.o.userData, f = m.f, sl = !!(f & 1) && m.y < .3, over = !!(f & 16), run = over || m.v < .4 ? 0 : 1, air = m.y > .05, ph = m.step * .72, sw = Math.sin(ph) * run, st = u.staff ? AIM.staff : 0, up = Math.max(-1, Math.min(1, m.vy / 9)), to = (o, v) => { o.rotation.x += (v - o.rotation.x) * Math.min(1, dt * 22); };
     m.o.rotation.set(0, Math.PI, 0); u.g.position.set(0, m.y + (sl ? u.rig.slide : air ? 0 : Math.abs(Math.sin(ph)) * .15 * run), 0); u.g.rotation.set(sl ? -1.15 : over ? -.5 : .16 * run, 0, (m.x - m.tx) * -.15 + (f & 8 ? Math.sin(T * 26) * .16 : 0)); u.g.scale.set(1, 1, 1); u.body.rotation.set(0, 0, 0);
     to(u.lL, sl ? -.75 : air ? -.95 + up * .25 : sw * 1.1); to(u.lR, sl ? -.1 : air ? .55 + up * .3 : -sw * 1.1);
-    m.hit = f & 2 ? .3 : Math.max(0, m.hit - dt); m.k = lerp(m.k, f & 4 ? 1 : 0, dt * 18); if (m.k < .02) m.k = 0;
+    m.hit = m.sw ? Math.max(0, m.hit - dt) : f & 2 ? .3 : Math.max(0, m.hit - dt); /* m.sw: which swing of the combo. An older version does not send it. */ m.k = lerp(m.k, f & 4 ? 1 : 0, dt * 18); if (m.k < .02) m.k = 0;
     if (sl) armsTo(u, [-.5, 0, -.45], [-.35, 0, .55], st || AIM.slide, dt * 18); else if (air) armsTo(u, [-.7, 0, -.95 + up * .35], [-.25, 0, 1.75 + up * .4], st || AIM.jump, dt * 16); else armsTo(u, [-sw * .75, 0, -.24], [sw * .55, 0, .34], st || AIM.run, dt * 24);
     if (m.k) u.aL.quaternion.slerp(qBlock, m.k); const cut = m.hit > 0; let aim = u.aim;
-    if (cut) { u.aR.rotation.set(-1.5, 0, Math.sin(m.hit / .3 * 3.14) * .7); aim = [Math.sin(m.hit * 9 - 1), .3, 1]; } if (u.laser) openHand(u, cut ? 1 : 0); grip(u, aim, m.k, cut ? 1 : .17);
+    if (cut) { u.aR.rotation.set(-1.5, 0, Math.sin(Math.min(1, m.hit / .3) * 3.14) * .7); aim = [Math.sin(m.hit * 9 - 1), .3, 1]; } if (u.laser) openHand(u, cut ? 1 : 0); grip(u, aim, m.k, cut ? 1 : .17);
     u.head.rotation.set(sl ? .8 - m.k * .75 : -.08, 0, 0); wings(u, air ? 1 : 0, dt, run * Math.sin(ph) * .03); if (u.cape) u.cape.rotation.x = .35 + run * .5 + Math.sin(m.step * .8) * .1; m.o.children[1].scale.setScalar(1.3 - Math.min(.7, m.y * .3));
-    if (u.bones && !over) { u.head.rotation.x = -.08; u.act = { t: T, y: air ? m.y : 0, vy: m.vy, run, sl, bob: Math.abs(Math.sin(ph)) * .15 * run, cut: m.hit, trip: f & 8 ? .5 : 0, lean: (m.x - m.tx) * -.15, hits: 0, mate: 1 }; }
+    if (u.bones && !over) { u.head.rotation.x = -.08; u.act = { t: T, y: air ? m.y : 0, vy: m.vy, run, sl, bob: Math.abs(Math.sin(ph)) * .15 * run, cut: m.hit, step: m.sw || 0, len: m.sw ? SWING[m.sw] : .3, trip: f & 8 ? .5 : 0, lean: (m.x - m.tx) * -.15, hits: 0, mate: 1 }; }
   }
   // Where a friend is drawn. Near him it is the real place. Far ahead the distance is squeezed, so that he always stays in sight.
   const squeeze = a => a < 14 ? a : 14 + 20 * (1 - Math.exp((14 - a) / 60));
@@ -75,7 +75,7 @@ const MP = (() => {
   function lose(m, quiet) { if (!room || room.mates.get(m.id) !== m) return; room.mates.delete(m.id); dropBody(m); if (m.conn) { const c = m.conn; m.conn = null; setTimeout(() => { try { c.close(); } catch (e) {} }, 300); } if (!quiet) note(`${m.name} left.`); if (room.host) { share(); tryStart(); } else draw(); }
   function note(t) { if (mode === 'run') hint(t, 1.8); }
   function state(m, s) { // the numbers of a run
-    if (!Array.isArray(s)) return; const first = !m.got; m.td = num(s[0], 0, 1e6); m.tx = num(s[1], -LANE, LANE); m.ty = num(s[2], 0, 6); m.tv = num(s[3], 0, 90); m.f = num(s[4], 0, 63) | 0; m.hearts = num(s[5], 0, MAXH) | 0; m.score = Math.round(num(s[6], 0, 1e7)); m.right = num(s[7], 0, 999) | 0; m.got = performance.now(); if (first) { m.d = m.td; m.x = m.tx; }
+    if (!Array.isArray(s)) return; const first = !m.got; m.td = num(s[0], 0, 1e6); m.tx = num(s[1], -LANE, LANE); m.ty = num(s[2], 0, 6); m.tv = num(s[3], 0, 90); { const f = num(s[4], 0, 63) | 0, n = num(s[8], 0, 5) | 0; if (n && (n !== m.sw || !(m.f & 2))) m.hit = SWING[n]; if (n || !(f & 2)) m.sw = n || (m.hit > 0 ? m.sw : 0); else m.sw = 0; m.f = f; } m.hearts = num(s[5], 0, MAXH) | 0; m.score = Math.round(num(s[6], 0, 1e7)); m.right = num(s[7], 0, 999) | 0; m.got = performance.now(); if (first) { m.d = m.td; m.x = m.tx; }
   }
   // What a friend does in the room: ready, ends his run, or comes back from the result page
   function news(m, d) {
@@ -203,7 +203,7 @@ const MP = (() => {
     if (mode === 'room') { for (const m of mates()) if (m.o) { perform(m.o, dt); putTag(m, m.o.position.x, 2.75 + m.o.userData.g.position.y, m.o.position.z, .5); } return; }
     moveMates(dt); clock += dt; listed += dt; if (listed > .3) { listed = 0; if (mode === 'result') { if (mates().some(m => m.at === 'run')) table(); } else chips(); }
     if (room.at !== 'run' || !R || clock < SEND) return; clock = 0; const p = mode === 'pause', r2 = v => Math.round(v * 100) / 100;
-    const s = [r2(R.d), r2(R.x), r2(R.y), p ? 0 : r2(R.v || 0), (R.slide > 0 ? 1 : 0) | (HA.slash > 0 ? 2 : 0) | (HA.block > 0 ? 4 : 0) | (R.trip > 0 ? 8 : 0) | (R.over > 0 ? 16 : 0) | (p ? 32 : 0), R.hearts, Math.round(R.score), R.right]; tell(room.host ? { t: 's', id: 'host', s } : { t: 's', s });
+    const s = [r2(R.d), r2(R.x), r2(R.y), p ? 0 : r2(R.v || 0), (R.slide > 0 ? 1 : 0) | (HA.slash > 0 ? 2 : 0) | (HA.block > 0 ? 4 : 0) | (R.trip > 0 ? 8 : 0) | (R.over > 0 ? 16 : 0) | (p ? 32 : 0), R.hearts, Math.round(R.score), R.right, HA.slash > 0 ? HA.step : 0]; tell(room.host ? { t: 's', id: 'host', s } : { t: 's', s });
   }
   // Somebody who is far in front runs a little slower, so that friends meet again. Friends who paused do not count.
   function pace() { const now = performance.now(), l = mates().filter(m => m.at === 'run' && m.got && now - m.got < 1500 && !(m.f & 48)); if (!l.length) return 1; const lead = R.d - l.reduce((a, m) => a + m.d, 0) / l.length; return 1 - .28 * Math.max(0, Math.min(1, (lead - 8) / 40)); }
