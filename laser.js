@@ -58,11 +58,11 @@ function movePuffs(dt) {
 function shoot(o) { if (!ray) makeRay(); Object.assign(Z, { t: 0, warm: .06, len: .4, at: 9, big: 1, follow: null, land: null, run: 0, spent: 0, hit: 0 }, o); if (Z.follow) Z.follow(Z.to); }
 function laserOff() { Z.t = -1; Z.land = null; if (ray) ray.g.visible = ray.muzzle.visible = ray.end.visible = false; if (hero && hero.userData.laser) { openHand(hero.userData, 0); hero.userData.aR.position.z = 0; } }
 // On the road the beam goes along his lane, as far as he can see. aimGun() finds the nearest monster or box in front of him. One shot hits one thing.
-function shootAhead() { Sound.fx('laser'); shoot({ run: 1, big: 1.6, follow: v => v.set(R.x, 1.1, -46) }); }
+function shootAhead(n = 1) { shoot({ run: n, big: n === 5 ? 2.5 : 1.45 + n * .1, warm: n === 5 ? .08 : .06, len: n === 5 ? .6 : .4, follow: v => v.set(R.x, 1.1, -46) }); }
 function aimGun(range) {
   if (!Z.run || Z.t < .05 || Z.spent || Z.t > Z.len - .08) return null; let best = null;
   for (const e of live) { const z = R.d - e.w; if ((e.type === 'foe' || e.type === 'crate') && !e.gone && z > -range && z < 1 && Math.abs(e.x - R.x) < 1.7 && (!best || e.w < best.w)) best = e; }
-  if (best) { const x = best.x, w = best.w; Z.spent = Z.hit = 1; Z.len = Z.t + .2; Z.follow = v => v.set(x, 1.1, R.d - w + .3); } return best;
+  if (best) { const x = best.x, w = best.w; Z.spent = Z.hit = 1; if (Z.run < 5) Z.len = Z.t + .2; Z.follow = v => v.set(x, 1.1, R.d - w + .3); } return best;
 }
 const chest = v => v.set(dragon.position.x, dragon.position.y + 2.1 * dragon.scale.y, dragon.position.z + 1.2 * dragon.scale.z);
 function blastDragon(land) { Sound.fx('blast'); shoot({ warm: .22, len: .92, at: .48, big: 2.1, hit: 1, follow: chest, land: () => { land(); chest(zB); boom(zB.x, zB.y, zB.z + .3, 1.9); } }); }

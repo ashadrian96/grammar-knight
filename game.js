@@ -296,7 +296,7 @@ function drawMenu() {
   $('purse').innerHTML = purse(); drawVol(); $('voiceBtn').innerHTML = I.voice; $('musBtn').innerHTML = I.mus; $('musBtn').setAttribute('aria-pressed', DB.music);
   $('voiceBtn').setAttribute('aria-pressed', DB.voice);
 }
-$('playBtn').innerHTML = I.play + 'Play story'; $('endBtn').innerHTML = I.run + 'Endless run'; $('charBtn').innerHTML = I.who + 'Characters'; $('shopBtn').innerHTML = I.shop + 'Shop'; $('boardBtn').innerHTML = I.cup + 'Leaderboard'; $('shareBtn').innerHTML = I.send + 'Share'; $('sendBtn').innerHTML = I.send + 'Send'; $('pauseBtn').innerHTML = I.pause; $('swordBtn').innerHTML = I.sword + '<small><i>Space</i><b>Sword</b></small>'; gunName(); $('shieldBtn').innerHTML = I.guard + '<small><i>F</i><b>Shield</b></small>';
+$('playBtn').innerHTML = I.play + 'Play story'; $('endBtn').innerHTML = I.run + 'Endless run'; $('charBtn').innerHTML = I.who + 'Characters'; $('shopBtn').innerHTML = I.shop + 'Shop'; $('boardBtn').innerHTML = I.cup + 'Leaderboard'; $('shareBtn').innerHTML = I.send + 'Share'; $('sendBtn').innerHTML = I.send + 'Send'; $('pauseBtn').innerHTML = I.pause; $('swordBtn').innerHTML = I.sword + '<small><i>Space</i><b>Sword</b></small><svg id="combo" viewBox="0 0 86 86" aria-hidden="true"><circle class="bed" cx="43" cy="43" r="40"/><circle class="fill" cx="43" cy="43" r="40" transform="rotate(-90 43 43)" stroke-dasharray="251.3"/><circle class="dot" cx="16.2" cy="27.5" r="4.5"/><circle class="dot" cx="27.5" cy="16.2" r="4.5"/><circle class="dot" cx="43.0" cy="12.0" r="4.5"/><circle class="dot" cx="58.5" cy="16.2" r="4.5"/><circle class="dot" cx="69.8" cy="27.5" r="4.5"/></svg>'; gunName(); $('shieldBtn').innerHTML = I.guard + '<small><i>F</i><b>Shield</b></small>';
 document.querySelectorAll('[data-close]').forEach(b => { b.innerHTML = I.x; b.onclick = () => { if (!DB.cur) addPlayer('Knight'); toMenu(); }; });
 // Browsers keep a page silent until the first touch or key. So any touch anywhere starts the music, not only a button.
 ['pointerup', 'click', 'keydown'].forEach(n => addEventListener(n, () => Sound.start(), true));
@@ -614,20 +614,42 @@ function poseDragon(dt) {
 
 const starGeo = bake([[G.star, '#ffd21f', 0, 0, 0, .4, .4, .7]], false), starMat = new THREE.MeshBasicMaterial({ vertexColors: true });
 // ---------- Sword and shield ----------
-const SLASH = .34, BLOCK = .85, HA = { red: 0, slash: 0, block: 0, k: 0, step: 0, len: .34, link: 0, rest: 0, next: 0 };
+const SLASH = .34, BLOCK = .85, HA = { red: 0, slash: 0, block: 0, k: 0, step: 0, len: .34, link: 0, rest: 0, next: 0, front: 0, end: 0, held: 0, heldT: 0 };
 // THE COMBO. HA.step: which of the five swings this is (0: a cut in a scene or at a gate). HA.len: how long this swing lasts. HA.link: seconds left in which the next press goes on with the combo. HA.rest: seconds left after the fifth, without an attack. HA.next: a press that came a little early.
 const COMBO = 5, COMBOGAP = .6, COMBOREST = 1.5, SWING = [SLASH, SLASH, SLASH, SLASH, SLASH, .5];
-function swing() { HA.step = HA.link > 0 && HA.step < COMBO ? HA.step + 1 : 1; HA.slash = HA.len = SWING[HA.step]; HA.link = HA.len + COMBOGAP; HA.next = 0; HA.block = 0; if (HA.step === COMBO) HA.rest = COMBOREST; }
+// HA.front, HA.end: the wave of the fifth swing. It runs along the road and breaks every monster and box that he would meet before he can cut again, so the rest never costs a heart. HA.held: the button or key that is held down.
+function swing() {
+  HA.step = HA.link > 0 && HA.step < COMBO ? HA.step + 1 : 1; HA.slash = HA.len = SWING[HA.step]; HA.link = HA.len + COMBOGAP; HA.next = 0; HA.block = 0;
+  if (HA.step === COMBO) { HA.rest = COMBOREST; HA.front = R.d + 3.2 + R.sp * .15; HA.end = R.d + 6 + Math.max(R.sp, topSpeed()) * (HA.len + COMBOREST + .5); if (R.gate && R.gate.w > R.d) HA.end = Math.min(HA.end, R.gate.w); if (R.tut.length) HA.end = Math.min(HA.end, R.tut[0].w - 2); }
+  if (typeof comboSwing === 'function') comboSwing(HA.step);
+}
+const comboOff = () => { HA.link = HA.next = HA.held = 0; };
 const glow = (g, c, o) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, side: THREE.DoubleSide, depthWrite: false })); m.visible = false; scene.add(m); return m; };
 const arcGeo = new THREE.RingGeometry(1.25, 2.35, 26, 1, -.2, Math.PI * .95); arcGeo.rotateX(-Math.PI / 2); const arc = glow(arcGeo, '#fff6c4', .9);
 const dome = glow(new THREE.CircleGeometry(1.45, 30), '#3b9bff', .4), rim = glow(new THREE.RingGeometry(1.33, 1.52, 34), '#e2f5ff', .95);
 // After a wrong answer, a tap runs on once there was time to look.
 function runOn() { if (mode !== 'run' || R.phase !== 'told' || R.over > 0 || $('quiz').className !== 'bad' || R.moss) return false; if (R.wait > .9) { R.wait = .9; Sound.hush(); } return true; }
-function sword() { if (runOn()) return; if (R && R.safe && R.phase === 'ask') return dash(); if (mode !== 'run' || R.over > 0 || HA.rest > 0 || notNow('sword')) return; if (HA.slash > .12) { HA.next = 1; return; } if (hero.userData.laser) { if (Z.t >= 0) return; didIt('sword'); shootAhead(); } else { didIt('sword'); Sound.fx('slash'); } swing(); }
-function shield() { if (runOn()) return; if (mode !== 'run' || R.over > 0 || HA.block > .45 || notNow('shield')) return; didIt('shield'); HA.block = BLOCK; HA.slash = 0; Sound.fx(hero.userData.laser ? 'screen' : 'shield'); }
+function sword() {
+  if (runOn()) return; if (R && R.safe && R.phase === 'ask') return dash(); if (mode !== 'run' || R.over > 0 || notNow('sword')) return;
+  if (HA.rest > 0) return notYet(); if (HA.slash > .12) { HA.next = 1; return; } attack();
+}
+// One swing of the combo. A press that came early, and a button that is held down, end here too.
+function attack() {
+  if (mode !== 'run' || R.over > 0 || HA.rest > 0 || R.coach && R.coach !== 'sword' || hero.userData.laser && Z.t >= 0 && !Z.run) return; didIt('sword'); swing(); const n = HA.step, up = (n - 1) * .07;
+  if (hero.userData.laser) { shootAhead(n); if (n < COMBO) Sound.fx('laser', .85 + up, 1 + up); else { Sound.fx('laser', 1, .7); Sound.fx('boom', .5, .8); } }
+  else if (n < COMBO) Sound.fx('slash', .9 + up, 1 + up); else { Sound.fx('slash', 1.15, .72); Sound.fx('thud', .5, .8); }
+}
+// Too early after the fifth swing: the button only shakes its head.
+let notYetT = 0; function notYet() { if (T - notYetT < .25 && T >= notYetT) return; notYetT = T; Sound.fx('tap', .4, .6); const b = $('swordBtn'); b.classList.remove('early'); void b.offsetWidth; b.classList.add('early'); }
+// On the sword button: five dots for the swings, and a ring that fills up in the rest. Nothing is there when the combo is not used.
+let comboKey = -1; function comboUi() {
+  const n = HA.rest > 0 ? COMBO : HA.link > 0 ? HA.step : 0, r = HA.rest > 0 ? Math.round(HA.rest / COMBOREST * 30) + 1 : 0, k = n * 100 + r; if (k === comboKey) return; const was = Math.floor(comboKey / 100), old = comboKey % 100 > 0; comboKey = k; const c = $('combo');
+  if (n !== was) for (let i = 0; i < COMBO; i++) c.children[i + 2].classList.toggle('on', i < n); if (!!n !== was > 0) c.classList.toggle('used', n > 0); if (r > 0 !== old) $('swordBtn').classList.toggle('rest', r > 0); if (r) c.children[1].style.strokeDashoffset = 251.3 * (r - 1) / 30;
+}
+function shield() { if (runOn()) return; if (mode !== 'run' || R.over > 0 || HA.block > .45 || notNow('shield')) return; didIt('shield'); HA.block = BLOCK; HA.slash = 0; comboOff(); Sound.fx(hero.userData.laser ? 'screen' : 'shield'); }
 const qBlock = new THREE.Quaternion().setFromUnitVectors(DOWN, new THREE.Vector3(.42, -.12, .9).normalize()), qSlash = new THREE.Quaternion(), vSlash = new THREE.Vector3();
 function poseArms(dt) {
-  const u = hero.userData, away = Math.cos(hero.rotation.y), x = hero.position.x, z = hero.position.z; HA.slash = Math.max(0, HA.slash - dt); HA.link = Math.max(0, HA.link - dt); HA.rest = Math.max(0, HA.rest - dt); if (HA.next && HA.slash <= .12) { HA.next = 0; sword(); } HA.block = Math.max(0, HA.block - dt); let far = .17;
+  const u = hero.userData, away = Math.cos(hero.rotation.y), x = hero.position.x, z = hero.position.z; HA.slash = Math.max(0, HA.slash - dt); HA.link = Math.max(0, HA.link - dt); if (HA.rest > 0 && !(HA.step === COMBO && HA.slash > 0)) HA.rest = Math.max(0, HA.rest - dt); if (HA.held) HA.heldT += dt; if (HA.slash <= .12 && (HA.next || HA.held && HA.heldT > .3 && HA.link > 0 && HA.step > 0 && HA.step < COMBO)) { HA.next = 0; attack(); } HA.block = Math.max(0, HA.block - dt); let far = .17;
   // Block: the left arm comes up in front, and the shield comes with it.
   HA.k = lerp(HA.k, HA.block > 0 ? 1 : 0, Math.min(1, dt * 22)); if (HA.k < .01) HA.k = 0; else u.aL.quaternion.slerp(qBlock, HA.k);
   dome.visible = rim.visible = HA.k > .05 && !u.laser; if (dome.visible) { const s = HA.k * (1 + Math.sin(T * 30) * .02); [dome, rim].forEach(m => { m.position.set(x, 1.25 + u.g.position.y, z + 1.1 * away); m.scale.setScalar(s); }); }
@@ -655,7 +677,7 @@ const fresh = (story, ch) => ({ story, ch, std: P.std, score: 0, coins: 0, right
 // The very first play: he runs first. R.intro 1: the five obstacles, without Grumble, who comes only in the story. 2: the story, the lesson, then the run goes on with the safe gate.
 // P.ran is saved: undefined: never. 1: he has done the five obstacles, so this opening never comes back (P.coached starts again when all hearts are lost). 2: he also knows them in the real run, or he pressed Hide tutorial.
 const firstPlay = ch => ch === 0 && !P.ran && P.coached === undefined && !Object.keys(P.learned).length;
-function introDone() { R.intro = 2; R.out = 0; P.ran = P.coached ? 2 : 1; save(); mode = 'result'; arc.visible = dome.visible = rim.visible = false; Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0, step: 0, link: 0, rest: 0, next: 0 }); flash(); chapterStory(0); } // not 'run' while the story is still loading
+function introDone() { R.intro = 2; R.out = 0; P.ran = P.coached ? 2 : 1; save(); mode = 'result'; arc.visible = dome.visible = rim.visible = false; Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0, step: 0, link: 0, rest: 0, next: 0, held: 0 }); flash(); chapterStory(0); } // not 'run' while the story is still loading
 function chapterStory(ch) { startScene(CHAPTERS[ch], ch, `Chapter ${ch + 1}: ${THEMES[ch].name}`, () => beginRun(ch)); }
 function newRun(story, ch, friends) { R = Object.assign(fresh(story, ch), friends); if (story && firstPlay(ch)) { R.intro = 1; beginRun(ch); } else if (story) chapterStory(ch); else beginRun(ch); }
 function newRunQuick(ch, keep = null) { R = Object.assign(fresh(true, ch), { keep }); beginRun(ch); }
@@ -671,7 +693,7 @@ function beginRun(ch) {
   if (![...roadSets(ch), ...wearSets(P.eq)].every(hasSet)) return loadThen([...roadSets(ch), ...wearSets(P.eq)], () => beginRun(ch));
   if (waitWorld(ch, () => beginRun(ch))) return;
   $('turn').className = ''; stopShow(); wizard.visible = princess.visible = false; flash(); Sound.hush(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: R.intro === 2 ? R.chCoins : 0, chMiss: [], form: [], help: 0, from0: ch, wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], coach: '', look: 0, secs: 0, dx: 0, dy: 9, spit: 0, stars: 0, spin: 0, flee: 0, moss: null, again: 0, lost: '', bumps: 0 });
-  Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); if (R.keep) carryOn(R.keep); R.keep = null; Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0, step: 0, link: 0, rest: 0, next: 0 }); teach(P.coached || R.road ? 0 : 1); coach(''); liveStart(); R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
+  Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); if (R.keep) carryOn(R.keep); R.keep = null; Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0, step: 0, link: 0, rest: 0, next: 0, held: 0 }); teach(P.coached || R.road ? 0 : 1); coach(''); liveStart(); R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
   setTheme(ch); clearAll(); stock(); scenery(0); dress(); setCam('run'); Sound.music(ch); Sound.calm(false); $('quiz').hidden = true; R.gate = segment(); if (R.intro !== 1) placeGate(); $('boss').hidden = R.intro === 1; show('hud'); hudKey = ''; hud();
   dragon.visible = R.intro !== 1; dragon.scale.setScalar(1.15); if (document.activeElement) document.activeElement.blur(); if (R.road) { R.hold = 3; R.count = 0; TS = 0; } else if (!R.tut.length) hint(R.safe ? 'Warm up! The first gate is safe.' : THEMES[ch].name, 2.4); if (R.intro === 2) R.intro = 0;
 }
@@ -760,6 +782,7 @@ function twin(q) {
 const full = q => plain(q.s).replace('_', q.a);
 
 function ask() {
+  comboOff();
   const g = R.gate; R.phase = 'ask'; R.asked++; R.dash = false; R.q = R.qt = Math.max(QT[R.std], 2 + .8 * (plain(g.q.s) + ' ' + g.words.join(' ')).split(' ').length) * (P.slow ? 1.6 : 1); R.tick = 4; R.shut = -1; Sound.calm(true); Sound.tempo(.72); Sound.fx('slow'); Sound.fx('ask'); $('hint').hidden = true; $('slowmo').style.opacity = 1;
   $('quiz').className = ''; $('quiz').hidden = false; $('tip').hidden = true; $('answers').hidden = false; $('q').innerHTML = paint(g.q.s); $('keyWhen').hidden = !g.q.s.includes('{');
   $('answers').innerHTML = g.words.map(w => `<button>${esc(w)}</button>`).join(''); [...$('answers').children].forEach((b, i) => b.onclick = () => { b.blur(); if (mode !== 'run' || R.phase !== 'ask') return; if (R.lane !== i) goLane(i); else if (R.safe || R.chose) dash(); else choose(); });
@@ -844,8 +867,9 @@ function hit(e) {
   R.guard = !R.safe && !soft && R.armour > 0; if (!R.guard) HA.red = RED; R.trip = .7; R.inv = 1.5; R.buf = 0; e.gone = .01; Sound.fx('hit'); freeze(.09); buzz(60); if (!calmMotion) shake = .6; burst(e.x, 1, 0, ['#fff', '#ffe14d', '#c9d3e6'], 16, 6); R.sp *= .6; R.secs = Math.max(0, R.secs - 6);
   const safe = lost ? `You drop ${lost} coins. ` : 'No heart lost. '; if (R.safe || soft) hint(safe + (e.type === 'foe' || e.type === 'crate' ? useSword : e.type === 'ball' ? useShield : 'Try the next one!'), 1.4); else if (R.armour > 0) { R.armour--; hint('Magic armour saved you!', 1.2); } else { R.hearts--; R.bumps++; if (e.type === 'foe' || e.type === 'crate') hint(useSword, 1.4); if (e.type === 'ball') hint(useShield, 1.4); if (R.hearts <= 0) R.over = 1.6; } hud();
 }
-function smash(e) {
-  const foe = e.type === 'foe'; if (foe) redden(e.m, true); e.gone = .01; R.slain++; addCoins(3); R.score += 20; if (hero.userData.laser) boom(e.x, 1.1, e.m.position.z + .4, foe ? 1.8 : 1.5, e.w); else Sound.fx(foe ? 'bonk' : 'crack'); freeze(.06); buzz(20); if (!calmMotion) shake = Math.max(shake, .18); burst(e.x, 1, e.m.position.z, foe ? ['#23a890', '#a8f0d2', '#fff'] : ['#b87742', '#ffc928', '#7a4a26'], 18, 7);
+// far: the wave of the fifth swing broke it, away from the blade
+function smash(e, far) {
+  const foe = e.type === 'foe'; if (foe) redden(e.m, true); e.gone = .01; R.slain++; addCoins(3); R.score += 20; if (hero.userData.laser) boom(e.x, 1.1, e.m.position.z + .4, foe ? 1.8 : 1.5, e.w); else Sound.fx(foe ? 'bonk' : 'crack', far ? Math.max(.2, 1 - (e.w - R.d) / 60) : 1); if (!far || e.w - R.d < 9) { freeze(.06); buzz(20); if (!calmMotion) shake = Math.max(shake, .18); } if (HA.step && typeof comboFx === 'function') comboFx(far ? 1 : HA.step, e.x, 1, e.m.position.z); else burst(e.x, 1, e.m.position.z, foe ? ['#23a890', '#a8f0d2', '#fff'] : ['#b87742', '#ffc928', '#7a4a26'], 18, 7);
   if (!R.said && foe) { R.said = 1; Sound.clip('Take that!', by(CHARS, P.eq.char).rate); }
 }
 const TOUCH = matchMedia('(pointer: coarse)').matches, useSword = 'Use your sword!' + (TOUCH ? ' Tap the right side.' : ''), useShield = 'Use your shield!' + (TOUCH ? ' Tap the left side.' : '');
@@ -919,7 +943,7 @@ function runStep(dt) {
   if (R.back > 0) { const b = Math.min(R.back, dt * 34); R.back -= b; R.d -= b; left += b; }
   if (R.phase === 'ask' && R.safe) { want = R.dash ? 1.7 : Math.max(0, Math.min(.7, (left - 14) / 12)); R.step += dt * 7; } else if (R.phase === 'ask') { R.haste = lerp(R.haste, R.chose && R.still > 1.2 && !P.slow && (!R.road || R.turns) ? 1.5 : 1, Math.min(1, dt * 5)); /* he has chosen and stays there: a little faster */ R.q -= dt * (R.dash ? 0 : R.haste); want = R.dash ? 1.7 : R.haste * Math.max(0, left) / Math.max(.02, R.q) / R.sp; } else if (R.phase === 'told' && R.miss.length && $('quiz').className === 'bad') want = R.wait > 1 ? .08 : 1;
   // First run: stop where the right move, made now, always works.
-  if (R.phase === 'run' && R.tut.length) { const t = R.tut[0], z = t.w - R.d; if (z < -1) R.tut.shift(); else if (R.coach || z < (t.k === 'sword' ? 4 : .6 + R.sp * .36) + R.sp / 10 && !(t.k === 'move' && R.lane !== 1)) { want = 0; if (!R.coach) coach(R.coach = t.k); R.step += dt * 7; } }
+  if (R.phase === 'run' && R.tut.length) { const t = R.tut[0], z = t.w - R.d; if (z < -1) R.tut.shift(); else if (R.coach || z < (t.k === 'sword' ? 4 : .6 + R.sp * .36) + R.sp / 10 && !(t.k === 'move' && R.lane !== 1)) { want = 0; if (!R.coach) { coach(R.coach = t.k); comboOff(); if (t.k === 'sword') HA.rest = 0; } R.step += dt * 7; } }
   if (R.teach && R.phase === 'ask') { R.look += dt; coach(R.dash ? '' : R.chose || R.look > 7 ? 'go' : 'pick'); }
   if (R.live) liveStep();
   if (R.over > 0 || R.hold > 0) want = 0; TS = R.phase === 'ask' && !R.dash && R.q < R.qt - .4 ? want : lerp(TS, want, dt * (want < TS ? 11 : 4)); const s = still ? 0 : dt * TS;
@@ -947,7 +971,7 @@ function runStep(dt) {
   if (R.spin > 0) { R.spin -= dt; const k = Math.max(0, R.spin / .62); u.g.rotation.y = calmMotion ? 0 : (1 - k) * (1 - k) * -6.2832 * (R.spin > 0 ? 1 : 0); }
   for (let i = 0; i < PER; i++) { const m = starRing[i], on = i < (R.stars || 0) && R.over <= 0; m.visible = on; if (on) { const a = T * 2.2 + i * 1.2566; m.position.set(R.x + Math.cos(a) * 1.05, R.y + 1.15 + Math.sin(T * 3 + i) * .12, Math.sin(a) * 1.05); m.rotation.y = -a * 2; } }
   // Things on the road
-  const reach = 3.2 + R.sp * .15, gun = hero.userData.laser ? aimGun(reach * 2.2) : null; let fire = false, foeNear = false;
+  const reach = 3.2 + R.sp * .15, gun = hero.userData.laser ? aimGun(reach * 2.2) : null, wave = HA.rest > 0 && (hero.userData.laser || HA.step !== COMBO || HA.len - HA.slash >= .15); if (wave) HA.front = Math.min(HA.end, HA.front + go * (60 + R.sp)); let fire = false, foeNear = false;
   for (let i = live.length - 1; i >= 0; i--) {
     const e = live[i], z = R.d - e.w, dx = Math.abs(e.x - R.x); if (e.type === 'deco') continue;
     if (e.gone) { if (e.m.children[0]) e.m.children[0].visible = false; /* his shadow does not fly away with him */ e.gone += go; e.y += go * 14; e.x += go * (e.x >= R.x ? 11 : -11); e.w += go * 14; e.m.rotation.x += go * 11; e.m.rotation.z += go * 7; if (e.gone > .8) drop(i); continue; }
@@ -970,13 +994,14 @@ function runStep(dt) {
       // The cut has caught it: it cannot hurt him any more. It comes to the blade, and breaks when the blade is there.
       if (e.cut) { e.cut += go; if (z < -3) e.w -= go * 8; else if (z > -1.7) e.w = R.d + 1.7; if (HA.len - HA.slash >= .15 && z > -2.6 - R.sp * .03 || e.cut > .24) smash(e); continue; }
       const foe = e.type === 'foe'; if (foe && !e.gone) { e.y = Math.abs(Math.sin(T * 7 + e.x)) * .22; e.m.rotation.z = Math.sin(T * 7 + e.x) * .08; }
+      if (wave && (foe || e.type === 'crate') && z < 1 && e.w <= HA.front && dx < LANE * 1.4) { smash(e, true); continue; }
       if ((foe || e.type === 'crate') && dx < 1.4 && z > -reach * 2.2 && z < 0) foeNear = true;
       if ((foe || e.type === 'crate') && (hero.userData.laser ? e === gun : !e.cut && HA.slash > .02 && z > -reach && z < 1 && dx < 1.7)) { if (hero.userData.laser || z > -1.7) smash(e); else e.cut = .001; continue; }
       if (R.inv <= 0 && R.over <= 0 && Math.abs(z) < .75 && dx < 1.45 && (e.type === 'low' ? R.y < .72 : e.type === 'high' ? !sl : e.type === 'crate' ? R.y < 1.5 : R.y < 2.6)) hit(e);
     }
   }
   // The button that you need lights up.
-  $('shieldBtn').classList.toggle('now', R.coach ? R.coach === 'shield' : fire && HA.block <= 0); $('swordBtn').classList.toggle('now', R.coach ? R.coach === 'sword' : foeNear && !fire);
+  $('shieldBtn').classList.toggle('now', R.coach ? R.coach === 'shield' : fire && HA.block <= 0); $('swordBtn').classList.toggle('now', R.coach ? R.coach === 'sword' : foeNear && !fire && HA.rest <= 0); comboUi();
   // Questions
   gates.position.z = -left; gates.position.y = Math.max(0, -left) * 6;
   if (R.intro && left <= ASKD) { R.out = (R.out || 0) + dt; const f = $('flash').style; f.transition = 'none'; f.opacity = Math.min(1, R.out / .4) * (calmMotion ? .4 : 1); if (R.out >= .4) return introDone(); } // no gate: a short fade to the story
@@ -1062,7 +1087,7 @@ addEventListener('storage', e => { if (e.key === KEY && e.newValue) { adopt(e.ne
 addEventListener('keydown', e => {
   const k = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ' ': 'sword', x: 'sword', f: 'shield', c: 'shield' }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
   if (e.repeat && e.key === 'Enter' && mode !== 'run') return e.preventDefault(); // a held key presses a button only once
-  if (mode === 'run') { if (k) { e.preventDefault(); if (!e.repeat) act[k](); } else if (e.key === 'Enter') { e.preventDefault(); if (R.phase === 'ask' && !R.safe && !R.chose) choose(); /* the first Enter takes the word in front of him, the second one goes */ else dash(); } else if (/^[123]$/.test(e.key)) { const l = +e.key - 1; if (R.phase === 'ask' && l === R.lane && !R.chose) choose(); else goLane(l); } else if (e.key === 'Escape' || e.key === 'p') pause(); else if (e.key === 'h' || e.key === 'H') hideTutorial(); }
+  if (mode === 'run') { if (k) { e.preventDefault(); if (!e.repeat) { act[k](); if (k === 'sword' && mode === 'run') { HA.held = -1; HA.heldT = 0; } } } else if (e.key === 'Enter') { e.preventDefault(); if (R.phase === 'ask' && !R.safe && !R.chose) choose(); /* the first Enter takes the word in front of him, the second one goes */ else dash(); } else if (/^[123]$/.test(e.key)) { const l = +e.key - 1; if (R.phase === 'ask' && l === R.lane && !R.chose) choose(); else goLane(l); } else if (e.key === 'Escape' || e.key === 'p') pause(); else if (e.key === 'h' || e.key === 'H') hideTutorial(); }
   else if (mode === 'show') { if (/^(Enter| |Escape)$/.test(e.key) && !e.repeat) { e.preventDefault(); endShow(); } }
   else if (!$('gfx').hidden && e.key === 'Escape') gfxBack();
   else if (mode === 'pause' && e.key === 'Escape') $('goOn').click();
@@ -1093,7 +1118,8 @@ addEventListener('pointerup', e => {
   if (R.safe && R.phase === 'ask' || !mouse && e.timeStamp - f.t > SWIPE.tap && !R.coach) return; (!mouse && e.clientX < innerWidth / 2 ? shield : sword)();
 });
 addEventListener('pointercancel', e => fingers.delete(e.pointerId));
-$('shieldBtn').addEventListener('pointerdown', shield); $('swordBtn').addEventListener('pointerdown', sword);
+$('shieldBtn').addEventListener('pointerdown', shield); $('swordBtn').addEventListener('pointerdown', e => { HA.held = e.pointerId + 1; HA.heldT = 0; sword(); });
+const letGo = e => { if (HA.held === (e.key ? -1 : e.pointerId + 1)) HA.held = 0; }; ['pointerup', 'pointercancel', 'keyup'].forEach(n => addEventListener(n, letGo)); addEventListener('blur', () => { HA.held = 0; });
 // ---------- Main loop ----------
 function update(dt) {
   T += mode === 'run' ? dt * (stop > dt || stopN > 0 ? .02 : Math.max(TS, .25)) : dt; shakeT += dt; let back = 0;

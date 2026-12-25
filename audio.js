@@ -55,15 +55,17 @@ const Sound = (() => {
     // One after the other, so the picture does not stop. A line that is needed now does not wait: see chain().
     wanted = want; want.forEach((k, i) => setTimeout(() => wanted === want && load(k), i * 60));
   }
+  // One effect can be louder or softer, higher or lower: fx(name, loud, high)
+  let amp = 1, high = 1;
   function note(f, t, len, type = 'square', vol = .2, to = 0, bus = master) {
     const o = ac.createOscillator(), g = ac.createGain();
-    o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
+    o.type = type; if (bus === master) { f *= high; to *= high; vol *= amp; } o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.001, t + len);
     o.connect(g); g.connect(bus); o.start(t); o.stop(t + len + .02);
   }
   function hiss(t, len, vol, freq, bus = master, type = 'highpass') {
     const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter();
-    s.buffer = noise; f.type = type; f.frequency.value = freq;
+    if (bus === master) vol *= amp; s.buffer = noise; f.type = type; f.frequency.value = freq;
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
     s.connect(f); f.connect(g); g.connect(bus); s.start(t, Math.random() * .5); s.stop(t + len);
   }
@@ -165,8 +167,8 @@ const Sound = (() => {
   // How late the sound itself starts in each recording: this much is left out, so it comes with the hit.
   const LATE = { slash: [.14, .05, 0], hit: [.07], bonk: [.05, .07, .05] };
   function real(n) {
-    const o = REAL[n]; if (!o || !fxBuf) return false; const list = INFO.fx[n], i = Math.floor(Math.random() * list.length), [a, len] = list[i], cut = (LATE[n] || [])[i] || 0, rate = o[1] * (.95 + Math.random() * .1);
-    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = fxBuf; s.playbackRate.value = rate; g.gain.value = o[0]; if (cut) { g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(o[0], ac.currentTime + .005); } s.connect(g); g.connect(master); s.start(ac.currentTime, a + cut, len - cut + .06); return !o[2];
+    const o = REAL[n]; if (!o || !fxBuf) return false; const list = INFO.fx[n], i = Math.floor(Math.random() * list.length), [a, len] = list[i], cut = (LATE[n] || [])[i] || 0, rate = o[1] * high * (.95 + Math.random() * .1), vol = o[0] * amp;
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = fxBuf; s.playbackRate.value = rate; g.gain.value = vol; if (cut) { g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(vol, ac.currentTime + .005); } s.connect(g); g.connect(master); s.start(ac.currentTime, a + cut, len - cut + .06); return !o[2];
   }
   document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) { ac.suspend(); hush(); } else ac.resume(); });
 
@@ -596,7 +598,7 @@ const Sound = (() => {
   }
   return {
     start, say, hush, moss, silent,
-    fx(n) { if (ac && on) try { if (!real(n)) FX[n](); } catch (e) {} },
+    fx(n, loud = 1, pitch = 1) { if (ac && on) try { amp = loud; high = pitch; if (!real(n)) FX[n](); } catch (e) {} amp = high = 1; },
     music(n) { if (n !== tune) { tune = n; step = 0; } plan(); }, plan, track: n => TRACKS[n], has: f => Object.keys(got).some(k => FILES[k] === f), files: FILES,
     open(n, f) { gate = n; if (!web()) return f(); idle.push(f); plan(); if (tune === null) pump(); }, // 1: the voices may come, 2: the music too. f runs when they are here
     calm(v) { calm = v; mood(); }, tempo(v) { if (v !== tempo) { tempo = v; mood(); } }, song: () => song && song.name, clips: CLIPS, spoken: () => lines.map(u => [u.text, u.voice && u.voice.name, u.pitch, u.rate]), ready: () => Object.keys(bufs).length,

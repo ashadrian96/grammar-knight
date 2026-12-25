@@ -30,6 +30,8 @@ Based on the grammar lists in the Dokumen Kurikulum Tahun 1 (KP2027) and the DSK
 | Shield | F | Tap the left side |
 | Run to the chosen gate | Enter | |
 
+Press the sword again and again for a combo of five swings. After the fifth, the big one, the knight rests for 1.5 seconds: the ring on the sword button shows it.
+
 Names, coins and scores are saved only in the browser that the game is played in.
 
 ## Play with friends (endless run only)
