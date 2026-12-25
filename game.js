@@ -734,13 +734,13 @@ function hud() {
 // You can always change lanes, also in a dash. A new lane stops the dash.
 function goLane(l) { l = Math.max(0, Math.min(2, l)); if (l === R.lane || R.over > 0 || notNow('move')) return; didIt('move'); R.lane = l; R.dash = false; Sound.fx('lane'); if (R.phase === 'ask') { mark(); choose(); } }
 // Nothing is on the road between a question and its gate, so there up means go.
-function jump() { if (R.phase === 'ask') { if (R.still < (R.chose ? byTouch ? .25 : 0 : .4)) return; /* he was still jumping, or the thumb slipped */ if (!R.safe && !R.chose) return pickHint(); if (!R.safe && R.over <= 0) P.up = 3; return dash(); } if (notNow('jump')) return; if (R.y <= .01 && R.over <= 0) { didIt('jump'); R.vy = 11.6; R.y = .02; R.slide = 0; Sound.fx('jump'); } }
-function duck() { if (R.over > 0 || notNow('duck')) return; didIt('duck'); if (R.y > .05) R.vy = -16; if (R.slide <= 0) Sound.fx('slide'); R.slide = .75; }
+function jump() { if (R.phase === 'ask') { if (R.still < (R.chose ? byTouch ? .25 : 0 : .4)) return; /* he was still jumping, or the thumb slipped */ if (!R.safe && !R.chose) return pickHint(); if (!R.safe && R.over <= 0) P.up = 3; return dash(); } if (notNow('jump')) return; if (R.y > .01) R.buf = .18; /* pressed a little too early: he jumps when he lands */ if (R.y <= .01 && R.over <= 0) { didIt('jump'); R.vy = 11.6; R.y = .02; R.slide = 0; Sound.fx('jump'); } }
+function duck() { if (R.over > 0 || notNow('duck')) return; didIt('duck'); R.buf = 0; if (R.y > .05) R.vy = -16; if (R.slide <= 0) Sound.fx('slide'); R.slide = .75; }
 const act = { left: () => goLane(R.lane - 1), right: () => goLane(R.lane + 1), up: jump, down: duck, sword, shield };
 
 function hit(e) {
   if (R.live && P.known[LIVEFOR[e.type]]) { delete P.known[LIVEFOR[e.type]]; save(); }
-  R.guard = !R.safe && R.armour > 0; if (!R.guard) HA.red = RED; R.trip = .7; R.inv = 1.5; e.gone = .01; Sound.fx('hit'); if (!calmMotion) shake = .6; burst(e.x, 1, 0, ['#fff', '#ffe14d', '#c9d3e6'], 16, 6); R.sp *= .6; R.secs = Math.max(0, R.secs - 6);
+  R.guard = !R.safe && R.armour > 0; if (!R.guard) HA.red = RED; R.trip = .7; R.inv = 1.5; R.buf = 0; e.gone = .01; Sound.fx('hit'); if (!calmMotion) shake = .6; burst(e.x, 1, 0, ['#fff', '#ffe14d', '#c9d3e6'], 16, 6); R.sp *= .6; R.secs = Math.max(0, R.secs - 6);
   if (R.safe) hint(e.type === 'foe' || e.type === 'crate' ? 'No heart lost. ' + useSword : e.type === 'ball' ? 'No heart lost. ' + useShield : 'No heart lost. Try the next one!', 1.4); else if (R.armour > 0) { R.armour--; hint('Magic armour saved you!', 1.2); } else { R.hearts--; if (e.type === 'foe' || e.type === 'crate') hint(useSword, 1.4); if (e.type === 'ball') hint(useShield, 1.4); if (R.hearts <= 0) R.over = 1.6; } hud();
 }
 function smash(e) {
@@ -824,7 +824,7 @@ function runStep(dt) {
   if (R.phase === 'run') R.secs += s; R.sp = lerp(R.sp, goal, dt * 1.5); const v = R.sp * s; R.v = dt > 0 ? v / dt : 0; R.d += v; if (!R.safe || R.phase !== 'ask') R.score += v * .5; R.step += v; left -= v;
   for (const k in R.pow) if (R.phase !== 'ask') R.pow[k] -= s; R.inv -= dt; R.trip -= dt;
   // The knight
-  R.x = lerp(R.x, (R.lane - 1) * LANE, dt * 14); if (R.y > 0) { const j = R.phase === 'ask' || R.coach ? dt * .6 : s; R.vy -= 31 * j; R.y += R.vy * j; if (R.y <= 0) { R.y = 0; R.land = .2; burst(R.x, .1, .2, by(TRAILS, P.eq.trail).cols, 5, 2); } } R.slide -= R.phase === 'ask' || R.coach ? dt * .6 : s;
+  R.x = lerp(R.x, (R.lane - 1) * LANE, dt * 14); if (R.y > 0) { const j = R.phase === 'ask' || R.coach ? dt * .6 : s; R.vy -= 31 * j; R.buf -= dt; R.y += R.vy * j; if (R.y <= 0) { R.y = 0; R.land = .2; if (R.buf > 0 && R.phase !== 'ask') jump(); burst(R.x, .1, .2, by(TRAILS, P.eq.trail).cols, 5, 2); } } R.slide -= R.phase === 'ask' || R.coach ? dt * .6 : s;
   const u = hero.userData, ph = R.step * .72, run = R.over > 0 ? 0 : 1, sl = R.slide > 0 && R.y < .3;
   hero.position.set(R.x, 0, 0); hero.rotation.y = Math.PI; hero.visible = !(R.guard && R.inv > 0 && R.over <= 0 && Math.floor(R.inv * 14) % 2);
   u.g.position.y = R.y + (sl ? u.rig.slide : R.y > 0 ? 0 : Math.abs(Math.sin(ph)) * .15 * run); u.g.rotation.set(sl ? -1.15 : R.over > 0 ? 0 : .16 * run, 0, (R.x - (R.lane - 1) * LANE) * -.15 + (R.trip > 0 ? Math.sin(R.trip * 26) * .16 : 0));
