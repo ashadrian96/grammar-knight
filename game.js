@@ -162,11 +162,11 @@ function spawn(kind, w, x, y = 0, o = {}) {
   m.visible = true; m.position.set(x, y, -999); m.rotation.set(0, o.ry || 0, 0); m.scale.setScalar(o.s || 1);
   const e = { kind, m, w, x, y, type: o.type || 'deco', k: o.k, gone: 0 }; live.push(e); return e;
 }function drop(i) { const e = live[i]; redden(e.m, false); e.m.visible = false; poolOf(e.kind).push(e.m); live[i] = live[live.length - 1]; live.pop(); }
-function clearAll() { bits.forEach(b => { if (b.t > 0) b.t = .001; }); while (live.length) drop(live.length - 1); ahead.length = 0; decoW = -14; }
+function clearAll() { bits.forEach(b => { if (b.t > 0) b.t = .001; }); while (live.length) drop(live.length - 1); roadList.length = 0; decoW = -14; }
 // THE ROAD COMES IN PIECES. segment() decides what stands on the next part of the road (up to the next gate). lay() writes it in this list, and bring() puts it on the road when it comes into view: at most six things in one frame, but never late.
-const ahead = [], NEAR = 70;
-function lay(kind, w, x, y, o) { ahead.push({ kind, w, x, y, o }); }
-function bring(d) { let n = 0; while (ahead.length && ahead[0].w < d + SEE + 10 && (n++ < 6 || ahead[0].w < d + NEAR)) { const a = ahead.shift(); spawn(a.kind, a.w, a.x, a.y, a.o); } }
+const roadList = [], NEAR = 70;
+function lay(kind, w, x, y, o) { roadList.push({ kind, w, x, y, o }); }
+function bring(d) { let n = 0; while (roadList.length && roadList[0].w < d + SEE + 10 && (n++ < 6 || roadList[0].w < d + NEAR)) { const a = roadList.shift(); spawn(a.kind, a.w, a.x, a.y, a.o); } }
 let decoW = 0;
 // Ready before it is needed: in each frame one new shape, picture or shader is made and drawn too small to see, so that nothing stops the run.
 const warmer = new THREE.Mesh(blobGeo, world), warmed = {}; warmer.scale.setScalar(1e-4); warmer.visible = false; scene.add(warmer); let todo = [];
@@ -697,7 +697,7 @@ function trick(n, w, gap, l) {
 function segment() {
   const k = R.segEnd ? R.n + 1 : 0, dice = Math.random; let w;
   if (R.road) { let s = (R.seed + k * 7919) % 2147483646 + 1; Math.random = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 5; i++) Math.random(); }
-  try { w = layRoad(k); } finally { Math.random = dice; } ahead.sort((a, b) => a.w - b.w); if (!R.gate) bring(0);
+  try { w = layRoad(k); } finally { Math.random = dice; } roadList.sort((a, b) => a.w - b.w); if (!R.gate) bring(0);
   return { w, q: R.intro === 1 || R.turns && k ? null : nextQuestion() }; // taking turns: the player who comes next gets his own question (placeGate)
 }
 function layRoad(at) {
@@ -777,7 +777,7 @@ function pickHint() { R.told = 1; hint('Choose a word! ' + (byTouch ? 'Tap it.' 
 function dash() { runOn(); if (mode !== 'run' || R.phase !== 'ask' || R.dash) return; if (!R.safe && !R.chose) return pickHint(); R.dash = true; if (R.live) liveDid('go'); $('goBtn').classList.add('gone'); R.bonus = Math.round(30 * Math.min(1, R.q / QT[R.std])); Sound.fx('dash'); }
 // The chapter is not finished yet, so the road goes on to one more gate.
 // Its road has no coins and no hearts, so wrong answers do not pay.
-function moreGate() { R.n--; R.next = segment(); for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (e.w > R.gate.w && (e.type === 'coin' || e.type === 'pow' && e.k === 'heart')) drop(i); } for (let i = ahead.length - 1; i >= 0; i--) if (ahead[i].w > R.gate.w && (ahead[i].kind === 'coin' || ahead[i].kind === 'pow_heart')) ahead.splice(i, 1); const k = toGo(); $('tip').innerHTML += `<small>${k > 1 ? `Grumble is still strong! ${k} more right answers to go.` : 'Grumble is still flying. Hit him one more time!'}</small>`; }
+function moreGate() { R.n--; R.next = segment(); for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (e.w > R.gate.w && (e.type === 'coin' || e.type === 'pow' && e.k === 'heart')) drop(i); } for (let i = roadList.length - 1; i >= 0; i--) if (roadList[i].w > R.gate.w && (roadList[i].kind === 'coin' || roadList[i].kind === 'pow_heart')) roadList.splice(i, 1); const k = toGo(); $('tip').innerHTML += `<small>${k > 1 ? `Grumble is still strong! ${k} more right answers to go.` : 'Grumble is still flying. Hit him one more time!'}</small>`; }
 // How many right answers the chapter still needs: four in all, and three of the last four, so that lucky guesses do not finish it.
 const strong = f => f.length >= NEED && f.slice(-4).filter(Boolean).length >= 3;
 function toGo() { let k = 0; while (R.chRight + k < NEED || !strong([...R.form, ...Array(k).fill(true)])) k++; return Math.max(1, k); }
@@ -992,7 +992,7 @@ function runStep(dt) {
       $('quiz').hidden = true; if (R.story && R.n >= PER) return chapterDone(); const swapped = TURNS.swap();
       R.gate = R.next; R.next = null; placeGate(); R.phase = 'run'; teach(0); if (!P.coached && !R.road) { P.coached = 1; save(); } if (P.ran === 1 && !R.road && !R.live) liveStart(); hint(R.again ? 'Same rule, new sentence!' : R.n ? 'Faster!' : 'Now run!', R.again ? 2 : 1); R.again = 0; if (swapped || R.hold > 0) $('hint').hidden = true; else Sound.fx('faster');
       if (!R.story && R.n && R.n % PER === 0 && !hasSet('w' + (TH + 1) % 5)) getSet('w' + (TH + 1) % 5); // the next world is still on its way: stay here
-      else if (!R.story && R.n && R.n % PER === 0) { flash(); setTheme((TH + 1) % 5); Sound.music(TH); R.ch = TH; for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (/^(low|high|wall)\d/.test(e.kind)) spawn(e.type + TH, e.w, e.x, 0, { type: e.type, shadow: { low: 2, wall: 2.6 }[e.type] }); else if (e.type !== 'deco') continue; drop(i); } ahead.forEach(a => { a.kind = a.kind.replace(/^(low|high|wall)\d/, '$1' + TH); }); decoW = R.d - 14; hint(THEMES[TH].name, 2); }
+      else if (!R.story && R.n && R.n % PER === 0) { flash(); setTheme((TH + 1) % 5); Sound.music(TH); R.ch = TH; for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (/^(low|high|wall)\d/.test(e.kind)) spawn(e.type + TH, e.w, e.x, 0, { type: e.type, shadow: { low: 2, wall: 2.6 }[e.type] }); else if (e.type !== 'deco') continue; drop(i); } roadList.forEach(a => { a.kind = a.kind.replace(/^(low|high|wall)\d/, '$1' + TH); }); decoW = R.d - 14; hint(THEMES[TH].name, 2); }
     }
   }
   if (R.phase !== 'ask') Sound.tempo(1 + Math.min(.4, (R.sp - 15) * .018));
@@ -1016,7 +1016,7 @@ function results(title, text, stars, right, asked, coins, miss, next, fn) {
 }
 // The winner turns to us and cheers. Nothing on the road stands in front of him.
 function winner() {
-  ahead.length = 0; hero.position.set(0, 0, 0); hero.rotation.set(0, 0, 0); hero.visible = true; hero.children[1].scale.setScalar(1.3); redden(hero, false); gates.visible = false; $('hint').hidden = true;
+  roadList.length = 0; hero.position.set(0, 0, 0); hero.rotation.set(0, 0, 0); hero.visible = true; hero.children[1].scale.setScalar(1.3); redden(hero, false); gates.visible = false; $('hint').hidden = true;
   for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (e.type !== 'deco' || Math.abs(e.x) < 10 && Math.abs(R.d - e.w) < 14 && R.d - e.w > -3) drop(i); }
   if (R.party) { hero.position.x = .75; princess.visible = true; princess.position.set(-.75, 0, -.2); princess.rotation.set(0, .1, 0); princess.scale.setScalar(1); princess.userData.mark = null; princess.userData.pace = 0; feel(princess, 'joy'); } // the end of the story: Aria is with him
   setCam('win'); for (let i = 0; i < 24; i++) bit(rnd(-1.6, 1.6), rnd(3, 4.4), rnd(-.8, .8), rnd(-1.2, 1.2), rnd(.5, 3), 0, pick(['#ffe14d', '#ffd23f', '#fff7c2']), rnd(.1, .2), rnd(1.4, 2.4), 3);
