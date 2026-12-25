@@ -963,6 +963,7 @@ function update(dt) {
     else if (mode === 'result' && R && R.won || S && S.joy > 0) { cheer(hero, dt); if (S && (S.joy -= dt) <= 0) { feel(hero, 'happy'); pose(hero, null); } } else perform(hero, dt, v);
     if (!(S && S.who === 'party')) { if (princess.visible) perform(princess, dt, v); if (dragon.visible) { dragon.userData.shadow.visible = dragon.position.y < .6; perform(dragon, dt, v); } if (wizard.visible) perform(wizard, dt, v); if (S && S.fly) flyAway(dt); } moveShow(dt); if (HA.slash > 0 || arc.visible || hero.userData.fire || Z.t >= 0) poseArms(dt);
     if (mode === 'shop' && hero.userData.laser) { const u = hero.userData, c = T % 7; u.guardUp = lerp(u.guardUp || 0, c > 1.5 && c < 3.2 ? 1 : 0, Math.min(1, dt * 12)); if (u.guardUp > .01) { u.aL.quaternion.slerp(qBlock, u.guardUp); grip(u, u.aim, u.guardUp); } const back = Math.cos(hero.rotation.y) < -.75; if (back && !u.back) salute(); u.back = back; }
+    hero.userData.shieldOut = mode === 'shop' && sTab === 2; // the Capes tab: nothing hangs over the cape
     if (mode === 'shop') { hero.rotation.y = (T - sSpin) * .8; if (P.eq.trail !== 'none' || sTab === 3) { const t = by(TRAILS, sTab === 3 ? sPick : P.eq.trail); if (t.id !== 'none' && Math.random() < dt * 30) bit(rnd(-.8, .8), .2, rnd(-.5, .5), rnd(-1, 1), rnd(1, 3), 0, pick(t.cols), .24, .8, 3); } }
   }
   if (mode !== 'pause') { HA.red -= dt; DG.red -= dt; redden(hero, pulse(HA.red)); redden(dragon, pulse(DG.red)); if (dragon.visible) poseDragon(stop > 0 ? 0 : dt); moveShots(dt); moveLaser(dt); if (mode !== 'run') stop -= dt; }
