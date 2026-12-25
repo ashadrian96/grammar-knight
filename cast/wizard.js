@@ -2,7 +2,7 @@
 // The shapes come from blender/cast_wizardbody.py (real/wizard_body.js), the face, hair and beard from tools/build_elders.py (real/wizard.js).
 // About 70, wise and kind and a little clumsy: slightly bent, he leans on his staff, strokes his beard, and his robe, sleeves, hair and beard follow late.
 ROLES.wizard = {
-  look: { size: .56, y: .06, z: 0, eyes: 1.1 }, freeHair: true,
+  look: { size: .56, y: .06, z: 0, eyes: 1.1, shade: '.76, .76, .92' }, freeHair: true,
   rig: { leg: [.10, .96], body: .98, arm: [.232, 1.468], hand: .6, head: 1.545, cape: [1.5, -.17, .84], shield: .72, slide: -.12 },
   feet: [[-.115, -.02, -.22], [.15, .05, .34]], back: [-.02, -.10, -.42], clear: { leg: .18, torso: [[1.3, .28], [1.0, .3]], head: [.34, .42] },
   // Where his left hand goes: [out, up, forward] from the shoulder, then where the elbow points. His right hand always holds the staff (mossStaff).
@@ -77,7 +77,7 @@ function mossRobe(u, r, g, dt) {
     const bx = A.r0 + A.l1 * Math.sin(Q[0]), by = A.y0 - A.l1 * Math.cos(Q[0]); for (const [p, size] of g.pt) { const out = p.x * A.s + p.z * A.c - bx, dn = by - p.y, d = Math.hypot(out, dn); if (dn > -.05 && d < A.l2 + .1) m2 = Math.max(m2, Math.atan2(out, dn) + Math.asin(Math.min(1, size / Math.max(size, d)))); }
     const n2 = A.f2 + .12 * (Q[0] - A.f1) + .16 * go * (.3 + back) + .4 * air - Q[2] * .05 + .05 * Math.sin(T * (1.4 + 8 * go) - i * .9 - 1.1) * (.35 + go); let lo2 = Math.min(m2, 1.7); const rest = room - down(Q[0], A.l1); for (let th = Math.max(lo2, A.f2 - .1), k = 0; k < 18 && down(th, A.l2) > rest; k++) lo2 = th += .1; lo2 = Math.min(lo2, 1.9);
     if (dt > 0) spring(1, n2, 75, 8); if (Q[1] < lo2) { Q[3] = Math.max(Q[3], 0); Q[1] = lo2; } Q[0] = Math.min(Q[0], 1.9); Q[1] = Math.min(Q[1], 2.1);
-    b[`q${i}a`].quaternion.setFromAxisAngle(A.t, Q[0] - A.f1); b[`q${i}b`].quaternion.setFromAxisAngle(A.t, Q[1] - A.f2 - Q[0] + A.f1);
+    b[`q${i}b`].scale.y = 1 - .17 * go * (1 - r.m.w); b[`q${i}a`].quaternion.setFromAxisAngle(A.t, Q[0] - A.f1); b[`q${i}b`].quaternion.setFromAxisAngle(A.t, Q[1] - A.f2 - Q[0] + A.f1);
   }
 }
 // ---------- Beard, moustache and long hair: one skin with its own bones under the head. They stay on his chest when the head turns, and swing ----------

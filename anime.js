@@ -25,9 +25,9 @@ function animeMat(kind, A = ANIME) {
     s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vNw, vVw, vOp;\nvoid main() { vOp = position; vNw = normalize(mat3(modelMatrix) * normal); vVw = cameraPosition - (modelMatrix * vec4(position, 1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform vec3 uDay, uDir, uRim; uniform float uRed; varying vec3 vNw, vVw, vOp;\nvoid main() {').replace('#include <tonemapping_fragment>', `{ vec3 n = normalize(vNw), v = normalize(vVw), c = gl_FragColor.rgb; float l = dot(n, uDir);
       ${kind === 'skin' ? `float lit = smoothstep(-.75, .25, l); lit = min(lit, 1. - .75 * smoothstep(.66, .74, vOp.y + .05 * sin(vOp.x * 24.)) * step(0., vOp.z)); lit = min(lit, smoothstep(-.06, .05, vOp.y - .015 + max(0., vOp.z - .1) * .0)); c *= mix(vec3(.93, .74, .72), vec3(1.), lit); c += uRim * .10 * pow(1. - max(0., dot(n, v)), 3.) * smoothstep(0., .5, l);`
-      : kind === 'hair' ? `if (!gl_FrontFacing) n = -n; float lit = smoothstep(-.12, .12, l + .05); c *= mix(vec3(.60, .50, .56), vec3(1.06), lit); c += uRim * vec3(.5, .34, .22) * pow(1. - max(0., dot(n, v)), 3.5) * .55 * lit;` : ''}
+      : kind === 'hair' ? `if (!gl_FrontFacing) n = -n; float lit = smoothstep(-.12, .12, l + .05); c *= mix(vec3(${A.look.shade || '.60, .50, .56'}), vec3(1.06), lit); c += uRim * vec3(.5, .34, .22) * pow(1. - max(0., dot(n, v)), 3.5) * .55 * lit;` : ''}
       c *= uDay; c = mix(c, vec3(1., .25, .2) * (.35 + c.g), uRed); gl_FragColor.rgb = c; }`); };
-  m.customProgramCacheKey = () => 'anime' + kind; return m;
+  m.customProgramCacheKey = () => 'anime' + kind + (A.look.shade || ''); return m;
 }
 // His free hair as a piece, in the place where buildAnime() puts it: models.js measures it for the hats
 function animeHead(id = 'leo') { const A = FACES[id], p = A.d.hair.attributes.position, pos = p.array.map((v, i) => v * A.look.size + (i % 3 === 1 ? A.look.y : 0)); return { n: p.count, pos }; }
