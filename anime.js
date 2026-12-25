@@ -17,7 +17,8 @@ const DAYS = ['#ffffff', '#a9bbe6', '#eef4ff', '#fff0d8', '#ffd2c2']; // village
 // kind: 'skin' | 'over' (lashes, irises, brows) | 'hair'
 function animeMat(kind) {
   const t = ANIME.d.tex[kind === 'hair' ? 1 : 0], m = new THREE.MeshBasicMaterial({ map: t, side: kind === 'hair' ? THREE.DoubleSide : THREE.FrontSide }); if (kind === 'over') Object.assign(m, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
-  const red = m.red = { value: 0 }; m.onBeforeCompile = s => { Object.assign(s.uniforms, ANU, { uRed: red });
+  const red = m.red = { value: 0 }, sway = m.sway = { value: new THREE.Vector3() }; m.onBeforeCompile = s => { Object.assign(s.uniforms, ANU, { uRed: red, uSway: sway });
+    if (kind === 'hair') s.vertexShader = s.vertexShader.replace('void main() {', 'uniform vec3 uSway;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float w = smoothstep(.72, .1, position.y); transformed += uSway * w * w; }'); // the ends of the hair swing (headLife)
     s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vNw, vVw, vOp;\nvoid main() { vOp = position; vNw = normalize(mat3(modelMatrix) * normal); vVw = cameraPosition - (modelMatrix * vec4(position, 1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform vec3 uDay, uDir, uRim; uniform float uRed; varying vec3 vNw, vVw, vOp;\nvoid main() {').replace('#include <tonemapping_fragment>', `{ vec3 n = normalize(vNw), v = normalize(vVw), c = gl_FragColor.rgb; float l = dot(n, uDir);
       ${kind === 'skin' ? `float lit = smoothstep(-.75, .25, l); lit = min(lit, 1. - .75 * smoothstep(.66, .74, vOp.y + .05 * sin(vOp.x * 24.)) * step(0., vOp.z)); lit = min(lit, smoothstep(-.06, .05, vOp.y - .015 + max(0., vOp.z - .1) * .0)); c *= mix(vec3(.93, .74, .72), vec3(1.), lit); c += uRim * .10 * pow(1. - max(0., dot(n, v)), 3.) * smoothstep(0., .5, l);`
@@ -105,6 +106,7 @@ function poseBody(u) {
   // The cloth in front and at the back lies on the leg that is furthest out, and falls back a little late
   for (const [k, to, d] of [['clF', fore, -1], ['clB', aft, 1]]) { const w = Math.min(.75, Math.max(0, to - .1) * (d > 0 ? .6 : 1)) + .03 * Math.sin(T * 2.1 + d) * still + .05 * go; r.l[k] = r.l[k] === undefined || w > r.l[k] ? w : r.l[k] + (w - r.l[k]) * Math.min(1, dt * 9); b[k].quaternion.setFromAxisAngle(AXX, d * r.l[k]); }
   if (u.cape) flowCape(u, r, dt);
+  headLife(u, r, dt);
 }
 const HANDY = new THREE.Vector3(), HQ = new THREE.Quaternion();
 // ---------- The cape: cloth with five bones from top to bottom. A wave runs down it, and the bottom follows late ----------
@@ -118,4 +120,39 @@ function flowCape(u, r, dt) {
   const c = r.cape; if (!c) return; onBone(r.b.chest, bV.set(0, .14, 0)); u.cape.position.set(c.at.x + bV.x - r.top.x, c.at.y + bV.y - r.top.y, c.at.z + bV.z - r.top.z);
   const A = u.cape.rotation.x, fly = clamp01((A - .15) / .6), amp = .025 + .15 * fly, w = 2.2 + 8 * fly; c.p = (c.p || 0) + dt * w; c.z += (-(u.g.rotation.z || 0) * 1.2 - c.z) * Math.min(1, dt * 6);
   c.bones.forEach((n, i) => { const bend = [-.38, .3, .24, .02, -.2][i] * A * fly + (i ? amp : amp * .3) * Math.sin(c.p - i * 1.05); c.a[i] += (bend - c.a[i]) * Math.min(1, dt * (18 - i * 2.4)); n.rotation.set(c.a[i], 0, c.z * .3 + (i ? (.012 + .05 * fly) * Math.sin(c.p * .53 - i * .8) : 0)); });
+}
+// ---------- The head: it is never quite still. It nods with his steps, looks where he goes, and settles a moment after the body. The plume and the hair ends follow late ----------
+// Other code sets u.head.rotation new in every frame. All that is added here goes into r.hd.q, and is only used when the head's place is worked out, so it never adds up.
+const PLUME = { at: [0, .64, -.05], dir: [0, .18, -.98], step: .15 }; // the root on the helmet, and the way the bones run
+function softPlume(u, h) {
+  const g = u.head.geometry, L = g.attributes.lay, P = g.attributes.position, I = g.index.array, red = i => L.getX(i) === M.hair && P.getZ(i) < .06 && P.getY(i) > .2, on = [], off = []; for (let i = 0; i < I.length; i += 3) (red(I[i]) ? on : off).push(I[i], I[i + 1], I[i + 2]); if (!on.length) return;
+  const N = 3, f = new THREE.BufferGeometry(), si = new Uint8Array(P.count * 4), sw = new Float32Array(P.count * 4), A = PLUME.at, D = PLUME.dir, S = PLUME.step; for (const k in g.attributes) f.setAttribute(k, g.attributes[k].clone()); f.setIndex(on); g.setIndex(off);
+  for (let i = 0; i < P.count; i++) { const d = Math.hypot(P.getX(i) - A[0], P.getY(i) - A[1], P.getZ(i) - A[2]), q = Math.max(0, Math.min(N, d / S)), k = Math.min(N - 1, Math.floor(q)); si[i * 4] = k; si[i * 4 + 1] = k + 1; sw[i * 4 + 1] = q - k; sw[i * 4] = 1 - q + k; } f.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(si, 4)); f.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  const bones = [], at = i => A.map((v, a) => v + D[a] * S * Math.max(0, i - 1)); for (let i = 0; i <= N; i++) { const b = new THREE.Bone(); b.position.set(...(i > 1 ? D.map(v => v * S) : i ? [0, 0, 0] : A)); bones.push(b); if (i) bones[i - 1].add(b); } // bone 0 stays with the helmet
+  const m = new THREE.SkinnedMesh(f, LEOB.mat); m.castShadow = true; m.frustumCulled = false; m.userData.vel = 1; u.head.add(bones[0], m); m.bind(new THREE.Skeleton(bones, bones.map((b, i) => new THREE.Matrix4().makeTranslation(...at(i).map(v => -v)))), new THREE.Matrix4()); h.plume = bones.slice(1).map(b => ({ b, a: [0, 0], v: [0, 0] }));
+}
+const hQ = new THREE.Quaternion(), hE = new THREE.Euler();
+function headLife(u, r, dt) {
+  let h = r.hd; const o = u.g.parent, G1 = u.g.rotation, R0 = u.head.rotation, y = u.g.position.y, clamp = (v, a) => Math.max(-a, Math.min(a, v));
+  if (!h) { h = r.hd = { q: new THREE.Quaternion(), p: [0, 0, 0], v: [0, 0, 0], y, vy: 0, x: o.position.x, z: o.position.z, look: 0, body: 0, red: 0, was: null, hair: [0, 0, 0, 0] }; softPlume(u, h); u.head.updateMatrix = function () { this.matrix.compose(this.position, hQ.copy(this.quaternion).multiply(h.q), this.scale); this.matrixWorldNeedsUpdate = true; }; return; }
+  if (!(dt > 0)) return; const go = 1 - r.l.still, still = 1 - go, me = u === hero.userData, k = calmMotion ? .5 : 1, slide = G1.x < -.9 ? 1 : 0, spring = (i, to, s, c) => { h.v[i] += ((to - h.p[i]) * s - h.v[i] * c) * dt; h.p[i] += h.v[i] * dt; };
+  // What the body did since the last frame: up and down, and to the side
+  const vy = clamp((y - h.y) / dt, 14), dv = vy - h.vy, sx = (o.position.x - h.x) / dt, sz = (o.position.z - h.z) / dt, side = Math.hypot(sx, sz) > 60 ? 0 : sx * Math.cos(o.rotation.y) - sz * Math.sin(o.rotation.y); h.y = y; h.vy = vy; h.x = o.position.x; h.z = o.position.z;
+  const air = clamp01((y - .25) * 5), p = clamp(u.lL.rotation.x - u.lR.rotation.x, 2.2) / 2.2 * go * (1 - air) * (1 - slide);
+  // Every step and every landing pushes the chin down a little; a spring brings it back
+  if (dv > .5) h.v[0] += Math.min(dv, 9) * (vy > 4 ? .02 : .42) * k;
+  const turn = u.body.rotation.y - h.body; h.body = u.body.rotation.y; if (Math.abs(turn) > .2 && go > .5) h.v[0] += 1.4 * k; // a slash
+  const red = me && HA.red > RED - .15; if (red && !h.red) { h.v[0] -= 3 * k; h.v[2] += 1.6 * k; } h.red = red; // hurt
+  // He looks towards the lane he runs to: quickly there, slowly back
+  const want = clamp(side * .06, .42) * go; h.look += (want - h.look) * Math.min(1, dt * (Math.abs(want) > Math.abs(h.look) ? 22 : 4.5));
+  spring(0, (-.1 * clamp01(vy / 6) + .13 * clamp01(-vy / 8)) * air * k + slide * .1 + .07 * (u.gk || 0) * go + still * (.012 * Math.sin(T * 1.9 - .7) + .012 * Math.sin(T * .83)), 190, 15);
+  spring(1, h.look - p * .1 * k + u.body.rotation.y * .3 * go + still * (.022 * Math.sin(T * .71) + .014 * Math.sin(T * 1.33 + 1)), 130, 16);
+  spring(2, -G1.z * .45 - h.look * .22 - p * .06 * k + slide * .07 + still * .02 * Math.sin(T * .53 + 2), 130, 15);
+  for (let i = 0; i < 3; i++) h.p[i] = clamp(h.p[i], .5); h.q.setFromEuler(hE.set(h.p[0], h.p[1], h.p[2], 'YXZ'));
+  // The neck and the scarf take half of the turn
+  hQ.copy(u.head.quaternion).multiply(h.q); bQ.identity().slerp(hQ, .5); r.b.head.quaternion.copy(qCH).multiply(bQ);
+  // How fast the head turns, seen from the road: the plume and the hair stay behind
+  const now = [G1.x + R0.x + h.p[0], near(o.rotation.y, 0) + G1.y + R0.y + h.p[1], G1.z + R0.z + h.p[2]], w = h.was ? now.map((v, i) => clamp(near(v - h.was[i], 0) / dt, 9)) : [0, 0, 0]; h.was = now; const drag = clamp(side * .025, .3);
+  if (h.plume) h.plume.forEach((b, i) => { const wind = (.012 + .045 * go) * k, to = [-w[0] * .05 - clamp(vy, 7) * .035 + wind * Math.sin(T * (1.8 + 9 * go) - i * 1.1), -w[1] * .05 + drag + wind * .8 * Math.sin(T * (1.3 + 6.3 * go) - i * .9)]; for (let j = 0; j < 2; j++) { b.v[j] += ((clamp(to[j], .4) - b.a[j]) * (130 - i * 30) - b.v[j] * (9 - i * 1.4)) * dt; b.a[j] = clamp(b.a[j] + b.v[j] * dt, .5); } b.b.rotation.set(b.a[0], b.a[1], 0); });
+  const H = h.hair, s = u.face && u.face.M && u.face.M.hair.sway; if (s) { const to = [-w[1] * .02 - w[2] * .012 - drag * .12 + .006 * Math.sin(T * (1.6 + 8 * go)), w[0] * .012 + .012 * go]; for (let j = 0; j < 2; j++) { H[j + 2] += ((clamp(to[j], .05) - H[j]) * 120 - H[j + 2] * 9) * dt; H[j] = clamp(H[j] + H[j + 2] * dt, .06); } s.value.set(H[0], 0, -Math.max(-.01, Math.abs(H[1]) * .5)); }
 }
