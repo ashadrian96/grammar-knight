@@ -110,27 +110,47 @@ function perform(a, dt, v = {}) {
   const u = a.userData, me = nameOf(a), s = u.s = u.s || { p: new Float32Array(13), v: new Float32Array(13) }, d = Math.min(dt, .033), f = u.face, mood = u.mood || 'calm', talk = v.who === me ? v.level : 0, busy = v.who === me; a.position.y = u.free ? a.position.y : 0;
   // Walk to the mark
   let walk = 0; if (u.mark && !u.free) { const [x, z, ry] = u.mark, dx = x - a.position.x, dz = z - a.position.z, l = Math.hypot(dx, dz), st = Math.min(l, dt * Math.max(1.2, l * 4.5)); if (l > .02) { a.position.x += dx / l * st; a.position.z += dz / l * st; walk = Math.min(1, l * 1.6); } a.rotation.y += (near(ry, a.rotation.y) - a.rotation.y) * Math.min(1, dt * 8); a.rotation.x = a.rotation.z = 0; }
-  if (u.pace) walk = u.pace;
+  if (u.pace) walk = u.pace; const leo = u.bones ? leoLife(a, u, dt, walk, busy, v) : null; if (leo) walk = leo.walk; // Sir Leo has his own small movements (below)
   // What to do with the arms
-  u.beat = (u.beat || 0) - dt; if (busy && u.beat <= 0) { u.beat = rnd01(1, 1.7); const l = TALKS[me].filter(g => g !== u.now); u.now = l[Math.floor(Math.random() * l.length)]; u.nod = rnd01(-.14, .14); } if (!busy) { u.now = null; if (u.beat < -4.5) { u.beat = rnd01(-1.5, 0); u.nod = Math.random() < .5 ? rnd01(-.3, .3) : 0; } }
-  const g = GESTURES[u.hold] || (busy && GESTURES[u.now]) || GESTURES[STANCE[mood]] || REST, soft = u.hold || busy ? 1 : .75, want = (k, i) => ((g[k] || REST[k])[i] - REST[k][i]) * soft + REST[k][i];
+  u.beat = (u.beat || 0) - dt; if (busy && u.beat <= 0) { u.beat = rnd01(1, 1.7); const l = (leo ? LEOTALK : TALKS[me]).filter(g => g !== u.now); u.now = l[Math.floor(Math.random() * l.length)]; u.nod = rnd01(-.14, .14); } if (!busy) { u.now = null; if (u.beat < -4.5) { u.beat = rnd01(-1.5, 0); u.nod = Math.random() < .5 ? rnd01(-.3, .3) : 0; } }
+  const gn = GESTURES[u.hold] ? u.hold : busy && (GESTURES[u.now] || leo) ? u.now : STANCE[mood], g = leo ? { ...REST, ...GESTURES[gn], ...LEOPOSE[gn] } : GESTURES[gn] || REST, soft = u.hold || busy ? 1 : .75, want = (k, i) => ((g[k] || REST[k])[i] - REST[k][i]) * soft + REST[k][i];
   // Look at whoever is speaking (or at the thing in u.gaze)
   let yaw = 0, pitch = 0; const to = u.gaze || (v.who && v.who !== me && actorOf(v.who) && actorOf(v.who).visible ? actorOf(v.who).position : null);
-  if (to) { yaw = Math.max(-.75, Math.min(.75, near(Math.atan2(to.x - a.position.x, to.z - a.position.z), a.rotation.y) - a.rotation.y)); pitch = -Math.atan2((to.y || 0) + (to === dragon.position ? .9 : 0) - a.position.y, Math.max(1.5, Math.hypot(to.x - a.position.x, to.z - a.position.z))) * .5; } else if (!busy) yaw = u.nod || 0;
+  if (to) { yaw = Math.max(-.75, Math.min(.75, near(Math.atan2(to.x - a.position.x, to.z - a.position.z), a.rotation.y) - a.rotation.y)); pitch = -Math.atan2((to.y || 0) + (to === dragon.position ? .9 : 0) - a.position.y, Math.max(1.5, Math.hypot(to.x - a.position.x, to.z - a.position.z))) * .5; } else if (leo) { yaw = leo.yaw; pitch = leo.pitch; } else if (!busy) yaw = u.nod || 0;
   const br = Math.sin(T * (mood === 'scared' ? 6 : 2.3) + a.id), shiver = mood === 'cold' || mood === 'scared' ? Math.sin(T * 47) * .022 : 0, nod = v.who && !busy && mood !== 'scared' ? Math.max(0, Math.sin(T * 1.7 + a.id)) ** 12 * .2 : 0;
-  const H = [spring(s, 0, want('h', 0) + pitch + nod - talk * .1, d), spring(s, 1, want('h', 1) + yaw, d, 60, 12), spring(s, 2, want('h', 2) + br * .02 + (busy ? u.nod || 0 : 0), d)];
+  const HK = leo ? 40 : 60, HC = leo ? 10.5 : 12, H = [spring(s, 0, want('h', 0) + pitch + nod - talk * .1, d), spring(s, 1, want('h', 1) + yaw, d, HK, HC), spring(s, 2, want('h', 2) + br * .02 + (busy ? u.nod || 0 : 0), d)];
   const B = [spring(s, 3, want('b', 0) + (busy ? .03 : 0), d), spring(s, 4, want('b', 1), d), spring(s, 5, want('b', 2) + Math.sin(T * .9 + a.id) * .018, d)];
   const L = [spring(s, 6, want('l', 0) + br * .03, d, 80, 11), spring(s, 7, want('l', 1) - talk * .12, d, 80, 11)], R1 = [spring(s, 8, want('r', 0) + br * .03, d, 80, 11), spring(s, 9, want('r', 1) + talk * .12, d, 80, 11)];
-  let up = 0, sq = spring(s, 12, want('sq', 0) || 0, d, 130, 11) + br * .012 + talk * .025;
+  if (leo) leoArms(u, leo, gn, d, talk, br, L, R1, H, B);
+  let up = 0, sq = spring(s, 12, want('sq', 0) || 0, d, 130, 11) + (leo ? 0 : br * .012 + talk * .025);
   if (u.hop) { const h = u.hop, w = .13, air = .28 + h.h * .3; h.t += dt; if (h.t < w) sq -= .16 * Math.sin(h.t / w * 1.57); else if (h.t < w + air) { const k = (h.t - w) / air; up = 4 * h.h * k * (1 - k); sq += .1 * (1 - Math.abs(k * 2 - 1)); if (h.spin) u.g.rotation.y = h.spin * 6.2832 * k; } else { s.v[12] -= 2.6; u.hop = null; u.g.rotation.y = 0; if (h.end) h.end(); } }
-  const st = Math.sin(T * 13), step = walk ? Math.abs(st) * .1 * walk : 0; if (!(u.hop && u.hop.spin)) u.g.rotation.set(B[0] + walk * .08, B[1], B[2] + shiver + st * .03 * walk); u.g.position.set(shiver, up + step, 0); u.g.scale.set(1 - sq * .5, 1 + sq, 1 - sq * .5);
+  const st = leo ? leo.st : Math.sin(T * 13), step = walk ? Math.abs(st) * (leo ? .035 : .1) * walk : 0, lean = leo ? .3 : 1; if (!(u.hop && u.hop.spin)) u.g.rotation.set(B[0] * lean + walk * .08, B[1] * lean, B[2] * lean + shiver + st * (leo ? .012 : .03) * walk); u.g.position.set(shiver, up + step, 0); u.g.scale.set(1 - sq * .5, 1 + sq, 1 - sq * .5);
   u.head.rotation.set(H[0], H[1], H[2] + shiver); if (u.lL) { u.lL.rotation.x = up > .05 ? -.5 : st * .7 * walk; u.lR.rotation.x = up > .05 ? .35 : -st * .7 * walk; }
-  const e = u.staff && !u.hold && !busy ? .5 : 0; u.aL.rotation.set(L[0] + st * .5 * walk, 0, L[1]); u.aR.rotation.set(R1[0] - st * .4 * walk, 0, Math.max(e, R1[1] + (u.staff ? .28 : 0)));
-  if (u.sword) { const A = AIM[u.staff ? 'staff' : up > .1 || R1[1] > 1.4 ? 'cheer' : 'rest']; for (let i = 0; i < 3; i++) u.aim[i] += (A[i] - u.aim[i]) * Math.min(1, dt * 10); grip(u, u.aim, u.guardUp || 0); }
+  const e = u.staff && !u.hold && !busy ? .5 : 0; u.aL.rotation.set(L[0] + st * .5 * walk, leo ? leo.ty[0] : 0, L[1]); u.aR.rotation.set(R1[0] - st * .4 * walk, leo ? leo.ty[1] : 0, Math.max(e, R1[1] + (u.staff ? .28 : 0)));
+  if (u.sword) { const A = leo && leo.aim || AIM[u.staff ? 'staff' : up > .1 || R1[1] > 1.4 ? 'cheer' : 'rest']; for (let i = 0; i < 3; i++) u.aim[i] += (A[i] - u.aim[i]) * Math.min(1, dt * 10); grip(u, u.aim, u.guardUp || 0); }
   if (u.fans) { const wide = u.hop || mood === 'joy' || /^(wide|up|a_proud|roar)$/.test(u.hold || ''); wings(u, wide ? 1 : walk > .3 ? .12 : /^(sad|scared|cold|asleep)$/.test(mood) ? .05 : .6, dt, Math.sin(T * (wide ? 9 : 2.1)) * (wide ? .1 : .035)); }
   if (u.cape) u.cape.rotation.x = .12 + Math.sin(T * 2) * .05 + walk * .3 - s.v[12] * .02;
   if (u.wL) { const w = u.flap ? Math.sin(T * u.flap) * .75 : Math.sin(T * (busy ? 6 : 2.1)) * (busy ? .3 : .16) + (mood === 'angry' || u.now === 'roar' ? -.25 : 0); u.wL.rotation.y = w; u.wR.rotation.y = -w; }
   if (f) { f.look[0] += (Math.max(-1, Math.min(1, (yaw - H[1]) * 2.4 + (to ? 0 : yaw * 2))) - f.look[0]) * Math.min(1, dt * 16); f.look[1] += ((mood === 'think' ? .9 : -pitch * 1.4) - f.look[1]) * Math.min(1, dt * 12); moveFace(f, dt, talk); }
+}
+
+// Sir Leo between the big gestures: he looks around, moves his grip, rolls a shoulder. His steps fit the ground that he covers.
+function leoLife(a, u, dt, walk, busy, v) {
+  const l = u.leo = u.leo || { yaw: 0, pitch: 0, look: 1, fid: rnd01(3, 6), kind: 0, ft: 9, ph: 0, st: 0, walk: 0, s: { p: new Float32Array(8), v: new Float32Array(8) }, ty: [0, 0], x: a.position.x, z: a.position.z, ry: a.rotation.y, turn: 0 }, moved = Math.hypot(a.position.x - l.x, a.position.z - l.z), spin = dt > 0 ? Math.abs(near(a.rotation.y - l.ry, 0)) / dt : 0; l.x = a.position.x; l.z = a.position.z; l.ry = a.rotation.y;
+  l.turn += ((spin > .6 && spin < 9 ? .4 : 0) - l.turn) * Math.min(1, dt * 7); const w = Math.max(walk, l.turn > .08 ? l.turn : 0); l.walk += (w - l.walk) * Math.min(1, dt * 14); if (l.walk < .02) l.walk = 0; l.ph += Math.min(dt * 12, Math.max(moved < 1 ? moved * 3.4 : 0, l.walk * dt * 6)); l.st = Math.sin(l.ph) * .8;
+  // Where he looks when nobody else speaks. Mostly at us; now and then to the side.
+  l.look -= dt; if (l.look < 0) { const away = Math.random() < (busy ? .25 : .55); l.look = away ? rnd01(.8, 2) : rnd01(1.6, 3.8); l.yaw = away ? rnd01(.18, busy ? .3 : .55) * (Math.random() < .5 ? -1 : 1) : rnd01(-.05, .05); l.pitch = away ? rnd01(-.1, .07) : 0; }
+  l.fid -= dt; l.ft += dt; if (l.fid < 0) { l.fid = rnd01(6, 11); if (!busy && !u.hold && !walk && !v.who) { l.kind = (l.kind + 1 + Math.floor(Math.random() * 2)) % 3; l.ft = 0; } } return l;
+}
+function leoArms(u, l, name, d, talk, br, L, R1, H, B) {
+  const s = l.s, hump = (a, b) => l.ft > a && l.ft < b ? Math.sin((l.ft - a) / (b - a) * Math.PI) ** 2 : 0, act = u.mime = u.mime || { w: { L: 0, R: 0 }, e: { L: .5, R: .5 }, b: [0, 0, 0] }; act.t = T; l.aim = LEOPOSE[name] && LEOPOSE[name].aim;
+  ['L', 'R'].forEach((k, i) => { // x and z were moved by perform() towards the old pose. Here they go to his own pose, with the twist and the elbow.
+    const g = leoArm(u, name, k), o = i * 4, A = i ? R1 : L, m = i ? 1 : -1, to = g || [.02, 0, .17 * m, .5], beat = talk * (g ? 1 : .35), K = 62, C = 12.5; A[0] = spring(s, o, to[0] + br * .015 - beat * .13, d, K, C); l.ty[i] = spring(s, o + 1, to[1], d, K, C); A[1] = spring(s, o + 2, to[2] + m * beat * .05, d, K, C); act.e[k] = spring(s, o + 3, to[3] + beat * .16, d, K, C); act.w[k] += ((g ? 1 : 0) - act.w[k]) * Math.min(1, d * 7);
+  });
+  if (l.kind === 0) { const q = hump(0, .9) - .6 * hump(.6, 1.5); L[1] -= .1 * q; L[0] += .16 * q; B[2] += .05 * q; H[2] -= .05 * q; } // rolls his shoulder
+  else if (l.kind === 1) { const q = hump(0, 1.5), t = hump(.4, .8) - hump(.8, 1.2); R1[0] -= .34 * q; R1[1] += .1 * t; H[0] += .13 * q; H[1] += .3 * q; } // looks at his sword and moves his grip
+  else { const q = hump(0, 1.3); B[0] -= .07 * q; H[0] -= .07 * q; H[2] += .08 * hump(.5, 1.4); L[0] += .12 * q; R1[0] += .1 * q; } // a deep breath: chest out, shoulders back
+  act.b[0] = B[0] * .8; act.b[1] = B[1] * .8 + H[1] * .28; act.b[2] = B[2] * .8;
 }
 
 // ---------- Shows ----------
