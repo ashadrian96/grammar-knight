@@ -68,7 +68,7 @@
         else LOOK.set(camera.position.x - 3 * during(c, 16.1, 17.3, .3, .3), camera.position.y, camera.position.z);
       }
       hero.position.x = x; hero.position.z = z; hero.rotation.set(0, near(ry, hero.rotation.y), 0); u.pace = pace; u.hold = hold; u.gaze = LOOK; u.guardUp = guard; mood(hero, m);
-      if (c > 0 && c < 2) { const k = during(c, .2, 1.8); arm(u, -1, -.35, -2.35 + Math.sin(c * 11) * .32, k); regrip(u); } // the wave
+      if (c > 0 && c < 2) { const k = during(c, .2, 1.8); if (u.bones) u.hold = c > .2 && c < 1.6 ? 'upL' : u.hold === 'upL' ? null : u.hold; else { arm(u, -1, -.35, -2.35 + Math.sin(c * 11) * .32, k); regrip(u); } } // the wave
       if (guard > 0) { arm(u, -1, -.95 + Math.sin(c * 5) * .12, .05, guard * 1.8); regrip(u); }
       shine(s.gleam, t < 3 ? (t - 1.75) / .5 : (c - 6.1) / .5);
       // The shadow comes first, then Grumble
@@ -94,7 +94,7 @@
       const far = farA(), p = princess.userData, h = hero.userData, up = s.k(3, 3.6), px = princess.position.x;
       // Happy
       if (s.hit(.25)) hop(hero, .3); if (s.hit(1.75)) hop(princess, .25);
-      const wave = during(t, .2, 1.9); if (wave > 0) { arm(h, -1, -.35, -2.35 + Math.sin(t * 11) * .32, wave); regrip(h); } mood(hero, t < 1.8 ? 'joy' : t < 3 ? 'happy' : t < 3.9 ? 'wow' : 'scared');
+      const wave = during(t, .2, 1.9); if (h.bones) h.hold = t > .2 && t < 1.7 ? 'upL' : h.hold === 'upL' ? null : h.hold; else if (wave > 0) { arm(h, -1, -.35, -2.35 + Math.sin(t * 11) * .32, wave); regrip(h); } mood(hero, t < 1.8 ? 'joy' : t < 3 ? 'happy' : t < 3.9 ? 'wow' : 'scared');
       const smell = during(t, .5, 1.6, .4, .3); mood(princess, smell > .5 || t > 1.7 && t < 2.6 ? 'joy' : t < 3.05 ? 'happy' : t < 3.7 ? 'wow' : 'scared');
       p.hold = null; const have = 1 - s.k(3.5, 3.65); arm(p, 1, -1.35 - smell * .45, -.35, have); arm(p, -1, -1.2 - smell * .4, .4, have * (1 - during(t, 1.7, 2.7))); arm(p, -1, -.3, -2.3 + Math.sin(t * 12) * .3, during(t, 1.7, 2.7)); if (smell) p.head.rotation.x += .3 * smell;
       // Flowers in her hand, then on the road
@@ -569,7 +569,7 @@ Object.assign(CUES[2], { story: 'windWalk', 'Brrr! I have cold feet, but I have 
   // The right answer hits him: he spins round, falls backwards and goes head first into the sand. Only his feet and tail wave in the air. Then he pops out.
   SHOWS.headInSand = {
     len: 4.2, use: ['dragon'],
-    start(s) { buildCastle(); if (princess.visible) princess.userData.mark = [far() < 1 ? -.35 : -.3, .1, .3]; const f = far(); s.f = f; s.lump = s.make([[G.dome, '#dda650', 0, 0, 0, 4, 1.1, 3], [G.dome, '#d39a47', -1.4, 0, .6, 1.7, .8, 1.5], [G.dome, '#d39a47', 1.4, 0, .5, 1.8, .9, 1.5]], f < 1 ? 1.9 : 3.8, -.05, -4); s.lump.visible = false; dragon.rotation.order = 'ZYX'; },
+    start(s) { buildCastle(); if (princess.visible) princess.userData.mark = [far() < 1 ? -.35 : -.3, .1, .3]; if (hero.userData.bones && far() < 1 && princess.visible) hero.userData.mark = [-1.68, -.35, .5]; /* room for his sword */ const f = far(); s.f = f; s.lump = s.make([[G.dome, '#dda650', 0, 0, 0, 4, 1.1, 3], [G.dome, '#d39a47', -1.4, 0, .6, 1.7, .8, 1.5], [G.dome, '#d39a47', 1.4, 0, .5, 1.8, .9, 1.5]], f < 1 ? 1.9 : 3.8, -.05, -4); s.lump.visible = false; dragon.rotation.order = 'ZYX'; },
     step(s, t, dt) {
       const u = dragon.userData, p = dragon.position, x = 2.8 * s.f, H = s.f < 1 ? 1.9 : 3.8, tip = on((t - .28) / .52), dive = tip * tip, out = on((t - 2.5) / .62), kick = bell(t, .95, 1.55) + bell(t, 1.7, 2.35); let a = 3.5 * dive, y = Math.sin(tip * 3.14) * 1.1 + 1.45 * s.k(.5, .8), z = mix(-2.4, -4.3, tip);
       if (t < .3) a = Math.sin(t * 21) * .07;
@@ -888,7 +888,7 @@ Object.assign(CUES[2], { story: 'windWalk', 'Brrr! I have cold feet, but I have 
         d.aR.rotation.set(mix(d.aR.rotation.x, -.72 - sh, take), 0, mix(d.aR.rotation.z, .02, take)); d.aL.rotation.set(mix(d.aL.rotation.x, .25, take), 0, mix(d.aL.rotation.z, -.35, take)); d.g.rotation.x += .36 * lean; d.head.rotation.x += -.2 * lean + .22 * k(.9, 1.2) * (1 - both) - .1 * both; d.gaze = GAZE.set(hx, both ? 1.5 : .6, hz); u.gaze = GAZE2.set(dragon.position.x, 2.4, dragon.position.z);
         const hold = k(1.85, 2); if (hold > 0) { dragon.updateMatrixWorld(true); hero.updateMatrixWorld(true); const p = u.aL.parent.worldToLocal(d.aR.localToWorld(V2.set(0, -.62, .76))).sub(u.aL.position); arm(u.aL, p.x, p.y, p.z, hold); } if (s.hit(1.6)) feel(dragon, 'shy'); if (s.hit(2)) { Sound.fx('heart'); feel(dragon, 'joy'); feel(hero, 'joy'); feel(princess, 'joy'); hop(princess, .5); burst(hx + .65, 1.7, .8, ['#ff8fb8', '#ffe14d', '#ffffff'], 16, 3); }
       } else {
-        const l = t - 3.1; arm(u.aR, .75, .55, .3, k(3.5, 3.9)); arm(u.aL, -.85, .35, .3, k(3.6, 4)); ways(u, .5, .85, .1, k(3.5, 3.9)); grip(u, u.aim, 0); d.head.rotation.y += Math.sin(Math.max(0, l - .5) * 2.6) * .6 * (1 - k(5.2, 6)); d.head.rotation.x -= .16; d.flap = l < 2 ? 8 : 0; if (s.hit(4.6)) { feel(dragon, 'happy'); hop(dragon, .25); }
+        const l = t - 3.1; if (u.bones) u.hold = t > 3.5 ? 'a_proud' : null; /* Sir Leo lifts his sword */ else { arm(u.aR, .75, .55, .3, k(3.5, 3.9)); arm(u.aL, -.85, .35, .3, k(3.6, 4)); ways(u, .5, .85, .1, k(3.5, 3.9)); grip(u, u.aim, 0); } d.head.rotation.y += Math.sin(Math.max(0, l - .5) * 2.6) * .6 * (1 - k(5.2, 6)); d.head.rotation.x -= .16; d.flap = l < 2 ? 8 : 0; if (s.hit(4.6)) { feel(dragon, 'happy'); hop(dragon, .25); }
       }
       const v = s.was0 ? k(2.45, 3) * (1 - k(3.12, 3.95)) : 0; s.veil.visible = v > .005; if (v > .005) { veilMat.opacity = v; s.veil.quaternion.copy(camera.quaternion); s.veil.position.copy(camera.position).add(camera.getWorldDirection(V2).multiplyScalar(1.2)); }
     },

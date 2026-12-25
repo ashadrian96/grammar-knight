@@ -715,9 +715,10 @@ def H_build_leo():  # in a function, so that no short name leaks into the other 
     H_leo_helm(); H_build_leo_body(); H_build_leo_leg(); H_build_leo_arm(-1, 'h_arm_leo'); H_build_leo_arm(1, 'h_armR_leo')
 
     # sword
-    I = [H_blade(.13, 1.16, .078, .024), *H_grip(-.17, .07, .033)]
-    for s in S2: I.append(H_It(H_tube([(0, .1, 0), (s * .1, .095, 0), (s * .2, .115, 0), (s * .27, .165, 0)], [.036, .03, .026, .032], 6, 6, .8), H_GOLD, 180)); I.append(H_It(H_ball(s * .275, .175, 0, .034, .034, .03, 8, 5), H_GOLD, 180))
-    I += [H_It(H_ball(0, .1, 0, .06, .05, .046, 10, 6), H_GOLD, 180), H_It(H_ball(0, .105, .036, .026, .026, .02, 6, 4), '#4dc3ff|crystal', 180), H_It(H_ball(0, .105, -.036, .026, .026, .02, 6, 4), '#4dc3ff|crystal', 180), H_It(H_ball(0, -.205, 0, .056, .056, .042, 10, 6), H_GOLD, 180), H_It(H_ball(0, -.205, .03, .028, .028, .02, 6, 4), '#4dc3ff|crystal', 180), H_It(H_ball(0, -.205, -.03, .028, .028, .02, 6, 4), '#4dc3ff|crystal', 180)]
+    # a one-handed sword: the grip is just as long as his fist (poseBody makes it .9 times as big), so the guard lies on his first finger
+    I = [H_blade(.125, 1.09, .062, .021, tip=.2), *H_grip(-.085, .085, .031, turns=3)]
+    for s in S2: I.append(H_It(H_tube([(0, .106, 0), (s * .06, .103, 0), (s * .12, .110, 0), (s * .165, .134, 0)], [.030, .022, .018, .022], 7, 6, .8), H_GOLD, 180)); I.append(H_It(H_ball(s * .168, .140, 0, .024, .024, .021, 8, 5), H_GOLD, 180))
+    I += [H_It(H_ball(0, .110, 0, .046, .034, .036, 12, 7), H_GOLD, 180), H_It(H_ball(0, .111, .027, .021, .021, .017, 8, 5), '#4dc3ff|crystal', 180), H_It(H_ball(0, .111, -.027, .021, .021, .017, 8, 5), '#4dc3ff|crystal', 180), H_It(H_tube([(math.sin(a) * .030, -.084, math.cos(a) * .030) for a in [q * pi / 4 for q in range(8)]], .008, 12, 5, closed=True), H_GOLD, 180), H_It(H_ball(0, -.118, 0, .038, .036, .030, 12, 7), H_GOLD, 180), H_It(H_ball(0, -.118, .022, .019, .019, .014, 8, 5), '#4dc3ff|crystal', 180), H_It(H_ball(0, -.118, -.022, .019, .019, .014, 8, 5), '#4dc3ff|crystal', 180)]
     H_make('sword_leo', I, reach=.3)
 
     # shield
