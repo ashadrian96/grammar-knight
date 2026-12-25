@@ -11,8 +11,8 @@ rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float)
 def st(a, b, v): q = np.clip((np.asarray(v, float) - a) / (b - a), 0, 1); return q * q * (3 - 2 * q)
 LOOKS = {
     # confident and warm: brown skin, almond eyes that rise a little at the outside, full brows
-    'rosa': dict(skin=(.665, .475, .355), blush='#c4502f', blushK=.42, eyes=(1.20, 1.18), tilt=.10, eyeY=.0, iris=['#3a1608', '#8a4a1c', '#f0b45e'], pupil='#1c0a08', line='#1d0d10', lash=1.0, brow='#2a1410', browThick=9, browY=.004, browTilt=.05, white=(.97, .94, .92), jaw=1.05, lip='#a8443e', lipK=.75,
-                 hair=['#040101', '#0b0403', '#180a06', '#6e3f2a'], ring=.5, ribbon=['#8c1c48', '#d8386f', '#f79ab8'], shade=(.80, .62, .60)),
+    'rosa': dict(skin=(.665, .475, .355), blush='#d4502f', blushK=.46, lines=3, glint=1.22, eyes=(1.36, 1.35), tilt=.10, eyeY=.0, iris=['#451a08', '#b0641f', '#ffd684'], pupil='#1c0a08', line='#1d0d10', lash=1.0, brow='#2a1410', browThick=13, browY=.004, browTilt=.05, white=(.97, .94, .92), jaw=1.05, lip='#c2433f', lipK=1.0,
+                 hair=['#040101', '#0b0403', '#1e0c07', '#b8683c'], ring=.95, ribbon=['#8c1c48', '#d8386f', '#f79ab8'], shade=(.80, .62, .60)),
     # kind and a bit funny: fair skin, big round green eyes, soft thin brows
     'princess': dict(skin=(1.0, .985, .975), blush='#ff8f8a', blushK=.5, eyes=(1.27, 1.38), tilt=-.05, eyeY=-.004, iris=['#0d5a45', '#2fb27c', '#c2ffcf'], pupil='#06302a', line='#4a2320', lash=.9, brow='#b07a34', browThick=4, browY=.022, browTilt=-.05, white=(1, .99, .985), jaw=.985, lip='#e0606c', lipK=.45,
                      hair=['#a05f1a', '#dd9f3a', '#f8cf69', '#fff6d2'], ring=.8, ribbon=['#c64a82', '#ff8fbd', '#ffd3e4'], shade=(.93, .74, .72))}
@@ -84,7 +84,7 @@ def paint_face(L):
         dx, dy = (X - cx) / rx, (Y - cy) / ry; r = np.hypot(dx, dy); t = ((dy + 1) / 2).clip(0, 1); c0, c1, c2 = map(rgb, L['iris'])
         c = c0 + (c1 - c0) * st(.10, .58, t)[..., None]; c = c + (c2 - c) * (st(.52, 1.0, t) * st(1.02, .45, r))[..., None]; ang = np.arctan2(dy, dx); c = c * (1 + .1 * np.sin(ang * 26) * st(.35, .6, r) * st(1, .8, r))[..., None]
         c = c + (c0 * .55 - c) * st(.80, .97, r)[..., None]; c = c + (rgb(L['pupil']) - c) * st(1.04, .9, np.hypot(dx / .36, (dy + .02) / .42))[..., None]; c = c + (rgb(L['pupil']) * .8 - c) * (st(.34, .0, t) * .6)[..., None]
-        for ox, oy, sx, sy, k in ((-.33, -.26, .28, .27, 1), (.36, .44, .15, .13, .9), (.30, -.36, .11, .09, .8)): q = st(1.12, .88, np.hypot((dx - ox) / sx, (dy - oy) / sy)) * k; c = c + (255 - c) * q[..., None]
+        for ox, oy, sx, sy, k in ((-.33, -.26, .28, .27, 1), (.36, .44, .15, .13, .9), (.30, -.36, .11, .09, .8)): q = st(1.12, .88, np.hypot((dx - ox) / sx, (dy - oy) / sy) / L.get('glint', 1)) * k; c = c + (255 - c) * q[..., None]
         q = st(1.0, .965, r); im[..., :3] = np.where(q[..., None] > 0, c, im[..., :3]); im[..., 3] = np.maximum(im[..., 3], q * 255)
     pic['EyeIris'] = Image.fromarray(im.clip(0, 255).astype('u1'), 'RGBA')
     def ink(f, col, thick=0, gain=1):
@@ -93,7 +93,9 @@ def paint_face(L):
         al = (np.asarray(al).astype(float) * gain).clip(0, 255); o = np.zeros((*al.shape, 4)); o[..., :3] = rgb(col); o[..., 3] = al; return o, g
     o, _ = ink('FaceBrow_00', L['brow'], L['browThick'], 2.4); pic['FaceBrow'] = Image.fromarray(o.astype('u1'), 'RGBA')
     for f in ('FaceEyeline_00', 'FaceEyelash_00'):
-        o, g = ink(f, L['line']); o[..., 3] *= (1 - (g / 255) ** 1.5) * (L['lash'] if 'lash' in f else 1); pic[f[:-3]] = Image.fromarray(o.clip(0, 255).astype('u1'), 'RGBA')
+        o, g = ink(f, L['line'])
+        if L.get('lines') and 'line' in f: a = Image.fromarray((o[..., 3] * (1 - (g / 255) ** 1.5)).clip(0, 255).astype('u1')).filter(ImageFilter.MaxFilter(L['lines'] * 2 + 1)).filter(ImageFilter.GaussianBlur(1.2)); o[..., 3] = np.asarray(a); g = g * 0  # a strong upper lash line
+        o[..., 3] *= (1 - (g / 255) ** 1.5) * (L['lash'] if 'lash' in f else 1); pic[f[:-3]] = Image.fromarray(o.clip(0, 255).astype('u1'), 'RGBA')
     for k, (x, y, w, h) in CELL.items(): at.paste(pic[k].resize((w, h), Image.LANCZOS), (x, y))
     arr = np.asarray(at).copy(); m = arr[..., 3] == 0; arr[m, :3] = rgb(L['line']); arr[640:896, :512][m[640:896, :512], :3] = rgb(L['iris'][0]); arr[896:, :512][m[896:, :512], :3] = rgb(L['brow']); return Image.fromarray(arr, 'RGBA')
 
@@ -169,11 +171,14 @@ def hair_rosa():
     h, t = Hair(), Hair(); c, r = (0, .56, -.115), (.425, .50, .435, .50, .62)  # half width, up, front, back, down
     line = lambda a: np.interp(a, [0, .35, .75, 1.05, 1.25, 1.45, 1.62, 1.9, 2.4, pi], [.835, .84, .80, .66, .50, .43, .42, .20, .06, .02])
     tie = np.array([0, .90, -.60]); pole = tie - np.array(c)
-    egg = cap(h, c, r, line, pole, 48, 9, .020, lambda w: .05 * math.sin(min(1, w * 1.05) * pi) ** .7 - .02 + (.02 if w < .05 else 0), 12, t0=.10)
+    egg = cap(h, c, r, line, pole, 48, 9, .024, lambda w: .105 * math.sin(min(1, w * 1.02) * pi) ** .75 - .02 + (.02 if w < .05 else 0), 12, t0=.10)
     on = lambda x, y, z, k=1.03: np.array(c) + (egg(np.array([x, y, z]) - np.array(c)) - np.array(c)) * k
-    # a side parting: a soft sweep over the forehead to his left, a short one to the other side
-    for q, w, co in (([(.10, 1.04, .10), (.02, .985, .30), (-.14, .885, .43), (-.30, .74, .375), (-.41, .57, .245), (-.44, .40, .14)], .080, 0), ([(.11, 1.04, .10), (.06, .985, .33), (-.06, .89, .47), (-.21, .76, .445), (-.335, .63, .335), (-.405, .47, .205)], .072, 1), ([(.12, 1.04, .10), (.09, .98, .345), (.02, .89, .49), (-.10, .775, .49), (-.215, .68, .44), (-.30, .60, .345)], .058, 2),
-                     ([(.12, 1.04, .10), (.19, .98, .30), (.285, .88, .375), (.375, .72, .31), (.425, .55, .205), (.44, .40, .125)], .078, 3), ([(.12, 1.04, .10), (.16, .98, .33), (.225, .89, .44), (.31, .76, .39), (.375, .62, .285)], .056, 1)): h.blade([tuple(on(x, y, min(z, .20), 1.065)) if y > .93 else (x, y, z if z < .27 else over_skin(x, y) + .030) for x, y, z in q], w, .42, co, 10, root=.55)
+    # a side parting: a full, soft fringe sweeps over the forehead to his left, a shorter one to the other side, and some loose locks. (points x y; how far from the skin; half width; strip)
+    for q, o, w, co in (([(.12, 1.02), (.03, .97), (-.12, .86), (-.27, .71), (-.375, .55), (-.425, .40)], .075, .098, 0), ([(.13, 1.02), (.07, .97), (-.04, .86), (-.165, .73), (-.275, .61), (-.355, .50)], .080, .092, 1), ([(.13, 1.02), (.09, .97), (.02, .87), (-.075, .755), (-.175, .655), (-.26, .585)], .078, .080, 2), ([(.13, 1.02), (.11, .97), (.065, .88), (.0, .78), (-.07, .69), (-.135, .625)], .070, .062, 3),
+                        ([(.12, 1.02), (.095, .96), (.05, .86), (.005, .75), (-.015, .65), (-.055, .565)], .088, .030, 1), ([(.13, 1.02), (.18, .97), (.265, .86), (.35, .71), (.405, .55), (.435, .40)], .075, .092, 3), ([(.13, 1.02), (.155, .97), (.205, .87), (.265, .76), (.325, .66), (.375, .57)], .078, .078, 1), ([(.13, 1.02), (.14, .97), (.16, .88), (.20, .79), (.25, .71), (.30, .65)], .068, .052, 2)):
+        P = []
+        for x, y in q: e = on(x, y, .20, 1.10); a = float(st(.80, .94, y)); b_ = np.array([x * (1 + .10 * (abs(x) > .33)), y, max(over_skin(x, y), .02) + o * (1 if y > .62 else .75)]); P.append(tuple(e * a + b_ * (1 - a)))
+        h.blade(P, w, .42, co, 11, root=.55)
     # locks beside the face
     for s in (-1, 1):
         h.blade([(s * .355, .80, .16), (s * .43, .66, .175), (s * .445, .48, .155), (s * .425, .30, .135), (s * .405, .14, .145), (s * .43, .02, .15), (s * .47, -.05, .13)], .038, .55, 0, 13, root=.8); h.blade([(s * .38, .74, .10), (s * .445, .58, .11), (s * .455, .40, .09), (s * .435, .26, .085), (s * .45, .17, .09)], .034, .55, 2, 9, root=.8)
