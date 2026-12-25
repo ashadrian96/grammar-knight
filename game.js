@@ -865,9 +865,11 @@ function runStep(dt) {
         else if (R.inv <= 0 && z > -.4) { hit(e); drop(i); }
       } else if (z > 2) drop(i);
     } else {
+      // The cut has caught it: it cannot hurt him any more. It comes to the blade, and breaks when the blade is there.
+      if (e.cut) { e.cut += dt; if (z < -3) e.w -= dt * 8; else if (z > -1.7) e.w = R.d + 1.7; if (SLASH - HA.slash >= .15 && z > -2.6 - R.sp * .03 || e.cut > .24) smash(e); continue; }
       const foe = e.type === 'foe'; if (foe && !e.gone) { e.y = Math.abs(Math.sin(T * 7 + e.x)) * .22; e.m.rotation.z = Math.sin(T * 7 + e.x) * .08; }
       if ((foe || e.type === 'crate') && dx < 1.4 && z > -reach * 2.2 && z < 0) foeNear = true;
-      if ((foe || e.type === 'crate') && (hero.userData.laser ? e === gun : HA.slash > .02 && z > -reach && z < 1 && dx < 1.7)) { smash(e); continue; }
+      if ((foe || e.type === 'crate') && (hero.userData.laser ? e === gun : !e.cut && HA.slash > .02 && z > -reach && z < 1 && dx < 1.7)) { if (hero.userData.laser || z > -1.7) smash(e); else e.cut = .001; continue; }
       if (R.inv <= 0 && R.over <= 0 && Math.abs(z) < .75 && dx < 1.45 && (e.type === 'low' ? R.y < .72 : e.type === 'high' ? !sl : e.type === 'crate' ? R.y < 1.5 : R.y < 2.6)) hit(e);
     }
   }
