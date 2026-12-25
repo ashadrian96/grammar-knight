@@ -50,7 +50,7 @@ A new player's very first game starts with a short run: five obstacles that teac
 3. **Fix the sentence:** the pupil repairs what Grumble said.
 4. **The run:** one safe gate with no clock, then five gates with a clock. Long sentences get more time.
 
-A wrong answer costs a heart, and Wizard Moss explains the rule. The last gate brings back that rule in a new sentence (the last two gates, if two rules were wrong). In the endless run, every fourth question does this. A chapter ends after at least four right answers, with three of the last four right, so extra gates come if they are needed. After the third mistake, one wrong gate closes. In the story, obstacles never take the last two hearts. Chapter 5 ends only with a right answer.
+A wrong answer costs a heart, and Wizard Moss explains the rule. The last gate brings back that rule in a new sentence (the last two gates, if two rules were wrong). In the endless run, every fourth question does this. A chapter ends after at least four right answers, with three of the last four right, so extra gates come if they are needed. After the third mistake, one wrong gate closes. In the story, obstacles never take the last two hearts. In the endless run alone, one road takes at most one heart and never the last one, every second right answer in a row gives a heart back, and a second wrong answer in a row costs two. Chapter 5 ends only with a right answer.
 
 Each topic is matched to KP2027 (Standard 1) and DSKP KSSR (Standard 2 and 3), with page numbers: [syllabus-match.html](https://ashadrian96.github.io/grammar-knight/syllabus-match.html).
 
