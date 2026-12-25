@@ -613,8 +613,8 @@ const starGeo = bake([[G.star, '#ffd21f', 0, 0, 0, .4, .4, .7]], false), starMat
 // ---------- Sword and shield ----------
 const SLASH = .34, BLOCK = .85, HA = { red: 0, slash: 0, block: 0, k: 0, step: 0, len: .34, link: 0, rest: 0, next: 0 };
 // THE COMBO. HA.step: which of the five swings this is (0: a cut in a scene or at a gate). HA.len: how long this swing lasts. HA.link: seconds left in which the next press goes on with the combo. HA.rest: seconds left after the fifth, without an attack. HA.next: a press that came a little early.
-const HITS = 5, LINK = .6, REST = 1.5, SWING = [SLASH, SLASH, SLASH, SLASH, SLASH, .5];
-function swing() { HA.step = HA.link > 0 && HA.step < HITS ? HA.step + 1 : 1; HA.slash = HA.len = SWING[HA.step]; HA.link = HA.len + LINK; HA.next = 0; HA.block = 0; if (HA.step === HITS) HA.rest = REST; }
+const COMBO = 5, COMBOGAP = .6, COMBOREST = 1.5, SWING = [SLASH, SLASH, SLASH, SLASH, SLASH, .5];
+function swing() { HA.step = HA.link > 0 && HA.step < COMBO ? HA.step + 1 : 1; HA.slash = HA.len = SWING[HA.step]; HA.link = HA.len + COMBOGAP; HA.next = 0; HA.block = 0; if (HA.step === COMBO) HA.rest = COMBOREST; }
 const glow = (g, c, o) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, side: THREE.DoubleSide, depthWrite: false })); m.visible = false; scene.add(m); return m; };
 const arcGeo = new THREE.RingGeometry(1.25, 2.35, 26, 1, -.2, Math.PI * .95); arcGeo.rotateX(-Math.PI / 2); const arc = glow(arcGeo, '#fff6c4', .9);
 const dome = glow(new THREE.CircleGeometry(1.45, 30), '#3b9bff', .4), rim = glow(new THREE.RingGeometry(1.33, 1.52, 34), '#e2f5ff', .95);
