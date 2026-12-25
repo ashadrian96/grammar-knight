@@ -647,6 +647,60 @@ def H_build_leo_arm(s, name):  # s: 1 = the arm on the right of the picture
     H_make(name, I)
 
 
+def H_leo_helm():
+    J = json.load(open(os.path.join(HERE, 'leo_helm.json'))); c, R = Vector(J['c']), J['r']; I = []; up = tuple(c)
+    rim = [(math.radians(a), y) for a, y in J['rim']]; NR = 4 * (len(rim) - 1); half = H_path(rim, NR // 2 * 2)
+    def edge(u):  # u: -1..1 along the edge. 0 = the middle of the forehead, +-1 = the middle of the neck
+        q = abs(u) * (len(half) - 1); i = min(len(half) - 2, int(q)); a, b = half[i], half[i + 1]; return math.copysign(H_mix(a[0], b[0], q - i), u or 1), H_mix(a[1], b[1], q - i)
+    th = lambda y: math.acos(H_cl((y - c.y) / R[1], -1, 1)); LAME = ((1.42, 1.5), (1.72, 1.5), (2.02, 1.72))
+    def on(a, t, o=0):  # the steel: an egg with a soft keel on the top, slim at the jaw, and a tail that sweeps out over the neck (H_LAME: three overlapping plates)
+        s, b = math.sin(t), abs(a); tail = H_st(1.95, 2.9, b) * H_st(1.5, 2.6, t); k = 1 + o / .55 - .13 * H_st(1.5, 2.3, t) * H_G(b - 1.3, .55) + sum(.034 * H_st(q, q + .04, t) * H_st(w, w + .25, b) for q, w in LAME)
+        d = Vector((math.sin(a) * s, math.cos(t), math.cos(a) * s)); d.x *= 1 + .2 * tail * (1 / max(.3, s) - 1); d.z *= 1 + tail * (.62 * (1 / max(.3, s) - 1) + .16)
+        k += .06 * H_G(d.x, .09) * H_st(.2, .9, d.y if a and b < 1.6 else max(d.y, .35 * (1 - d.y ** 2) if d.z < 0 else d.y)); return c + Vector((d.x * R[0], d.y * R[1], d.z * (R[2] if d.z > 0 else R[3]))) * k
+    ea = lambda u, o=0: (lambda e: on(e[0], th(e[1]), o))(edge(u))
+    NU, NV = 64, 11
+    def shell(u, v):
+        j = int(round(v * (NV + 1))); w = 2 * u - 1; a1, y1 = edge(w); t = min(j, NV) / NV; a = H_mix(w * pi, a1, t ** .6); return on(a, H_mix(0, th(y1), t), -.03 if j > NV else 0)
+    sh = H_grid(shell, NU, NV + 1, cu=True, ref=c); I.append(H_It(sh, H_STEEL, 55))
+    # a dark lining, so that no bright steel shows between the hair and the face
+    I.append(H_It(H_grid(lambda u, v: (lambda e: on(H_mix((2 * u - 1) * pi, e[0], v ** .6), H_mix(0, th(e[1]), v), -.034))(edge(2 * u - 1)), 40, 7, cu=True, ref=c, out=False), '#1a2036|plain', 180))
+    # the gold edge
+    I.append(H_edge(lambda u: ea(2 * u - 1, .004), 64, .021, H_GOLD, 5, True, up=up))
+    for q, w in LAME:  # a gold line on the edge of each plate of the neck guard
+        A = next(e[0] for e in (edge(i / 400) for i in range(400)) if e[0] > w and e[1] < on(e[0], q + .05).y); A += .05; I.append(H_edge(lambda u: on(H_mix(A, 2 * pi - A, u), q + .06, -.004), 26, .010, H_GOLD, 5, up=up))
+    for i in range(6): p = on(H_mix(2.0, 2 * pi - 2.0, i / 5), 1.6); I.append(H_rivet(p, p - c, .017))
+    # the visor: pushed up, close to the head like the peak of a cap
+    Q = 1.40
+    lo = lambda q: H_mix(.70, .925, math.cos(q / Q * pi / 2) ** .8) - .02 * H_G(q, .2); hi = lambda q: H_mix(.82, 1.085, math.cos(q / Q * pi / 2) ** .65)
+    def vis(q, w, o=0): y = H_mix(lo(q), hi(q), w); e = math.cos(q / Q * pi / 2); return on(q, th(y), .026 + .045 * (1 - w) ** 1.6 * e + .012 * H_G(w - .5, .3) * e + o)
+    rows = [(0, -.03), (0, 0), (.14, 0), (.3, 0), (.5, 0), (.7, 0), (.88, 0), (1, 0), (1, -.03)]
+    I.append(H_It(H_grid(lambda u, v: vis(H_mix(-Q, Q, u), *rows[int(round(v * 8))]), 40, 8, ref=c), H_STEEL, 42))
+    I.append(H_edge(lambda u: vis(H_mix(-Q, Q, u), 0, 0), 46, .018, H_GOLD, 5, up=up)); I.append(H_edge(lambda u: vis(H_mix(-Q, Q, u), 1, .002), 40, .014, H_GOLD, 5, up=up))
+    for s in S2:
+        for i in range(4): P = [tuple(vis(s * (.33 + i * .17 + .05 * k), .30 + .16 * k, .004)) for k in range(4)]; I.append(H_It(H_tube(P, .013, 5, 5, .4, up=up), '#20263a|plain', 180))
+        p = on(s * 1.40, th(.75), .035); n = (p - Vector((0, p.y, p.z - .02))).normalized(); M = Matrix.Translation(p) @ n.to_track_quat('Z', 'Y').to_matrix().to_4x4()
+        I.append(H_It(H_grid(lambda u, v: M @ Vector((math.sin(u * 2 * pi) * (.088, .088, .07, .055, 0)[int(round(v * 4))], math.cos(u * 2 * pi) * (.088, .088, .07, .055, 0)[int(round(v * 4))], (-.05, .012, .026, .014, .014)[int(round(v * 4))])), 16, 4, cu=True, ref=p - n * .1), [H_GOLD], 35)); q = M @ Vector((0, 0, .014)); I.append(H_rivet(q, n, .036, H_STEEL, .8, 8))
+    for s in S2:  # two small fins sweep back from the hinge: the visor looks like a pair of wings
+        for a0, a1, y1, w in ((1.42, 2.25, 1.02, .062), (1.46, 2.12, .84, .05)):
+            P = [tuple(on(s * H_mix(a0, a1, u), th(H_mix(.75, y1, u ** 1.25)), .03 + .075 * u)) for u in (0, .3, .6, 1)]; I.append(H_It(H_tube(P, .05, 9, 6, .3, up=up, prof=lambda t: w * (1 - H_st(.3, 1, t) ** 1.2 * .97)), H_GOLD, 60))
+    # a gold star in the middle of the visor
+    p = vis(0, .52, .004); n = (vis(0, .52, .1) - vis(0, .52)).normalized(); I.append(H_star(.078, .034, .032, depth=.02).move(Matrix.Translation(p) @ n.to_track_quat('Z', 'Y').to_matrix().to_4x4()))
+    # the crest: a gold ridge over the top, and a red plume that sweeps back in big locks
+    I.append(H_It(H_tube([tuple(on(0 if u < 0 else pi, abs(u), .004)) for u in (-.5, -.3, -.1, .1, .4, .7, 1.0, 1.3, 1.6, 1.95, 2.3)], [.012, .026, .034, .036, .034, .032, .03, .026, .016], 26, 6, 1.7, up=up), H_GOLD, 60))
+    for s in S2:  # fluted steel at the back
+        for q in (.34, .68): I.append(H_edge(lambda u: on(s * (pi - q * H_mix(.75, 1.05, u)), H_mix(.45, 1.38, u), .002), 14, .013, H_STEEL, 5, up=up))
+    o = on(0, .10, .0); I.append(H_It(H_ball(o.x, o.y + .02, o.z, .062, .06, .075, 12, 6), H_GOLD, 180))
+    RED = [k + '|hair' for k in ('#7d0f1c', '#a81524', '#cc1f2c', '#e02c33', '#e2353a', '#e63d3e', '#ea4846')]; Z = o.z
+    def clump(pts, w, n=16, fl=.62): return H_It(H_tube(pts, [w, w], n, 10, fl, up=(0, .55, -.1), groove=.12, prof=lambda t: w * (.26 + .74 * H_st(0, .5, t)) * (1 - H_st(.55, 1, t) ** 1.25 * .98), mat=lambda t: min(6, int(t * 7))), RED, 100)
+    I += [clump([(0, 1.15, Z + .07), (0, 1.30, Z + .11), (.01, 1.47, Z + .02), (.04, 1.60, Z - .20), (.07, 1.67, Z - .44), (.13, 1.84, Z - .66)], .095, fl=1.3),
+          clump([(0, 1.15, Z + .03), (-.01, 1.30, Z + .02), (-.04, 1.44, Z - .16), (-.07, 1.47, Z - .44), (-.10, 1.33, Z - .74), (-.16, 1.27, Z - 1.0)], .115, fl=1.2),
+          clump([(0, 1.15, Z - .04), (.02, 1.25, Z - .07), (.05, 1.34, Z - .26), (.08, 1.26, Z - .54), (.10, 1.03, Z - .78), (.17, .90, Z - 1.0)], .12, fl=1.15),
+          clump([(0, 1.13, Z - .12), (-.02, 1.19, Z - .18), (-.05, 1.20, Z - .36), (-.08, 1.03, Z - .60), (-.10, .75, Z - .76), (-.17, .58, Z - .93)], .135, fl=.95),
+          clump([(0, 1.10, Z - .2), (0, 1.11, Z - .28), (.02, 1.02, Z - .46), (.04, .80, Z - .63), (.05, .5, Z - .72), (.10, .32, Z - .86)], .12, fl=.95)]
+    M = Matrix.Translation((0, J['y'], 0)) @ Matrix.Scale(J['size'], 4)
+    H_make('helm_leo_0', [i.move(M) for i in I], reach=.25)
+
+
 def H_build_leo():  # in a function, so that no short name leaks into the other files
     S, A, F, H, B, at, comb = H_leo_head()
     H_head('leo_1', A + H + B, F)
@@ -658,7 +712,7 @@ def H_build_leo():  # in a function, so that no short name leaks into the other 
     B += H_feather([(0, .97, -.16), (0, 1.13, -.17), (0, 1.27, -.29), (0, 1.29, -.52), (0, 1.14, -.75), (0, .88, -.87), (0, .6, -.87), (0, .4, -.8)], .115, RED, 77, 3, .22)
     H_head('leo_0', A + H + B + H_leo_visor(), F)
 
-    H_build_leo_helm(); H_build_leo_body(); H_build_leo_leg(); H_build_leo_arm(-1, 'h_arm_leo'); H_build_leo_arm(1, 'h_armR_leo')
+    H_leo_helm(); H_build_leo_body(); H_build_leo_leg(); H_build_leo_arm(-1, 'h_arm_leo'); H_build_leo_arm(1, 'h_armR_leo')
 
     # sword
     I = [H_blade(.13, 1.16, .078, .024), *H_grip(-.17, .07, .033)]

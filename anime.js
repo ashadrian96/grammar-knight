@@ -1,15 +1,15 @@
 // GRAMMAR KNIGHT: ANIME. Sir Leo's painted anime face and hair (real/leo.js), and how they are lit and moved.
 // The face is painted, as in anime games: clean skin in two tones, painted eyes, and normals from a smooth egg, so no ugly shadow ever falls on it.
 // It moves by MIX: every feeling is a mix of a few shapes of the brows, eyes and mouth. act.js calls moveAnime() instead of moving its own pieces.
-const ANIME = { d: null, ok: 0, mats: null, geo: null }, HEADLOOK = { size: .62, y: .085, z: .02 }; // size: chin to the top of the skull
+const ANIME = { d: null, ok: 0, mats: null, geo: null }, HEADLOOK = { size: .5, y: .06, z: .0 }; // size: chin to the top of the skull. The same numbers are in blender/leo_helm.json
 let animeDone; ANIME.wait = new Promise(ok => { animeDone = ok; });
 function animeData(d) {
   ANIME.d = d; const bin = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }, i16 = s => Float32Array.from(new Int16Array(bin(s)), v => v / d.s), geo = ([p, n, t, x]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(i16(p), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(new Int8Array(bin(n)), v => v / 127), 3)); g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from(new Uint16Array(bin(t)), v => v / 65535), 2)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(bin(x)), 1)); return g; };
-  d.face = geo(d.face); d.hair = geo(d.hair); d.hair.setAttribute('shade', new THREE.BufferAttribute(Float32Array.from(new Uint8Array(bin(d.shade)), v => v / 200), 1)); for (const k in d.morph) d.morph[k] = [new Uint16Array(bin(d.morph[k][0])), i16(d.morph[k][1])];
+  d.face = geo(d.face); d.hair = geo(d.hair); const under = d.hair.clone(); under.setAttribute('position', new THREE.BufferAttribute(i16(d.under[0]), 3)); under.setIndex(new THREE.BufferAttribute(new Uint16Array(bin(d.under[1])), 1)); d.under = under; for (const k in d.morph) d.morph[k] = [new Uint16Array(bin(d.morph[k][0])), i16(d.morph[k][1])];
   // The normals of the skin come mostly from an egg round the head: one soft light side and one soft shadow side
   const p = d.face.attributes.position, n = d.face.attributes.normal, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.set(p.getX(i) / .2, (p.getY(i) - .5) / .3, (p.getZ(i) + .05) / .22).normalize(); n.setXYZ(i, v.x * .86 + n.getX(i) * .14, v.y * .86 + n.getY(i) * .14, v.z * .86 + n.getZ(i) * .14); }
-  const h = d.hair.attributes.position, m = d.hair.attributes.normal; for (let i = 0; i < h.count; i++) { v.set(h.getX(i), h.getY(i) - .55, h.getZ(i)).normalize(); m.setXYZ(i, v.x * .6 + m.getX(i) * .4, v.y * .6 + m.getY(i) * .4, v.z * .6 + m.getZ(i) * .4); }
-  Promise.all(d.pics.map(src => new Promise((ok, no) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => ok(i)); i.onerror = no; i.src = src; }))).then(([a, b]) => { d.tex = [a, b].map(i => { const t = new THREE.Texture(i); t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; return t; }); d.tex[1].wrapS = d.tex[1].wrapT = THREE.RepeatWrapping; ANIME.ok = 1; animeDone(); }).catch(() => animeDone());
+  for (const { attributes: { position: h, normal: m } } of [d.hair, d.under]) for (let i = 0; i < h.count; i++) { v.set(h.getX(i), h.getY(i) - .55, h.getZ(i)).normalize(); m.setXYZ(i, v.x * .6 + m.getX(i) * .4, v.y * .6 + m.getY(i) * .4, v.z * .6 + m.getZ(i) * .4); }
+  Promise.all(d.pics.map(src => new Promise((ok, no) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => ok(i)); i.onerror = no; i.src = src; }))).then(([a, b]) => { d.tex = [a, b].map(i => { const t = new THREE.Texture(i); t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; return t; }); ANIME.ok = 1; animeDone(); }).catch(() => animeDone());
 }
 // One light for all of it: uDay = colour of the world's light (sRGB), uDir = where the sun is
 const ANU = { uDay: { value: new THREE.Color(1, 1, 1) }, uDir: { value: new THREE.Vector3(-.5, .45, .74).normalize() }, uRim: { value: new THREE.Color('#ffffff') } };
@@ -17,34 +17,24 @@ const DAYS = ['#ffffff', '#a9bbe6', '#eef4ff', '#fff0d8', '#ffd2c2']; // village
 // kind: 'skin' | 'over' (lashes, irises, brows) | 'hair'
 function animeMat(kind) {
   const t = ANIME.d.tex[kind === 'hair' ? 1 : 0], m = new THREE.MeshBasicMaterial({ map: t, side: kind === 'hair' ? THREE.DoubleSide : THREE.FrontSide }); if (kind === 'over') Object.assign(m, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
-  const red = m.red = { value: 0 }, scalp = m.scalp = { value: .807 }; m.onBeforeCompile = s => { Object.assign(s.uniforms, ANU, { uRed: red, uScalp: scalp });
-    s.vertexShader = s.vertexShader.replace('void main() {', (kind === 'hair' ? 'attribute float shade; varying float vSh;\n' : '') + 'varying vec3 vNw, vVw, vOp, vHt;\nvoid main() { ' + (kind === 'hair' ? 'vSh = shade; ' : '') + 'vOp = position; vHt = mat3(modelMatrix) * (position - vec3(.04, 1.12, -.05)); vNw = normalize(mat3(modelMatrix) * normal); vVw = cameraPosition - (modelMatrix * vec4(position, 1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('void main() {', (kind === 'hair' ? 'varying float vSh;\n' : '') + 'uniform vec3 uDay, uDir, uRim; uniform float uRed, uScalp; varying vec3 vNw, vVw, vOp, vHt;\nvoid main() {').replace('#include <tonemapping_fragment>', `{ vec3 n = normalize(vNw), v = normalize(vVw), c = gl_FragColor.rgb; float l = dot(n, uDir);
-      ${kind === 'skin' ? `float lit = smoothstep(-.16, .06, l + .1); lit = min(lit, 1. - .75 * smoothstep(.66, .74, vOp.y + .05 * sin(vOp.x * 24.)) * step(0., vOp.z)); lit = min(lit, smoothstep(-.06, .05, vOp.y - .015 + max(0., vOp.z - .1) * .0)); float scalp = smoothstep(uScalp - .012, uScalp + .012, vOp.y + .012 * sin(vOp.x * 60.) - .10 * step(vOp.z, .0)); c = mix(c, vec3(.33, .19, .15), scalp); c *= mix(vec3(.93, .74, .72), vec3(1.), lit); c += uRim * .10 * pow(1. - max(0., dot(n, v)), 3.) * lit * smoothstep(0., .5, l);`
-      : kind === 'hair' ? `if (!gl_FrontFacing) n = -n; float wave = .5 * sin(vUv.x * 47.) + .3 * sin(vUv.x * 113. + 1.) + .2 * sin(vUv.x * 211.), lit = smoothstep(-.10, .16, l + .05 + wave * .05);
-        vec3 t = normalize(vHt - n * dot(vHt, n)), h = normalize(uDir * .5 + v * .7 + vec3(0., .55, 0.)); float th = dot(t, h) + wave * .07 - .12, ring = smoothstep(.11, .06, abs(th)) * (.55 + .45 * wave), soft = smoothstep(.62, .0, abs(th));
-        c *= mix(vec3(.56, .46, .58), vec3(1.10), lit) * (.25 + .75 * vSh) * mix(vec3(1.), vec3(1.05, .98, .95), vSh); c += vec3(.10, .05, .03) * soft * lit; c = mix(c, vec3(.93, .71, .55), clamp(ring, 0., 1.) * (.06 + .40 * lit)); c += uRim * vec3(.6, .42, .30) * pow(1. - max(0., dot(n, v)), 3.5) * .6 * lit;` : ''}
+  const red = m.red = { value: 0 }; m.onBeforeCompile = s => { Object.assign(s.uniforms, ANU, { uRed: red });
+    s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vNw, vVw, vOp;\nvoid main() { vOp = position; vNw = normalize(mat3(modelMatrix) * normal); vVw = cameraPosition - (modelMatrix * vec4(position, 1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform vec3 uDay, uDir, uRim; uniform float uRed; varying vec3 vNw, vVw, vOp;\nvoid main() {').replace('#include <tonemapping_fragment>', `{ vec3 n = normalize(vNw), v = normalize(vVw), c = gl_FragColor.rgb; float l = dot(n, uDir);
+      ${kind === 'skin' ? `float lit = smoothstep(-.75, .25, l); lit = min(lit, 1. - .75 * smoothstep(.66, .74, vOp.y + .05 * sin(vOp.x * 24.)) * step(0., vOp.z)); lit = min(lit, smoothstep(-.06, .05, vOp.y - .015 + max(0., vOp.z - .1) * .0)); c *= mix(vec3(.93, .74, .72), vec3(1.), lit); c += uRim * .10 * pow(1. - max(0., dot(n, v)), 3.) * smoothstep(0., .5, l);`
+      : kind === 'hair' ? `if (!gl_FrontFacing) n = -n; float lit = smoothstep(-.12, .12, l + .05); c *= mix(vec3(.60, .50, .56), vec3(1.06), lit); c += uRim * vec3(.5, .34, .22) * pow(1. - max(0., dot(n, v)), 3.5) * .55 * lit;` : ''}
       c *= uDay; c = mix(c, vec3(1., .25, .2) * (.35 + c.g), uRed); gl_FragColor.rgb = c; }`); };
   m.customProgramCacheKey = () => 'anime' + kind; return m;
 }
-// Under a hat the hair lies down: the same hair, bent once and kept.
-const HAIRS = {};
-function hairFor(hat) {
-  if (hat === 'none') return ANIME.d.hair; if (HAIRS[hat]) return HAIRS[hat]; const g = HAIRS[hat] = ANIME.d.hair.clone(), p = g.attributes.position, H = UNDER[hat];
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i) + .06, r = Math.hypot(x, z) || 1e-4, t = Math.max(0, Math.min(1, (y - H[0]) / .12)), k = t * t * (3 - 2 * t), R = H[1] * Math.sqrt(Math.max(.02, 1 - Math.max(0, (y - H[0]) / (H[2] - H[0])) ** 2)), q = r + (Math.min(r, R) - r) * k; // an egg of this size fits in the hat
-    p.setXYZ(i, x * q / r, Math.min(y, H[2]), z * q / r - .06);
-  } return g;
-}
-// [height of the edge, half width there, top] in units of the head
-const UNDER = { party: [.95, .40, 1.12], flower: [.74, .47, 1.12], viking: [.66, .47, 1.08], top: [.84, .42, 1.10], crown: [.84, .42, 1.10] };
-function buildAnime(hat = 'none') {
+// His free hair as a piece, in the place where buildAnime() puts it: models.js measures it for the hats
+function animeHead() { const p = ANIME.d.hair.attributes.position, pos = p.array.map((v, i) => v * HEADLOOK.size + (i % 3 === 1 ? HEADLOOK.y : 0)); return { n: p.count, pos }; }
+// helmet: the hair is pulled inside the steel
+function buildAnime(helmet) {
   const d = ANIME.d, g = new THREE.Group(), geo = d.face.clone(), M = { skin: animeMat('skin'), over: animeMat('over'), hair: animeMat('hair') }; geo.addGroup(0, d.cut, 0); geo.addGroup(d.cut, d.face.index.count - d.cut, 1); geo.attributes.position.usage = THREE.DynamicDrawUsage;
-  if (hat !== 'none') M.skin.scalp.value = .72; const face = new THREE.Mesh(geo, [M.skin, M.over]), hair = new THREE.Mesh(hairFor(hat), M.hair); face.castShadow = hair.castShadow = true; face.frustumCulled = false; g.add(face, hair); g.scale.setScalar(HEADLOOK.size); g.position.set(0, HEADLOOK.y, HEADLOOK.z);
+  const face = new THREE.Mesh(geo, [M.skin, M.over]), hair = new THREE.Mesh(helmet ? d.under : d.hair, M.hair); face.castShadow = hair.castShadow = true; face.frustumCulled = false; g.add(face, hair); g.scale.setScalar(HEADLOOK.size); g.position.set(0, HEADLOOK.y, HEADLOOK.z);
   return { g, anime: 1, mesh: face, hair, M, base: d.face.attributes.position.array, w: {}, open: 0, blink: rnd01(1, 3), look: [0, 0], mood: 'calm', v: { ...MOODS.calm }, lid: 1 };
 }
 // [shape, how much] for each feeling. The mouth shapes make room for talking.
-const MIX = { calm: { MTH_Fun: .5, BRW_Surprised: .25, EYE_Surprised: .15 }, happy: { MTH_Fun: 1, MTH_Up: .25, BRW_Surprised: .5, EYE_Surprised: .3 }, joy: { MTH_Joy: 1, EYE_Joy: 1, BRW_Surprised: .7 }, brave: { MTH_Up: .8, BRW_Angry: .55, EYE_Angry: .35 }, angry: { MTH_Angry: .7, BRW_Angry: 1, EYE_Angry: .8 }, scared: { MTH_Sorrow: .7, BRW_Sorrow: 1, EYE_Surprised: .8 }, sad: { MTH_Sorrow: .8, BRW_Sorrow: 1, EYE_Sorrow: .8 }, wow: { MTH_Surprised: .85, BRW_Surprised: 1, EYE_Surprised: .9 }, think: { MTH_Down: .25, BRW_Surprised: .5 }, smug: { MTH_Up: 1, EYE_Sorrow: .3, BRW_Angry: .3 }, shy: { MTH_Up: .5, BRW_Sorrow: .7, EYE_Sorrow: .4 }, cold: { MTH_Sorrow: .5, BRW_Sorrow: .8, EYE_Sorrow: .5 }, hurt: { MTH_Angry: .8, EYE_Joy: 1, BRW_Sorrow: 1 }, asleep: { EYE_Close: 1, MTH_Up: .2 } };
+const MIX = { calm: { MTH_Fun: .75, BRW_Fun: .4, EYE_Surprised: .15 }, happy: { MTH_Fun: 1.35, BRW_Fun: .4, BRW_Surprised: .1, EYE_Surprised: .35 }, joy: { MTH_Joy: 1, EYE_Joy: 1, BRW_Fun: .8, BRW_Surprised: .7 }, brave: { MTH_Fun: 1.1, BRW_Angry: .9, EYE_Angry: .3 }, angry: { MTH_Angry: .8, BRW_Angry: 1.5, EYE_Angry: .8 }, scared: { MTH_Sorrow: .8, MTH_E: .45, BRW_Sorrow: 1.5, EYE_Surprised: 1 }, sad: { MTH_Sorrow: 1.1, BRW_Sorrow: 1.5, EYE_Sorrow: .45 }, wow: { MTH_Surprised: .7, MTH_O: .3, BRW_Surprised: 1.3, EYE_Surprised: 1 }, think: { MTH_Fun: .3, BRW_Surprised: .7 }, smug: { MTH_Fun: 1.2, EYE_Sorrow: .3, BRW_Angry: .5 }, shy: { MTH_Fun: .9, BRW_Sorrow: 1.1, EYE_Sorrow: .3 }, cold: { MTH_Sorrow: .7, BRW_Sorrow: 1.2, EYE_Sorrow: .4 }, hurt: { MTH_Angry: .8, EYE_Joy: 1, BRW_Sorrow: 1.4 }, asleep: { EYE_Close: 1, MTH_Fun: .6 } };
 function moveAnime(f, dt, talk = 0) {
   const m = MIX[f.mood] || MIX.calm, q = Math.min(1, dt * 12), w = f.w, to = {}; for (const k in m) to[k] = m[k]; f.blink -= dt; if (f.blink < -.17) f.blink = Math.random() < .18 ? .12 : rnd01(1.8, 4.8);
   f.open += (Math.min(1, talk) - f.open) * Math.min(1, dt * (talk > f.open ? 34 : 20)); const o = dt ? f.open : talk, busy = Math.min(1, o * 1.6); for (const k in to) if (k.startsWith('MTH')) to[k] *= 1 - .75 * busy; f.sway = (f.sway || 0) + dt * 9; const r = .5 + .5 * Math.sin(f.sway); to.MTH_A = Math.max(to.MTH_A || 0, o * (.45 + .3 * r)); to.MTH_O = Math.max(to.MTH_O || 0, o * .35 * (1 - r));
@@ -57,3 +47,75 @@ function moveAnime(f, dt, talk = 0) {
 function irisSpan() { const u = ANIME.d.face.attributes.uv; let a = 1e9, b = 0; for (let i = 0; i < u.count; i++) if (u.getX(i) < .5 && u.getY(i) > .626 && u.getY(i) < .874) { a = Math.min(a, i); b = Math.max(b, i + 1); } return [a, b]; }
 // Every frame: the light of the world, and the red flash when he is hurt
 function animeLight() { if (!ANIME.ok || TH < 0) return; const k = hemi.intensity / LAMP.hemi * .5 + sun.intensity / LAMP.sun * .5; ANU.uDay.value.set(DAYS[TH]).multiplyScalar(.35 + .65 * k); ANU.uDir.value.copy(FXU.toSun.value); const f = hero && hero.userData.face; if (f && f.anime) for (const n in f.M) f.M[n].red.value = hero.userData.red ? .75 : 0; }
+
+// ---------- Sir Leo's body (real/leo_body.js): one skin with bones, and armour that is fixed to it ----------
+// The old empty joints u.aL, u.aR, u.lL, u.lR and u.body still get their poses from game.js, act.js and shows.js. poseBody() copies them to the bones
+// just before he is drawn, and adds what a real body does: elbows and knees bend, feet stay level, and the hands turn to the sword and the shield.
+const LEOB = { d: null, geo: null, mat: null };
+function animeBodyData(d) { LEOB.d = d; }
+function leoGeo() {
+  if (LEOB.geo) return LEOB.geo; const d = LEOB.d, bin = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }, pos = [], nor = [], col = [], lay = [], si = [], sw = [], idx = [], c = new THREE.Color();
+  for (const [name, p, n, a, bi, bw, x] of d.parts) { const [hex, m] = name.split('|'), P = new Int16Array(bin(p).buffer), N = new Int8Array(bin(n).buffer), A = bin(a), base = pos.length / 3; c.set(hex); for (let i = 0; i < A.length; i++) { const k = A[i] / 255, q = 1 - k; pos.push(P[i * 3] / d.s, P[i * 3 + 1] / d.s, P[i * 3 + 2] / d.s); nor.push(N[i * 3] / 127, N[i * 3 + 1] / 127, N[i * 3 + 2] / 127); col.push(c.r * (k + q * .22), c.g * (k + q * .16), c.b * (k + q * .4)); lay.push(M[m] || 0); } for (const v of bin(bi)) si.push(v); for (const v of bin(bw)) sw.push(v / 255); for (const v of new Uint16Array(bin(x).buffer)) idx.push(v + base); }
+  const g = LEOB.geo = new THREE.BufferGeometry(), f = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); f('position', pos, 3); f('normal', nor, 3); f('color', col, 3); f('lay', lay, 1); g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(si, 4)); f('skinWeight', sw, 4); g.setIndex(idx); return g;
+}
+const BONEUP = { spine: 'hips', chest: 'spine', head: 'chest', uaL: 'chest', faL: 'uaL', haL: 'faL', uaR: 'chest', faR: 'uaR', haR: 'faR', thL: 'hips', shL: 'thL', ftL: 'shL', thR: 'hips', shR: 'thR', ftR: 'shR', clF: 'hips', clB: 'hips' };
+function buildBody(u) {
+  const d = LEOB.d, at = {}, b = {}, V3 = (p, q = [0, 0, 0]) => new THREE.Vector3(p[0] - q[0], p[1] - q[1], p[2] - q[2]); d.bones.forEach((n, i) => { at[n] = d.joints[i]; b[n] = new THREE.Bone(); }); d.bones.forEach(n => { const up = BONEUP[n]; b[n].position.copy(V3(at[n], up ? at[up] : undefined)); if (up) b[up].add(b[n]); });
+  if (!LEOB.mat) LEOB.mat = castReal(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, skinning: true }), { fill: 1, env: 1, cast: 1, skin: 1 }); if (toon.envMap && !LEOB.mat.envMap) { LEOB.mat.envMap = toon.envMap; LEOB.mat.envMapIntensity = toon.envMapIntensity; }
+  const m = new THREE.SkinnedMesh(leoGeo(), LEOB.mat); m.castShadow = true; m.frustumCulled = false; m.userData.vel = 1; u.g.add(b.hips, m); m.bind(new THREE.Skeleton(d.bones.map(n => b[n]), d.bones.map(n => new THREE.Matrix4().makeTranslation(-at[n][0], -at[n][1], -at[n][2]))), new THREE.Matrix4());
+  // How far each arm and leg of the plain body is from hanging straight down
+  const down = (a, c) => new THREE.Quaternion().setFromUnitVectors(V3(at[c], at[a]).normalize(), DOWN), len = (a, c) => V3(at[c], at[a]).length(), r = u.bones = { b, at, t: -1, l: {}, len: {}, sh: new THREE.Vector3(), head: u.head.position.toArray() }; for (const s of 'LR') { r['ua' + s] = down('ua' + s, 'fa' + s); r['fa' + s] = down('fa' + s, 'ha' + s); r['th' + s] = down('th' + s, 'sh' + s); r['sh' + s] = down('sh' + s, 'ft' + s); }
+  for (const s of 'LR') { r.len['th' + s] = len('th' + s, 'sh' + s); r.len['sh' + s] = len('sh' + s, 'ft' + s); r['palm' + s] = V3(at['ha' + s], at['fa' + s]).normalize().multiplyScalar(.07); } r.top = onBone(b.chest, new THREE.Vector3(0, .14, 0)); r.knee = { L: .1, R: .1 }; r.was = { L: 0, R: 0 }; r.el = { L: .3, R: .3 }; const up = u.g.updateMatrixWorld; u.g.updateMatrixWorld = function (force) { poseBody(u); up.call(this, force); }; return m;
+}
+const bQ = new THREE.Quaternion(), bR = new THREE.Quaternion(), bV = new THREE.Vector3(), bW = new THREE.Vector3(), bE = new THREE.Euler(), AXX = new THREE.Vector3(1, 0, 0), AXY = new THREE.Vector3(0, 1, 0), AXZ = new THREE.Vector3(0, 0, 1), qCH = new THREE.Quaternion(), qHI = new THREE.Quaternion(), qLG = new THREE.Quaternion(), qAR = new THREE.Quaternion(), BLADE = new THREE.Vector3(), POINTDOWN = new THREE.Vector3(.5, -.5, .72).normalize();
+const clamp01 = v => Math.max(0, Math.min(1, v));
+// Where a point of a bone is, seen from the whole knight
+function onBone(b, v) { for (let o = b; o && o.isBone; o = o.parent) v.applyQuaternion(o.quaternion).add(o.position); return v; }
+function poseBody(u) {
+  const r = u.bones, b = r.b, at = r.at, first = r.t < 0, dt = first ? 1 : Math.min(.05, Math.max(0, T - r.t)); if (r.t === T) return; r.t = T; const q = Math.min(1, dt * 16), ease = (k, v, sp) => r.l[k] = first ? v : r.l[k] + (v - r.l[k]) * Math.min(1, dt * sp);
+  const xL = u.lL.rotation.x, xR = u.lR.rotation.x, gk = u.gk || 0, still = ease('still', Math.abs(xL) + Math.abs(xR) < .09 && u.g.position.y < .03 && Math.abs(u.g.rotation.x) < .5 ? 1 : 0, 9), go = 1 - still, p = Math.max(-1, Math.min(1, (xL - xR) / 2)) * go * (1 - gk * .8), br = Math.sin(T * 1.9), drift = Math.sin(T * .63) * still;
+  // Hips and chest. Running: they turn against each other. Standing: his weight is on one leg, so the hips tilt one way and the shoulders the other way.
+  b.hips.position.set(at.hips[0] + (-.042 + drift * .012) * still, at.hips[1] - .035 * still - .03 * go + br * .003, at.hips[2]);
+  b.hips.quaternion.setFromEuler(bE.set(.03 * go, -p * .3 - .13 * still, (-.075 - drift * .015) * still + p * .05)); bQ.identity().slerp(u.body.quaternion, .5);
+  b.spine.quaternion.copy(bQ).multiply(bR.setFromEuler(bE.set(-.03 * still + br * .008, p * .36 + .1 * still, .06 * still - p * .03))); b.chest.quaternion.copy(bQ).multiply(bR.setFromEuler(bE.set(.02 * still - br * .016, p * .34 + .1 * still, (.055 + drift * .01) * still - p * .02)));
+  qHI.copy(b.hips.quaternion).invert(); qCH.copy(b.hips.quaternion).multiply(b.spine.quaternion).multiply(b.chest.quaternion).invert();
+  onBone(b.chest, bV.copy(b.head.position)); u.head.position.set(r.head[0] + bV.x - at.head[0], r.head[1] + bV.y - at.head[1], r.head[2] + bV.z - at.head[2]);
+  let fore = 0, aft = 0; for (const s of 'LR') {
+    // The arm. The elbow is always a little bent, and more when he runs.
+    const side = s === 'L' ? -1 : 1, a = u['a' + s], hang = clamp01(-bV.set(0, -1, 0).applyQuaternion(a.quaternion).y * 2 - .7), ax = a.rotation.x; let e = u.elbow !== undefined ? u.elbow : .3 + (s === 'L' ? .5 : .2) * still * hang + (s === 'L' ? .95 : .7) * go * hang + .3 * Math.min(1, Math.abs(ax)) * (hang > .3 ? 1 : .8); if (s === 'L' && gk > .05) e = lerp(e, .35, Math.min(1, gk * 1.6)); r.el[s] += (e - r.el[s]) * q; e = r.el[s];
+    qAR.copy(a.quaternion); const rest = still * hang * (s === 'L' ? 1 - Math.min(1, gk * 3) : 1); if (rest > .01) qAR.multiply(bR.setFromEuler(bE.set(.2 * rest, side * (s === 'L' ? .35 : .1) * rest, side * .03 * rest + br * side * .012)));
+    b['ua' + s].quaternion.copy(qCH).multiply(qAR).multiply(r['ua' + s]); bR.setFromAxisAngle(AXX, -e); b['fa' + s].quaternion.copy(r['ua' + s]).invert().multiply(bR).multiply(r['fa' + s]); qAR.multiply(bR); // qAR: the forearm, seen from the whole knight
+    if (s === 'R') { // The sword: the wrist turns to it. When he only stands there, the point goes down.
+      BLADE.set(0, 1, 0).applyQuaternion(u.sword.quaternion).applyQuaternion(a.quaternion); if (!u.staff && !u.laser) { const A = AIM.rest, low = ease('low', still * hang * clamp01(1.3 - 5 * (Math.abs(u.aim[0] - A[0]) + Math.abs(u.aim[1] - A[1]))), 7); if (low > .01) { bQ.identity().slerp(bR.setFromUnitVectors(BLADE, POINTDOWN), low); BLADE.applyQuaternion(bQ); u.sword.quaternion.premultiply(bR.copy(a.quaternion)).premultiply(bQ).premultiply(bR.invert()); } }
+      bQ.setFromUnitVectors(AXZ, bV.copy(BLADE).applyQuaternion(bR.copy(qAR).invert())); const w = 2 * Math.acos(Math.min(1, Math.abs(bQ.w))); if (w > 1.1) bQ.copy(bR.identity().slerp(bQ, 1.1 / w)); b.haR.quaternion.copy(r.faR).invert().multiply(bQ).multiply(r.faR);
+    } else b.haL.quaternion.setFromAxisAngle(AXX, -.12);
+    onBone(b['ha' + s], bV.copy(r['palm' + s])); if (s === 'R') { bV.sub(a.position).applyQuaternion(bR.copy(a.quaternion).invert()); if (u.staff) bV.add(u.sword.position).sub(HANDY.set(0, -u.rig.hand, .02)); if (!u.laser) u.sword.position.copy(bV); }
+    else { bV.sub(HANDY.set(0, -u.rig.hand, 0).applyQuaternion(a.quaternion).add(a.position)); bV.z += .1 * gk; bV.x += .115 * (1 - Math.min(1, gk * 2)); u.shield.position.sub(r.sh).add(bV); r.sh.copy(bV); }
+    // The leg. Running: it reaches less than the old stiff leg, and the heel comes up behind when the knee swings through.
+    const l = u['l' + s], lx = l.rotation.x, sp = dt > 0 ? (r.was[s] - lx) / Math.max(dt, .008) : 0; r.was[s] = lx; const k = .16 + 1.5 * clamp01(sp / 8) + .85 * Math.max(0, -lx - .25) * (Math.abs(sp) < 2 ? 1 : .3) + .45 * Math.max(0, lx); r.knee[s] += (Math.min(1.85, k) - r.knee[s]) * Math.min(1, dt * 20); let kn = r.knee[s]; const th = lx < 0 ? lx * .84 : lx * .66;
+    qLG.setFromAxisAngle(AXX, th - .06 * go).multiply(bR.setFromAxisAngle(AXZ, -side * .035)); let toe = 0, flat = Math.max(-.75, Math.min(.5, -(th + kn) * .6));
+    if (still > .01) { // Standing: the feet stay where they are, and the legs reach for them
+      const F = s === 'L' ? [-.105, -.03, -.16] : [.185, .075, .5], j = at['ft' + s], l1 = r.len['th' + s], l2 = r.len['sh' + s]; onBone(b.hips, bV.copy(b['th' + s].position)); bW.set(F[0], j[1], j[2] + F[1]).sub(bV); const d = Math.min(l1 + l2 - .002, bW.length()), bend = Math.PI - Math.acos((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2)), lead = Math.acos((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d));
+      bQ.setFromUnitVectors(DOWN, bW.normalize()).multiply(bR.setFromAxisAngle(AXY, F[2])).multiply(bR.setFromAxisAngle(AXX, -lead)); qLG.slerp(bQ, still); kn += (bend - kn) * still; toe = F[2];
+    }
+    bV.set(0, -1, 0).applyQuaternion(qLG); const tilt = Math.atan2(bV.z, -bV.y); fore = Math.max(fore, tilt); aft = Math.max(aft, -tilt + kn * .35 * go);
+    b['th' + s].quaternion.copy(qHI).multiply(qLG).multiply(r['th' + s]); bR.setFromAxisAngle(AXX, kn); b['sh' + s].quaternion.copy(r['th' + s]).invert().multiply(bR).multiply(r['sh' + s]); qLG.multiply(bR); // qLG: the shin, seen from the whole knight
+    bR.setFromAxisAngle(AXX, flat); if (still > .01) bR.slerp(bQ.copy(qLG).invert().multiply(HQ.setFromAxisAngle(AXY, toe)), still); b['ft' + s].quaternion.copy(r['sh' + s]).invert().multiply(bR);
+  }
+  // The cloth in front and at the back lies on the leg that is furthest out, and falls back a little late
+  for (const [k, to, d] of [['clF', fore, -1], ['clB', aft, 1]]) { const w = Math.min(.75, Math.max(0, to - .1) * (d > 0 ? .6 : 1)) + .03 * Math.sin(T * 2.1 + d) * still + .05 * go; r.l[k] = r.l[k] === undefined || w > r.l[k] ? w : r.l[k] + (w - r.l[k]) * Math.min(1, dt * 9); b[k].quaternion.setFromAxisAngle(AXX, d * r.l[k]); }
+  if (u.cape) flowCape(u, r, dt);
+}
+const HANDY = new THREE.Vector3(), HQ = new THREE.Quaternion();
+// ---------- The cape: cloth with five bones from top to bottom. A wave runs down it, and the bottom follows late ----------
+function softCape(u) {
+  const c = u.cape, g = c.geometry, P = g.attributes.position; if (!g.attributes.lay || !g.attributes.color) return; g.computeBoundingBox(); const N = 5, y1 = g.boundingBox.max.y, h = y1 - g.boundingBox.min.y, si = new Uint8Array(P.count * 4), sw = new Float32Array(P.count * 4), bones = [];
+  for (let i = 0; i < P.count; i++) { const f = Math.max(0, Math.min(N - 1, (y1 - P.getY(i)) / h * N - .5)), k = Math.min(N - 2, Math.floor(f)); si[i * 4] = k; si[i * 4 + 1] = k + 1; sw[i * 4 + 1] = f - k; sw[i * 4] = 1 - f + k; } g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  const o = new THREE.Group(); o.position.copy(c.position); o.scale.copy(c.scale); for (let i = 0; i < N; i++) { const n = new THREE.Bone(); n.position.y = i ? -h / N : y1; bones.push(n); (i ? bones[i - 1] : o).add(n); }
+  const m = new THREE.SkinnedMesh(g, LEOB.mat); m.castShadow = true; m.frustumCulled = false; m.userData.vel = 1; o.add(m); m.bind(new THREE.Skeleton(bones, bones.map((n, i) => new THREE.Matrix4().makeTranslation(0, -(y1 - i * h / N), 0))), new THREE.Matrix4()); c.parent.add(o); c.parent.remove(c); u.cape = o; u.bones.cape = { bones, a: bones.map(() => 0), at: o.position.clone(), z: 0 };
+}
+function flowCape(u, r, dt) {
+  const c = r.cape; if (!c) return; onBone(r.b.chest, bV.set(0, .14, 0)); u.cape.position.set(c.at.x + bV.x - r.top.x, c.at.y + bV.y - r.top.y, c.at.z + bV.z - r.top.z);
+  const A = u.cape.rotation.x, fly = clamp01((A - .15) / .6), amp = .025 + .15 * fly, w = 2.2 + 8 * fly; c.p = (c.p || 0) + dt * w; c.z += (-(u.g.rotation.z || 0) * 1.2 - c.z) * Math.min(1, dt * 6);
+  c.bones.forEach((n, i) => { const bend = [-.38, .3, .24, .02, -.2][i] * A * fly + (i ? amp : amp * .3) * Math.sin(c.p - i * 1.05); c.a[i] += (bend - c.a[i]) * Math.min(1, dt * (18 - i * 2.4)); n.rotation.set(c.a[i], 0, c.z * .3 + (i ? (.012 + .05 * fly) * Math.sin(c.p * .53 - i * .8) : 0)); });
+}

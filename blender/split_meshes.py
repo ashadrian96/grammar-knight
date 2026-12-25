@@ -8,6 +8,7 @@ WHO = 'rosa gold panda ninja wizard robot artiea'.split()
 def group(k):
     for c in WHO:
         if re.search(r'_%s(_\d)?$' % c, k): return 'c_' + c
+    if k == 'cape_leo': return 'core'
     if k in ('d0_2~', 'd0_3~', 'd0_7~', 'd0_8~', 'arch', 'coin'): return 'core'
     if re.match(r'(hat_|cape_)', k) or k in ('head_leo_1', 'face_leo_1'): return 'wear'
     m = re.match(r'(?:d|low|high|wall)([1-4])(?:_|$)', k)

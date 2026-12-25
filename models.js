@@ -157,12 +157,12 @@ const HATFIT = { robot_viking: [.05, -.01, 1.09], robot_flower: [.06, 0, 1.02], 
 const hatFits = {};
 // Measure the head and find [height, z, size] for the hat, so that it touches the hair or helmet all round and never floats.
 function hatFit(id, hat) {
-  const key = id + '_' + hat; if (hatFits[key]) return hatFits[key];
-  const o = HATSIT[hat], P = piece(`head_${id}_1`), ears = id === 'panda', each = f => { for (const k of P) for (let i = 0; i < k.n * 3; i += 3) { const x = k.pos[i], y = k.pos[i + 1]; if (y > .4 && !(ears && y > .72 && Math.abs(x) > .2)) f(x, y, k.pos[i + 2]); } };
-  const ys = []; each((x, y, z) => { if (Math.hypot(x, z + .03) < .16) ys.push(y); }); ys.sort((a, b) => a - b); const top = ys.length ? ys[Math.floor(ys.length * .93)] : .86, at = top - o.down;
+  const own = id === 'leo' && ANIME.ok, key = id + '_' + hat + (own ? '_a' : ''); if (hatFits[key]) return hatFits[key];
+  const o = HATSIT[hat], P = own ? [animeHead()] : piece(`head_${id}_1`), ears = id === 'panda', each = f => { for (const k of P) for (let i = 0; i < k.n * 3; i += 3) { const x = k.pos[i], y = k.pos[i + 1]; if (y > .4 && !(ears && y > .72 && Math.abs(x) > .2)) f(x, y, k.pos[i + 2]); } };
+  const ys = []; each((x, y, z) => { if (Math.hypot(x, z + .03) < .16) ys.push(y); }); ys.sort((a, b) => a - b); const top = ys.length ? ys[Math.floor(ys.length * .93)] : .86, at = top - o.down * (own ? .72 : 1);
   // The widest point of the head in 16 directions at the height of the edge
   const far = new Array(16).fill(0); each((x, y, z) => { if (Math.abs(y - at) < .06) { const a = Math.round((Math.atan2(x, z + .03) / 6.2832 + 1) * 16) % 16; far[a] = Math.max(far[a], Math.hypot(x, z + .03)); } });
-  const mid = l => { const s = l.filter(v => v > 0).sort((a, b) => a - b); return s.length ? s[s.length >> 1] : 0; }, R = mid(far) || o.r, dz = ((far[0] || R) - (far[8] || R)) / 2, s = Math.max(o.min, Math.min(o.max, R / o.r));
+  const mid = l => { const s = l.filter(v => v > 0).sort((a, b) => a - b); return s.length ? s[s.length >> 1] : 0; }, R = mid(far) || o.r, dz = ((far[0] || R) - (far[8] || R)) / 2, s = Math.max(own ? .6 : o.min, Math.min(o.max, R / o.r));
   const add = [HATFIT[id], HATFIT[key]].filter(Boolean).reduce((a, b) => [a[0] + b[0], a[1] + b[1], a[2] * b[2]], [0, 0, 1]);
   return hatFits[key] = [at + add[0], -.03 + Math.max(-.05, Math.min(.05, dz)) + add[1], s * add[2]];
 }
@@ -186,28 +186,26 @@ const by = (list, id) => list.find(x => x.id === id) || list[0];
 const CAPEFIT = { leo: -.04, rosa: -.03, gold: -.08, panda: -.1, ninja: -.05, wizard: -.12, robot: -.1 };
 
 // Where the joints of a knight are. Sir Leo is a slim teen with long legs, so he has his own numbers. hand: from the shoulder to the hand; cape: [height, z, width]; shield: its size at his side; slide: his height in a slide.
-const RIG = { all: { leg: [.19, .64], body: .66, arm: [.5, 1.27], hand: .47, head: 1.38, cape: [1.32, -.3, 1], shield: .82, slide: .1 }, leo: { leg: [.112, 1], body: 1, arm: [.278, 1.565], hand: .59, head: 1.575, cape: [1.58, -.195, .68], shield: .76, slide: -.12 } };
-// His hats: [height, z, size] on his painted head. They press the hair down (anime.js), so nothing sticks through.
-const LEOHAT = { party: [.72, -.03, .80], flower: [.60, -.02, .70], viking: [.55, -.02, .70], top: [.66, -.02, .84], crown: [.65, -.02, .84] };
+const RIG = { all: { leg: [.19, .64], body: .66, arm: [.5, 1.27], hand: .47, head: 1.38, cape: [1.32, -.3, 1], shield: .82, slide: .1 }, leo: { leg: [0.13, 1.0453], body: 1.05, arm: [0.2552, 1.5739], hand: .64, head: 1.655, cape: [1.62, -.2, .72], shield: .74, slide: -.12 } };
 
 // Built facing +z. userData holds the parts that move.
 function buildHero(charId, eq = {}) {
   const c = by(CHARS, charId), hat = by(HATS, eq.hat), cape = by(CAPES, eq.cape), root = new THREE.Group(), g = new THREE.Group();
   root.add(g, blob(1.3));
   const u = root.userData, pal = { body: c.body, trim: c.trim, limb: c.limb, boot: c.boot, skin: c.skin, belt: '#6b4327', shield: c.shield || c.body, blade: '#eef3ff' }, rig = u.rig = RIG[c.id] || RIG.all; u.g = g; u.rate = c.rate || 1;
-  u.lL = limb([[own('h_leg', c.id), pal]], -rig.leg[0], rig.leg[1], 0); u.lR = limb([[own('h_leg', c.id), pal]], ...rig.leg, 0);
-  u.body = limb([[own('h_body', c.id), pal], ...(c.robe && !MESHES['h_body_' + c.id] ? [['h_robe', pal]] : [])], 0, rig.body, 0);
-  u.aL = limb([[own('h_arm', c.id), pal]], -rig.arm[0], rig.arm[1], 0); u.aR = limb([[MESHES['h_armR_' + c.id] ? 'h_armR_' + c.id : own('h_arm', c.id), pal]], ...rig.arm, 0);
-  const anime = c.id === 'leo' && ANIME.ok; // his face is painted (anime.js); helm_leo_0 is the helmet alone, helm_leo_1 the one that is worn under a hat
-  u.head = limb([[`${anime ? 'helm' : 'head'}_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal], ...(hat.id === 'none' ? [] : [['hat_' + hat.id, pal, 0, ...(anime ? LEOHAT[hat.id] : hatFit(c.id, hat.id))]])], 0, rig.head, 0);
-  if (c.id === 'leo' && !anime) u.head.scale.setScalar(.7); u.face = anime ? buildAnime(hat.id) : faceRig(`face_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal); u.head.add(u.face.g); // eyes, brows and mouth move (act.js)
+  const anime = c.id === 'leo' && ANIME.ok && LEOB.d, none = [['']]; // his face and body are in anime.js
+  u.lL = limb(anime ? none : [[own('h_leg', c.id), pal]], -rig.leg[0], rig.leg[1], 0); u.lR = limb(anime ? none : [[own('h_leg', c.id), pal]], ...rig.leg, 0);
+  u.body = limb(anime ? none : [[own('h_body', c.id), pal], ...(c.robe && !MESHES['h_body_' + c.id] ? [['h_robe', pal]] : [])], 0, rig.body, 0);
+  u.aL = limb(anime ? none : [[own('h_arm', c.id), pal]], -rig.arm[0], rig.arm[1], 0); u.aR = limb(anime ? none : [[MESHES['h_armR_' + c.id] ? 'h_armR_' + c.id : own('h_arm', c.id), pal]], ...rig.arm, 0);
+  u.head = limb([[`${anime ? 'helm' : 'head'}_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal], ...(hat.id === 'none' ? [] : [['hat_' + hat.id, pal, 0, ...hatFit(c.id, hat.id)]])], 0, rig.head, 0);
+  if (c.id === 'leo' && !anime) u.head.scale.setScalar(.7); u.face = anime ? buildAnime(hat.id === 'none') : faceRig(`face_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal); u.head.add(u.face.g); // eyes, brows and mouth move (act.js)
   u.laser = c.laser ? 1 : 0; u.sword = c.laser ? laserHand(u) : limb([[own(c.staff ? 'staff' : 'sword', c.id), pal]], 0, -.47, .05); u.aR.add(u.sword); u.staff = !!c.staff; u.aim = AIM[c.staff ? 'staff' : 'rest'].slice();
   u.shield = c.laser ? digitalShield() : limb([[own('shield', c.id), pal]]); u.aL.rotation.z = -.2; u.aR.rotation.z = u.staff ? .5 : .2; grip(u, u.aim);
   // The arms hang in their own group. The other heroes hold the sword in the left hand; for Artiea the group is turned over, so his laser is in his right hand.
   const arms = new THREE.Group(); arms.add(u.aL, u.aR, u.shield); if (c.laser) { arms.scale.x = -1; u.lL.position.x *= -1; u.lR.position.x *= -1; }
-  g.add(u.lL, u.lR, u.body, u.head, arms);
+  g.add(u.lL, u.lR, u.body, u.head, arms); if (anime) buildBody(u);
   if (c.wings) { u.fans = [-1, 1].map(s => { const w = new THREE.Group(), p = [0, 1, 2].map(i => limb([[`wing_${c.id}_${i}`]])); w.add(...p); w.scale.x = s; w.position.set(s * .2, .56, -.33); u.body.add(w); return { w, p, s }; }); spread(u, .62); }
-  else if (cape.cols) { u.cape = limb([['cape_' + cape.id]], 0, rig.cape[0], rig.cape[1] + (CAPEFIT[c.id] || 0)); u.cape.scale.x = rig.cape[2]; if (c.id === 'leo') u.cape.scale.z = .6; g.add(u.cape); }
+  else if (cape.cols || anime) { const mine = !cape.cols; u.cape = limb([['cape_' + (mine ? 'leo' : cape.id)]], 0, rig.cape[0], mine ? -.03 : rig.cape[1] + (CAPEFIT[c.id] || 0)); if (!mine) { u.cape.scale.x = rig.cape[2]; if (c.id === 'leo') u.cape.scale.z = .6; } g.add(u.cape); if (anime) softCape(u); }
   return root;
 }
 // ---------- Artiea: light and wings ----------
@@ -236,6 +234,7 @@ function wings(u, to, dt, beat = 0) { if (u.fans) spread(u, u.open - (u.beat2 ||
 const AIM = { rest: [.62, .72, .32], run: [.72, .6, .34], jump: [.52, .84, .12], slide: [.66, .7, .28], cheer: [.42, .9, .14], staff: [.03, .97, .2] };
 const gA = new THREE.Vector3(), gB = new THREE.Vector3(), gQ = new THREE.Quaternion(), gR = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0);
 function grip(u, aim, k = 0, far = .17) {
+  u.gk = k;
   if (!u.laser) { gA.fromArray(aim).normalize(); gQ.copy(u.aR.quaternion).invert(); u.sword.quaternion.setFromUnitVectors(UP, gA).premultiply(gQ);
   u.sword.position.set(0, -u.rig.hand, .02); if (u.staff) u.sword.position.add(gB.copy(gA).multiplyScalar(far).applyQuaternion(gQ)); }
   const turn = -1.25 * (1 - k), out = .23 + k * .17; gB.set(0, -u.rig.hand, 0).applyQuaternion(u.aL.quaternion).add(u.aL.position);
