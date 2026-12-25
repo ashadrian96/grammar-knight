@@ -109,21 +109,23 @@ function paintSky() {
 }
 
 // ---------- Thumbnails ----------
-const thumbs = {};
+const thumbs = {}, staged = {}; let early = false; // early: only get the shaders ready. The picture is taken when they are
 function thumb(key, make, y = 1.15, dist = 4.3) {
   if (thumbs[key]) return thumbs[key];
-  const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(34, 1, .1, 50), o = make(), N = 128, pr = renderer.getPixelRatio();
-  s.background = new THREE.Color('#d6e8ff'); s.add(new THREE.HemisphereLight(0xffffff, 0x99aadd, .8)); const l = new THREE.DirectionalLight(0xffffff, 1.9), film = FILM.value; FILM.value = .8; l.position.set(-3, 5, 6); s.add(l, o);
+  if (staged[key]) { const f = staged[key]; delete staged[key]; return f(); }
+  const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(34, 1, .1, 50), o = make(), N = 128;
+  s.background = new THREE.Color('#d6e8ff'); s.add(new THREE.HemisphereLight(0xffffff, 0x99aadd, .8)); const l = new THREE.DirectionalLight(0xffffff, 1.9), draw = () => { const film = FILM.value, pr = renderer.getPixelRatio(); FILM.value = .8;
   c.position.set(0, y + .35, dist); c.lookAt(0, y, 0);
   renderer.setViewport(0, 0, N, N); renderer.setScissor(0, 0, N, N); renderer.setScissorTest(true); renderer.render(s, c); FILM.value = film;
   const k = document.createElement('canvas'), px = Math.floor(N * pr); k.width = k.height = N;
   k.getContext('2d').drawImage(renderer.domElement, 0, renderer.domElement.height - px, px, px, 0, 0, N, N);
   renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
-  return thumbs[key] = k.toDataURL();
+  return thumbs[key] = k.toDataURL(); };
+  l.position.set(-3, 5, 6); s.add(l, o); if (!early) return draw(); s.updateMatrixWorld(); renderer.compile(s, c); staged[key] = draw; return '';
 }
 // Small pictures that are not made yet: a page opens at once, and one picture is made in each frame. Before this the shop stood still until all of them were ready.
 let later = []; const lateThumb = (key, make) => thumbs[key] || BLANK + `" data-late="${later.push({ key, make }) && key}`;
-function drawLater() { let j; while (j = later.shift()) { const want = [...document.querySelectorAll('img[data-late]')].filter(i => i.dataset.late === j.key); if (!want.length) continue; const src = j.make(); want.forEach(i => { i.src = src; i.removeAttribute('data-late'); }); if (later.length) return; } }
+function drawLater() { let j; while (j = later.shift()) { const want = [...document.querySelectorAll('img[data-late]')].filter(i => i.dataset.late === j.key); if (!want.length) { delete staged[j.key]; continue; } if (!j.t) { j.t = performance.now(); setTimeout(() => { early = true; try { j.make(); } finally { early = false; j.in = 1; } }); } if (!j.in || staged[j.key] && performance.now() - j.t < 3000 && !shadersIn()) { later.unshift(j); return; } const src = j.make(); want.forEach(i => { i.src = src; i.removeAttribute('data-late'); }); if (later.length) return; } }
 const turned = (o, a) => { o.rotation.y = a; return o; };
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', canWear = id => id === 'leo' || hasSet(whoSet(id));
 const charThumb = id => !canWear(id) ? BLANK : thumb('c' + id, () => turned(buildHero(id), .35), id === 'leo' || hasBody(id) ? roleOf(id).thumb || 1.94 : 1.62, 2.9);
@@ -158,7 +160,7 @@ const warmer = new THREE.Mesh(blobGeo, world), warmed = {}; warmer.scale.setScal
 function soon(n) { todo.unshift(...[n, (n + 1) % 5].flatMap(t => ['paper' + t, 'low' + t, 'high' + t, 'wall' + t, ...THEMES[t].side.flatMap((_, i) => [`d${t}_${i}`, `d${t}_${i}~`].filter(k => k.length < 5 || MESHES[k]))]), 'shaders', 'coin', 'foe', 'crate', 'ball', ...Object.keys(POWERS).map(k => 'pow_' + k)); }
 function warm() {
   let k; do k = todo.shift(); while (k && warmed[k]); warmer.visible = false; if (!k) return; const need = k.startsWith('pow_') ? k : MESHES[k] ? k : ''; if (need && !here(need) && !CARDS[k]) { todo.push(k); return; } warmed[k] = 1;
-  if (k === 'shaders') { if (hero.userData.laser && !ray) makeRay(); return renderer.compile(scene, camera); } if (k.startsWith('paper')) { const t = +k[5]; if (REAL.ok[t]) { const p = paper(t); ['road', 'ground', 'roadN', 'groundN'].forEach(q => renderer.initTexture(p[q])); envOf(t); } else if (t !== TH && !(warm.again > 40)) { warm.again = (warm.again || 0) + 1; warmed[k] = 0; todo.push(k); } return; }
+  if (k === 'shaders') { if (hero.userData.laser && !ray) makeRay(); return void shadersUp(); } if (k.startsWith('paper')) { const t = +k[5]; if (REAL.ok[t] && REAL.ok.all) prepWorld(t); else if (t !== TH && !(warm.again > 40)) { warm.again = (warm.again || 0) + 1; warmed[k] = 0; todo.push(k); } return; }
   if (k.startsWith('pow_')) powThumb(k.slice(4)); warmer.geometry = geoOf(k); warmer.material = matOf(k); warmer.position.copy(camL); warmer.visible = true;
 }
 // Light mode for a slow device. 1: a shorter view, fewer plants and sparkles. 2: also no ink lines.
@@ -214,10 +216,10 @@ function sign(i, w, how = '', keep = false) {
 let hero = null, princess = new THREE.Group(), dragon = new THREE.Group(), wizard = new THREE.Group(); // empty until their models are here
 [princess, dragon, wizard].forEach(a => { a.visible = false; });
 let actorsIn = false;
-function actorsReady() {
+function actorsReady(one) { // one: only the next one, and true if there was one
   const add = a => { a.visible = false; a.userData.built = 1; scene.add(a); return a; };
-  if (!dragon.userData.built && hasSet('dragon')) dragon = add(buildDragon()); if (!princess.userData.built && hasSet('princess')) princess = add(buildPrincess());
-  if (!wizard.userData.built && hasSet('c_wizard')) { wizard = add(buildHero('wizard')); wizard.userData.shield.visible = false; }
+  if (!dragon.userData.built && hasSet('dragon')) { dragon = add(buildDragon()); if (one) return true; } if (!princess.userData.built && hasSet('princess')) { princess = add(buildPrincess()); if (one) return true; }
+  if (!wizard.userData.built && hasSet('c_wizard')) { wizard = add(buildHero('wizard')); wizard.userData.shield.visible = false; if (one) return true; }
   if (!actorsIn && dragon.userData.built && princess.userData.built) { actorsIn = true; if (mode === 'menu' && hero && SHOWS.menu) startShow('menu'); }
 }
 // What this device can show now. Leo and no hat stand in for something that is still on its way.
@@ -509,6 +511,7 @@ let S = null;
 function startStory(ch) { newRun(true, ch); }
 function startScene(def, ch, title, done) {
   if (![...storySets(ch), ...wearSets(P.eq)].every(hasSet)) return loadThen([...storySets(ch), ...wearSets(P.eq)], () => startScene(def, ch, title, done), 'Opening the story...');
+  if (waitWorld(ch, () => startScene(def, ch, title, done))) return;
   stopShow(); hideStars(); mode = 'scene'; flash(); setTheme(ch); clearAll(); gates.visible = false; scenery(0); if (R) { R.d = 0; R.ch = ch; } // the story, its shows and the lesson all belong to this chapter
   for (let i = live.length - 1; i >= 0; i--) if (Math.abs(live[i].x) < 9 && live[i].w < 14) drop(i);
   dress(); setCam('scene'); $('quiz').hidden = true; $('slowmo').style.opacity = 0; S = { lines: linesFor(def, ch), i: -1, done, who: '', end: def === ENDING }; $('place').textContent = title; Sound.moss(S.lines.flatMap(x => [x.m, x.t, x.spot, x.hint, x.why, x.ask, x.lesson && lessonOf(ch).ask]).filter(Boolean).map(plain)); Sound.music(S.end ? 5 : ch); Sound.calm(true); Sound.tempo(1);
@@ -640,8 +643,17 @@ function introDone() { R.intro = 2; R.out = 0; P.ran = P.coached ? 2 : 1; save()
 function chapterStory(ch) { startScene(CHAPTERS[ch], ch, `Chapter ${ch + 1}: ${THEMES[ch].name}`, () => beginRun(ch)); }
 function newRun(story, ch, friends) { R = Object.assign(fresh(story, ch), friends); if (story && firstPlay(ch)) { R.intro = 1; beginRun(ch); } else if (story) chapterStory(ch); else beginRun(ch); }
 function newRunQuick(ch, keep = null) { R = Object.assign(fresh(true, ch), { keep }); beginRun(ch); }
+// The pictures of a world go to the graphics card before its first picture is shown. Usually they are there already. If not, the page stays as it is for a moment, and after half a second the loading bar comes.
+let waiting = 0;
+function waitWorld(ch, f) {
+  if (!REAL.on || R && R.road || !(performance.now() - last < 2000 && last) || !REAL.ok[ch] || !REAL.ok.all) return false; const p = prepWorld(ch); if (p.done) return false;
+  const me = ++waiting, open = SCREENS.filter(s => !$(s).hidden).join(), r = R; let bar = 0; const same = () => me === waiting && r === R && (bar || SCREENS.filter(s => !$(s).hidden).join() === open);
+  const t = setTimeout(() => { if (!same()) return; bar = 1; show(); $('load').hidden = false; $('loadBack').hidden = true; up(60, 'Getting the road ready...'); loadStop = () => { waiting++; $('load').hidden = true; loadStop = null; }; }, 500);
+  Promise.race([p, breath(4000)]).then(() => { p.done = 1; clearTimeout(t); if (!same()) return; if (bar) loadStop(); f(); }); return true;
+}
 function beginRun(ch) {
   if (![...roadSets(ch), ...wearSets(P.eq)].every(hasSet)) return loadThen([...roadSets(ch), ...wearSets(P.eq)], () => beginRun(ch));
+  if (waitWorld(ch, () => beginRun(ch))) return;
   $('turn').className = ''; stopShow(); wizard.visible = princess.visible = false; flash(); Sound.hush(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: R.intro === 2 ? R.chCoins : 0, chMiss: [], form: [], help: 0, from0: ch, wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], coach: '', look: 0, secs: 0, dx: 0, dy: 9, spit: 0, stars: 0, spin: 0, flee: 0, moss: null, again: 0, lost: '', bumps: 0 });
   Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); if (R.keep) carryOn(R.keep); R.keep = null; Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); teach(P.coached || R.road ? 0 : 1); coach(''); liveStart(); R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
   setTheme(ch); clearAll(); scenery(0); dress(); setCam('run'); Sound.music(ch); Sound.calm(false); $('quiz').hidden = true; R.gate = segment(); if (R.intro !== 1) placeGate(); $('boss').hidden = R.intro === 1; show('hud'); hudKey = ''; hud();
@@ -1114,9 +1126,17 @@ function frame(t) {
 
 Sound.set({ vol: DB.vol, on: DB.sound, music: DB.music, voice: DB.voice });
 $('loadBack').onclick = () => { if (loadStop) loadStop(); leaveAll(); };
-function begin() {
-  if (REAL.on || lost) return; REAL.on = 1; actorsReady(); for (const k in REAL.ok) realReady(isNaN(k) ? k : +k);
-  fxStart(); if (wasSlow && fxAuto()) lighten(1); setTheme(0); renderer.setSize(innerWidth, innerHeight, false); MP.init(); TURNS.init(); toMenu(); $('load').hidden = true; MP.arrive(); requestAnimationFrame(frame); Sound.start(); // plays at once where the browser allows it
+// The game opens in small steps with a short rest between them, so the loading bar keeps moving and a slow phone does not stand still for seconds.
+async function begin() {
+  if (REAL.on || begin.on || lost) return; begin.on = 1; const done = {}, real1 = () => { for (const k in REAL.ok) if (!done[k]) { done[k] = 1; realReady(isNaN(k) ? k : +k); } }, sets = { ...SHAPES.ok };
+  while (actorsReady(1)) await breath(); real1(); await breath(); fxStart(); if (wasSlow && fxAuto()) lighten(1); await breath(); await Promise.race([prepWorld(0), breath(4000)]);
+  for (const k in MESHES) if (/^d0_/.test(k) && here(k)) { geoOf(k); await breath(); } if (BODIES[dressed(P.eq).char]) bodyGeo(dressed(P.eq).char); await breath();
+  setTheme(0); renderer.setSize(innerWidth, innerHeight, false); MP.init(); TURNS.init(); await breath(); toMenu(); $('menu').hidden = true; await breath(); try { await Promise.race([picsUp().then(() => shadersUp(true)), breath(6000)]); } catch (e) { console.warn('start', e); }
+  scene.updateMatrixWorld(); camera.updateMatrixWorld(); paintSky(); if (skyTex) renderer.initTexture(skyTex); await breath();
+  // What came while it was opening
+  real1(); await breath(); while (actorsReady(1)) await breath();
+  REAL.on = 1; real1(); actorsReady(); for (const s in SHAPES.ok) if (!sets[s]) shapesHere(s);
+  if (mode === 'menu') show('menu'); $('load').hidden = true; MP.arrive(); requestAnimationFrame(frame); Sound.start(); // plays at once where the browser allows it
 }
 // On a fast line the menu waits a little for the first world's pictures. On a slow line it opens at once with the painted world, and the pictures come when they are ready.
 const FAST = performance.now() < 5000 && !(navigator.connection && /2g|3g/.test(navigator.connection.effectiveType)); loadRest(FAST);
@@ -1132,4 +1152,6 @@ function keepFiles() {
   }).catch(() => {});
 }
 keepFiles();
-Promise.all([typeof SHAPE_SETS === 'undefined' ? Promise.all(Object.values(FACES).map(a => a.wait)) : ANIME.wait, new Promise(ok => { const s = wearSets(P.eq); withShapes(s, ok); if (s.length) setTimeout(ok, FAST ? 6000 : 15000); }), Promise.race([Promise.all(['all', 0].map(k => REAL.wait && REAL.wait[k] || new Promise(ok => { const t = setInterval(() => { if (REAL.ok[k]) { clearInterval(t); ok(); } }, 100); }))), new Promise(ok => setTimeout(ok, FAST || typeof SHAPE_SETS === 'undefined' ? 6000 : 300))])]).then(begin);
+renderer.debug.checkShaderErrors = /[?&]shaders/.test(location.search); // asking for errors makes the game wait for every shader. ?shaders in the address shows them again
+REAL.go = 1; gpuName();
+Promise.all([typeof SHAPE_SETS === 'undefined' ? Promise.all(Object.values(FACES).map(a => a.wait)) : ANIME.wait, new Promise(ok => { const s = wearSets(P.eq); withShapes(s, ok); if (s.length) setTimeout(ok, FAST ? 6000 : 15000); }), Promise.race([Promise.all(['all', 0].map(k => REAL.wait && REAL.wait[k] || new Promise(ok => { const t = setInterval(() => { if (REAL.ok[k]) { clearInterval(t); ok(); } }, 100); }))), breath(FAST || typeof SHAPE_SETS === 'undefined' ? 6000 : 300).then(async () => { for (let i = 0; i < 100 && REAL.pic.coatH && !REAL.ok.all && FAST; i++) await breath(50); })])]).then(begin);
