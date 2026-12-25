@@ -3,13 +3,13 @@
 exec(compile(open(os.path.join(HERE, 'elder_kit.py'), encoding='utf-8').read(), 'elder_kit.py', 'exec'), globals())
 def G_build():
     K = E_kit(dict(hips=(0, 1.06, .015), spine=(0, 1.22, .016), chest=(0, 1.34, .01), head=(0, 1.665, .0), uaR=(.335, 1.565, .0), faR=(.375, 1.28, .003), haR=(.425, .985, .046), thR=(.15, 1.02, .01), shR=(.135, .60, .0), ftR=(.122, .15, -.05)))
-    K.q = .66; AU, AU2, AU3, RED, DRED = '#ffc443|gold', H_AU2, H_AU3, H_RED, H_DRED; RUBY, SKY = '#e0203c|crystal', '#4dc3ff|crystal'; add, one, mixw, shell, sleeve, limb, fr = K.add, K.one, K.mixw, K.shell, K.sleeve, K.limb, K.frame; BOOT, GLOVE = '#8a1c28|leather', '#8a1c28|leather'
+    K.q = .62; AU, AU2, AU3, RED, DRED = '#ffc443|gold', H_AU2, H_AU3, H_RED, H_DRED; RUBY, SKY = '#e0203c|crystal', '#4dc3ff|crystal'; add, one, mixw, shell, sleeve, limb, fr = K.add, K.one, K.mixw, K.shell, K.sleeve, K.limb, K.frame; BOOT, GLOVE = '#8a1c28|leather', '#8a1c28|leather'
     TR = [(.90, .245, .205, .195), (.96, .262, .222, .20), (1.02, .266, .230, .19), (1.08, .258, .232, .178), (1.14, .254, .236, .172), (1.2, .262, .246, .168), (1.28, .280, .262, .168), (1.36, .298, .268, .172), (1.43, .306, .256, .174), (1.5, .300, .224, .170), (1.56, .272, .184, .158), (1.63, .215, .135, .138)]
     F = K.trunk(TR, .84, lambda x, y: .012 * H_G(x, .04) * H_st(1.12, 1.28, y) * (1 - H_st(1.46, 1.56, y)) + .008 * H_G(abs(x) - .12, .08) * H_G(y - 1.42, .08)); T0 = lambda a, y, o=0: F(a, y, o)
     side = lambda a: abs(abs((a + pi) % (2 * pi) - pi) - pi / 2); hole = lambda a: 1.38 + .20 * (1 - H_G(side(a), .40)) ** 1.5
     # ---------- the breastplate, two hoops over the belly, the belt ----------
     T = shell(T0, K.flat(1.235), hole, 0, 42, 7, K.tw, lambda c: AU if c.y > 1.40 else '#ffcd5c|gold' if c.y > 1.33 else '#ffd878|gold', (None, None), bow=0); peak = lambda a: 1.236 + .075 * max(0, 1 - abs(a) / 1.2) ** 1.3 if abs(a) < pi / 2 else 1.236
-    shell(T0, K.flat(1.165), peak, .009, 38, 4, K.tw, '#ffe39c|gold', (None, (.0068, AU2)), bow=.013); shell(T0, K.flat(1.10), K.flat(1.175), .004, 38, 3, K.tw, '#ffe39c|gold', (None, (.0055, AU2)), bow=.013)
+    shell(T0, K.flat(1.165), peak, .009, 38, 4, K.tw, '#f2a81e|paint', (None, (.0068, AU2)), bow=.013); shell(T0, K.flat(1.10), K.flat(1.175), .004, 38, 3, K.tw, '#f2a81e|paint', (None, (.0055, AU2)), bow=.013)
     BE = shell(T0, K.flat(1.055), K.flat(1.115), .017, 36, 2, one('hips'), '#5a2a1c|leather', bow=.005)
     for y in (1.06, 1.110): add(H_It(H_tube([tuple(T0(i / 34 * 2 * pi, y, .021)) for i in range(34)], .0045, 34, 4, closed=True, up=lambda p: Vector((0, p.y, 0))), AU2, 180), one('hips'))
     p, n = H_on(BE, 0, 1.085, .004); B0 = fr(p, n)

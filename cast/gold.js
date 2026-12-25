@@ -1,9 +1,9 @@
 // KING AURUM: what is special about him: size, feelings, arm poses, way of moving, and his beard. See cast/README.md
 ROLES.gold = {
-  look: { size: .54, y: .06, z: 0, eyes: .9 }, freeHair: true,
+  look: { size: .54, y: .06, z: 0, eyes: .9, fringe: .82 }, freeHair: true,
   rig: { leg: [.15, 1.02], body: 1.05, arm: [.335, 1.565], hand: .65, head: 1.665, cape: [1.6, -.17, .92], shield: .8, slide: -.1 },
   feet: [[-.125, -.02, -.34], [.165, .07, .46]], clear: { leg: .2, torso: [[1.4, .34], [1.1, .34]], head: [.38, .5] }, belly: [[1.12, .02, .36]], back: [-.03, -.1, -.47], strap: .03,
-  mix: { calm: { MTH_Fun: 1.5, BRW_Fun: .5, BRW_Surprised: .4, EYE_Surprised: .15 }, happy: { MTH_Fun: 1.5, MTH_Joy: .25, BRW_Fun: .4, BRW_Surprised: .35, EYE_Surprised: .2 }, joy: { MTH_Joy: 1.1, EYE_Joy: 1, BRW_Fun: .8, BRW_Surprised: .9 } },
+  mix: { calm: { MTH_Fun: .6, MTH_Joy: .5, BRW_Fun: .6, BRW_Surprised: .35, EYE_Joy: .08, EYE_Surprised: .4 }, happy: { MTH_Fun: .4, MTH_Joy: .85, EYE_Joy: .12, BRW_Fun: .4, BRW_Surprised: .35, EYE_Surprised: .45 }, joy: { MTH_Joy: 1.1, EYE_Joy: 1, BRW_Fun: .8, BRW_Surprised: .9 } },
   // A king: big slow gestures from the chest, a fist on his heart, an open hand for his people
   poses: {
     chest: { L: [-.25, -.22, .33, .9, -.5, -.2], h: [-.03, .05, .04] }, open: { L: [.16, -.22, .40, .6, -1, -.5], R: [.17, -.46, .24, .6, -.6, -.6], aim: [.35, -.35, .9], h: [-.04, 0, 0] }, offer: { L: [.08, -.12, .47, .6, -1, -.3], h: [.02, 0, -.05] },
@@ -11,7 +11,7 @@ ROLES.gold = {
     think: { L: [-.24, .06, .33, .7, -1, .1], h: [.05, -.12, .08] }, clasp: { L: [-.24, -.34, .36, .9, -.5, -.3], h: [.05, 0, .06] }, a_proud: { L: [.10, -.44, .10, 1, .1, -.5], R: [.36, .4, .2, .5, -1, .1], aim: [.12, 1, .12] }
   },
   talk: ['open', 'laugh', 'chest', 'offer', 'wide', 'open', 'hips'],
-  after(u, r, dt) { elderBeard(u, r, dt); }
+  after(u, r, dt) { elderBeard(u, r, dt, { out: .3 }); }
 };
 GESTURES.laugh = GESTURES.laugh || { h: [-.16, 0, .05], b: [-.09, 0, 0] };
 // ---------- The beards of the two older men (real/gold.js, real/wizard.js: d.beard) ----------
@@ -33,6 +33,6 @@ function elderBeard(u, r, dt, o = {}) {
   const smile = Math.max(0, Math.min(1.4, (w.MTH_Fun || 0) + (w.MTH_Joy || 0))) * .10 - (w.MTH_Sorrow || 0) * .14 - (w.MTH_Angry || 0) * .10; B.mo.forEach((b, i) => { b.rotation.z = (i ? -1 : 1) * (smile + .05 * B.open); b.position.y = f.A.d.beardBones[f.A.d.beardBones.length - 2 + i][1] + .008 * B.open; });
   // It hangs down, however he holds his head, and stays behind a little when the head moves
   const pitch = G1.x + R0.x + h.p[0], now = [pitch, G1.y + R0.y + h.p[1], G1.z + R0.z + h.p[2]], sp = B.was && dt > 0 ? now.map((v, i) => Math.max(-8, Math.min(8, near(v - B.was[i], 0) / dt))) : [0, 0, 0]; B.was = now; const go = 1 - r.l.still, n = B.chain.length, wind = (.010 + .05 * go);
-  B.chain.forEach((c, i) => { const to = [-Math.max(-.5, Math.min(.35, pitch)) * (o.hang || .5) / n - sp[0] * .03 - Math.max(-6, Math.min(6, h.vy)) * .02 + (o.back || 0) * go + wind * Math.sin(T * (1.7 + 9 * go) - i * .9), -now[2] * .6 / n - sp[1] * .03 - sp[2] * .02 + wind * .7 * Math.sin(T * (1.2 + 6 * go) - i)];
+  B.chain.forEach((c, i) => { const to = [-(o.out || 0) / n - Math.max(-.5, Math.min(.35, pitch)) * (o.hang || .5) / n - sp[0] * .03 - Math.max(-6, Math.min(6, h.vy)) * .02 + (o.back || 0) * go + wind * Math.sin(T * (1.7 + 9 * go) - i * .9), -now[2] * .6 / n - sp[1] * .03 - sp[2] * .02 + wind * .7 * Math.sin(T * (1.2 + 6 * go) - i)];
     for (let j = 0; j < 2; j++) { c.v[j] += ((Math.max(-.45, Math.min(.45, to[j])) - c.a[j]) * (120 - i * 22) - c.v[j] * (10 - i)) * Math.min(dt, .033); c.a[j] = Math.max(-.5, Math.min(.5, c.a[j] + c.v[j] * Math.min(dt, .033))); } c.b.rotation.set(c.a[0], 0, c.a[1]); });
 }
