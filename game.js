@@ -677,12 +677,12 @@ function ask() {
   $('quiz').className = ''; $('quiz').hidden = false; $('tip').hidden = true; $('answers').hidden = false; $('q').innerHTML = paint(g.q.s); $('keyWhen').hidden = !g.q.s.includes('{');
   $('answers').innerHTML = g.words.map(w => `<button>${esc(w)}</button>`).join(''); [...$('answers').children].forEach((b, i) => b.onclick = () => { b.blur(); if (mode !== 'run' || R.phase !== 'ask') return; if (R.lane !== i) goLane(i); else if (R.safe || R.chose) dash(); else choose(); });
   if (R.clue && !R.safe) { R.clue--; R.shut = pick([0, 1, 2].filter(i => g.words[i] !== g.q.a)); $('answers').children[R.shut].className = 'crossed'; sign(R.shut, g.words[R.shut], 'bad'); hint('Magic clue: one gate is closed!', 1.6); }
-  R.chose = false; R.still = R.told = 0; $('goBtn').hidden = !R.safe; $('goBtn').classList.remove('gone'); if (R.safe) { R.asked--; $('quiz').className = 'safe'; $('slowmo').style.opacity = 0; if (!R.teach) hint('Safe gate: no clock! Choose, then go.', 9); }
+  R.chose = false; R.still = R.told = R.idle = 0; $('goBtn').hidden = !R.safe; $('goBtn').classList.remove('gone'); if (R.safe) { R.asked--; $('quiz').className = 'safe'; $('slowmo').style.opacity = 0; if (!R.teach) hint('Safe gate: no clock! Choose, then go.', 9); }
   mark(); Sound.say(plain(g.q.s).replace('_', ', blank, ')); if (!P.asked && !R.safe) { P.asked = 1; hint('Run to the gate with the right word!', 3); } 
 }
-function mark() { [...$('answers').children].forEach((b, i) => b.classList.toggle('on', i === R.lane)); gateBits.forEach((b, i) => { b.door.material.opacity = i === R.lane ? .75 : .3; }); }
+function mark() { [...$('answers').children].forEach((b, i) => b.classList.toggle('on', i === R.lane && (R.chose || !!R.safe))); gateBits.forEach((b, i) => { b.door.material.opacity = i === R.lane ? .75 : .3; }); }
 // The Go button comes when the pupil has chosen a word, so nobody runs before looking at the answers. It goes away in a dash.
-function choose() { if (!R.chose && !R.safe) { if (R.shut < 0 && (P.up || 0) < 3) { P.up = (P.up || 0) + 1; hint(byTouch ? 'Swipe up to go fast!' : 'Press ↑ to go fast!', 4); } else if (R.told) $('hint').hidden = true; } R.chose = true; R.still = 0; if (R.live) liveDid('pick'); $('goBtn').hidden = false; $('goBtn').classList.remove('gone'); }
+function choose() { if (!R.chose && !R.safe) { if (R.shut < 0 && (P.up || 0) < 3) { P.up = (P.up || 0) + 1; hint(byTouch ? 'Swipe up to go fast!' : 'Press ↑ to go fast!', 4); } else if (R.told) $('hint').hidden = true; } R.chose = true; R.still = 0; mark(); if (R.live) liveDid('pick'); $('goBtn').hidden = false; $('goBtn').classList.remove('gone'); }
 $('goBtn').onclick = () => { $('goBtn').blur(); dash(); };
 // At a gate with a clock nobody can go before he has chosen a word. A tap on the word in front of him is a choice too.
 function pickHint() { R.told = 1; hint('Choose a word! ' + (byTouch ? 'Tap it.' : 'Press 1, 2 or 3.'), 2); }
@@ -879,7 +879,7 @@ function runStep(dt) {
   else if (R.phase === 'ask') {
     const k = Math.max(0, R.q / R.qt); $('tbar').style.transform = `scaleX(${k})`; $('quiz').classList.toggle('low', k < .35);
     const t = Math.ceil(R.q); if (t < R.tick && !R.dash) { R.tick = t; if (t > 0) Sound.fx('tick'); }
-    if (R.back <= 0 && (left <= .05 || R.q <= 0)) judge();
+    if (R.back <= 0 && (left <= .05 || R.q <= 0)) { if (R.chose || R.safe || R.idle || R.road && !R.turns) judge(); else { R.idle = 1; R.back = 15; R.q = R.qt * .5; R.tick = 4; pickHint(); } } // no choice yet: the first time he goes back a little and gets half the time again
   }
   if (R.phase === 'told') {
     R.wait -= dt; if (R.moss && (R.moss.t -= dt) <= 0) { Sound.say(R.moss.say, 1, 'Wizard Moss'); R.moss = null; } if (left < -4.5) gates.visible = false;
