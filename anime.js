@@ -63,7 +63,7 @@ function castPieces(id) { const B = BODIES[id]; if (B && B.d.pieces) Object.assi
 const hasBody = id => !!BODIES[id] && (roleOf(id).plainFace || !!(FACES[id] && FACES[id].ok));
 function bodyGeo(id) {
   const LEOB = BODIES[id]; if (LEOB.geo) return LEOB.geo; const d = LEOB.d, bin = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }, pos = [], nor = [], col = [], lay = [], si = [], sw = [], idx = [], c = new THREE.Color();
-  for (const [name, p, n, a, bi, bw, x] of d.parts) { const [hex, m] = name.split('|'), P = new Int16Array(bin(p).buffer), N = new Int8Array(bin(n).buffer), A = bin(a), base = pos.length / 3; c.set(hex); for (let i = 0; i < A.length; i++) { const k = A[i] / 255, q = 1 - k; pos.push(P[i * 3] / d.s, P[i * 3 + 1] / d.s, P[i * 3 + 2] / d.s); nor.push(N[i * 3] / 127, N[i * 3 + 1] / 127, N[i * 3 + 2] / 127); col.push(c.r * (k + q * .22), c.g * (k + q * .16), c.b * (k + q * .4)); lay.push(M[m] || 0); } for (const v of bin(bi)) si.push(v); for (const v of bin(bw)) sw.push(v / 255); for (const v of new Uint16Array(bin(x).buffer)) idx.push(v + base); }
+  for (const [name, p, n, a, bi, bw, x] of d.parts) { const [hex, m] = name.split('|'), P = new Int16Array(bin(p).buffer), N = new Int8Array(bin(n).buffer), A = bin(a), base = pos.length / 3; c.set(hex); for (let i = 0; i < A.length; i++) { const k = A[i] / 255, q = 1 - k; pos.push(P[i * 3] / d.s, P[i * 3 + 1] / d.s, P[i * 3 + 2] / d.s); nor.push(N[i * 3] / 127, N[i * 3 + 1] / 127, N[i * 3 + 2] / 127); col.push(c.r * (k + q * .22), c.g * (k + q * .16), c.b * (k + q * .4)); lay.push(M[m] || 0); } if (typeof bi === 'number') for (let i = 0; i < A.length; i++) { si.push(bi, 0, 0, 0); sw.push(1, 0, 0, 0); } /* this part is fixed to one bone */ else { for (const v of bin(bi)) si.push(v); for (const v of bin(bw)) sw.push(v / 255); } for (const v of new Uint16Array(bin(x).buffer)) idx.push(v + base); }
   const g = LEOB.geo = new THREE.BufferGeometry(), f = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); f('position', pos, 3); f('normal', nor, 3); f('color', col, 3); f('lay', lay, 1); g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(si, 4)); f('skinWeight', sw, 4); g.setIndex(idx); return g;
 }
 const BONEUP = { spine: 'hips', chest: 'spine', head: 'chest', uaL: 'chest', faL: 'uaL', haL: 'faL', uaR: 'chest', faR: 'uaR', haR: 'faR', thL: 'hips', shL: 'thL', ftL: 'shL', thR: 'hips', shR: 'thR', ftR: 'shR', clF: 'hips', clB: 'hips' };
@@ -94,7 +94,7 @@ function poseBody(u) {
     const M = m[s]; e = lerp(e, M.e, M.w); qAR.copy(a.quaternion).slerp(M.q, M.w); const rest = (1 - own) * still * hang * (s === 'L' ? 1 - Math.min(1, gk * 3) : 1); if (rest > .01) qAR.multiply(bR.setFromEuler(bE.set(.2 * rest, side * (s === 'L' ? .35 - .25 * (r.sling || 0) : .1) * rest, side * .03 * rest + br * side * .012)));
     if (r.C.belly) armRound(u, r, s, e);
     b['ua' + s].quaternion.copy(qCH).multiply(qAR).multiply(r['ua' + s]); bR.setFromAxisAngle(AXX, -e); b['fa' + s].quaternion.copy(r['ua' + s]).invert().multiply(bR).multiply(r['fa' + s]); qAR.multiply(bR); // qAR: the forearm, seen from the whole knight
-    if (s === 'R' && !u.sword) b.haR.quaternion.setFromEuler(bE.set(-.12 - .25 * own, act ? 1.2 * (act.hiR || 0) : 0, 0)); // an empty hand
+    if (s === 'R' && (!u.sword || u.laser)) b.haR.quaternion.setFromEuler(bE.set(-.12 - .25 * own, act ? 1.2 * (act.hiR || 0) : 0, 0)); // an empty hand
     else if (s === 'R') { // The sword: the wrist turns to it. When he only stands there, the point goes down.
       BLADE.set(0, 1, 0).applyQuaternion(u.sword.quaternion).applyQuaternion(a.quaternion); if (M.w > .01) { bQ.identity().slerp(bR.setFromUnitVectors(BLADE, M.b), M.w); BLADE.applyQuaternion(bQ); u.sword.quaternion.premultiply(bR.copy(a.quaternion)).premultiply(bQ).premultiply(bR.invert()); } if (!u.staff && !u.laser) { const A = AIM.rest, low = ease('low', (act ? 1 : still) * hang * (1 - M.w) * clamp01(1.3 - 5 * (Math.abs(u.aim[0] - A[0]) + Math.abs(u.aim[1] - A[1]))), 7); if (low > .01) { bQ.identity().slerp(bR.setFromUnitVectors(BLADE, POINTDOWN), low); BLADE.applyQuaternion(bQ); u.sword.quaternion.premultiply(bR.copy(a.quaternion)).premultiply(bQ).premultiply(bR.invert()); } }
       // Running: the sword goes with the forearm, up beside the shoulder. It does not hang still in the air while the arm swings.
@@ -120,10 +120,16 @@ function poseBody(u) {
   }
   // The cloth in front and at the back lies on the leg that is furthest out, and falls back a little late
   for (const [k, to, d] of [['clF', fore, -1], ['clB', aft, 1]]) if (b[k]) { const w = Math.min(.75 + .5 * mw, Math.max(0, to - .1) * (d > 0 ? .6 : 1)) + .03 * Math.sin(T * 2.1 + d) * still + .05 * go; r.l[k] = r.l[k] === undefined || w > r.l[k] ? w : r.l[k] + (w - r.l[k]) * Math.min(1, dt * 9); b[k].quaternion.setFromAxisAngle(AXX, d * r.l[k]); }
+  if (r.C.flip) flipPose(u, r);
   if (u.cape) flowCape(u, r, dt);
   headLife(u, r, dt);
   handLife(u, r, dt);
   if (r.C.after) r.C.after(u, r, dt); // tail, wings, ears, beard ...
+}
+// ROLES.<id>.flip: his weapon is in the other hand (Artiea's laser). His arms group is turned over in buildHero(), so all his poses are made as for the others, and here the whole body becomes the mirror picture.
+function flipPose(u, r) {
+  const b = r.b, m = q => q.set(q.x, -q.y, -q.z, q.w); for (const n of ['hips', 'spine', 'chest']) m(b[n].quaternion); b.hips.position.x *= -1; u.head.position.x *= -1;
+  for (const n of ['ua', 'fa', 'ha', 'th', 'sh', 'ft']) { const p = b[n + 'L'].quaternion, q = b[n + 'R'].quaternion; bQ.copy(m(p)); p.copy(m(q)); q.copy(bQ); } qCH.copy(b.hips.quaternion).multiply(b.spine.quaternion).multiply(b.chest.quaternion).invert();
 }
 // A big body: the elbow and the hand stay outside of it. ROLES.<id>.belly = balls on the spine: [height, forward, size (with half an arm)]
 const rC = new THREE.Vector3(), rS = new THREE.Vector3(), rA = new THREE.Vector3(), rB = new THREE.Vector3(), rE = new THREE.Vector3();
@@ -202,7 +208,7 @@ function actMix(u, r, dt) {
   if (air) { along(JUMP, Math.max(-1, Math.min(1, -o.vy / m.v0)), m.N); touch = 1 - smooth(.03, .1, up); } else if (sl) { along(SLIDE, 1 - (o.left === undefined ? .4 : o.left / .75), m.N); const j = /* the stones shake him */ Math.sin(T * 31) * .6 + Math.sin(T * 47) * .4; m.N[0] += Math.abs(j) * .018; m.N[5] += j * .035; m.N[9] -= j * .05; m.N[19] += j * .05; m.N[31] += j * .06; touch = 0; } else if (trip) { along(TRIP, m.tt, m.N); } else if (ground) along(LAND, m.land, m.N);
   if (air || sl || ground || trip) { const k = m.w < .02 ? 1 : Math.min(1, dt * (sl ? 16 : 26)); for (let i = 0; i < P.length; i++) P[i] += (m.N[i] - P[i]) * k; } to('w', air || sl || trip || (ground && m.land < .17) ? 1 : 0, air && up < .1 ? 34 : sl ? 15 : air ? 22 : 13); if (m.w < .004) m.w = 0; m.touch = air ? touch : m.touch + (touch - m.touch) * Math.min(1, dt * 22);
   // The cut. It starts again whenever game.js starts it, and he needs a moment to come back from it.
-  if (on && o.cut > m.was + .01) { m.ct = 0; m.from = m.cut; } m.was = on ? o.cut : 0; along(CUT, Math.min(1.72, m.ct), m.C); m.cut = m.ct < 1.38 ? lerp(m.from, 1, smooth(0, .14, m.ct)) : 1 - smooth(1.38, 2.05, m.ct); if (m.ct > .7 && m.ct < 1.38 && (sl || gk > .3)) m.ct = 1.38; m.ct += dt / SLASH * (sl || gk > .3 ? 1.6 : 1); const C = m.C, cw = m.cut;
+  if (on && !u.laser && o.cut > m.was + .01) { m.ct = 0; m.from = m.cut; } m.was = on ? o.cut : 0; along(CUT, Math.min(1.72, m.ct), m.C); m.cut = m.ct < 1.38 ? lerp(m.from, 1, smooth(0, .14, m.ct)) : 1 - smooth(1.38, 2.05, m.ct); if (m.ct > .7 && m.ct < 1.38 && (sl || gk > .3)) m.ct = 1.38; m.ct += dt / SLASH * (sl || gk > .3 ? 1.6 : 1); const C = m.C, cw = m.cut;
   // Block: a hit pushes him back. Lane: he leans in and out again.
   if (on && o.hits > m.hits) m.kick = 1; m.hits = on ? o.hits : 0; m.kick *= Math.exp(-dt * 9); to('lean', on ? o.lean * 1.45 : 0, 13); const L = m.lean, bk = on ? gk : gk * .5; m.low = bk * (1 - m.w);
   m.h[0] = mix(2) + C[0] * cw + .1 * bk; m.h[1] = mix(3) + C[1] * cw + .2 * bk; m.h[2] = mix(4); m.c[0] = mix(5) + C[2] * cw + .14 * bk - .1 * m.kick; m.c[1] = mix(6) + C[3] * cw + .3 * bk; m.c[2] = mix(7) + C[4] * cw - L * .6;

@@ -115,12 +115,12 @@ class Body:
                         if h[0] is not None: q += 1 - h[3] / reach * .6
                 ao.append(H_cl(1 - dark * it.ao * min(1, q / len(DIRS) * 1.25), .05, 1)); W = s.weights(w, p); k = np.argsort(-W)[:4]; wt.append((k, W[k] / W[k].sum()))
             for k, f in enumerate(me.polygons):
-                c = it.col; c = c(f.center) if callable(c) else c[f.material_index] if isinstance(c, (list, tuple)) else c; vv, ii, seen = parts.setdefault(c.lower(), ([], [], {})); big[c] = big.get(c, 0) + 1
+                c = it.col; c = c(f.center) if callable(c) else c[f.material_index] if isinstance(c, (list, tuple)) else c; hold = {wt[i][0][0] for i in f.vertices if wt[i][1][0] > .999}; hold = hold.pop() if len(hold) == 1 and all(wt[i][1][0] > .999 for i in f.vertices) else -1; vv, ii, seen = parts.setdefault((c.lower(), hold), ([], [], {})); big[c] = big.get(c, 0) + 1
                 for i in f.vertices:  # the normal: the big faces count more than the small ones (this keeps flat plates flat, right up to their round edge)
                     n = Vector((0, 0, 0))
                     for j in at[i]:
                         if FN[j].dot(FN[k]) > cosm: n += FN[j] * (FA[j] if it.hard else 1)
-                    n = n.normalized() if n.length > 1e-12 else FN[k]; key = (id(me), i, round(n.x, 1), round(n.y, 1), round(n.z, 1))
+                    n = n.normalized() if n.length > 1e-12 else FN[k]; n = it.nor(P[i], n) if getattr(it, 'nor', None) else n; key = (id(me), i, round(n.x, 1), round(n.y, 1), round(n.z, 1))
                     if key not in seen: seen[key] = len(vv); vv.append((P[i], n, ao[i], wt[i]))
                     ii.append(seen[key])
         b64 = lambda a: base64.b64encode(a.tobytes()).decode(); out = []

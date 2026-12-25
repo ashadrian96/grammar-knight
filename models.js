@@ -199,12 +199,13 @@ function buildHero(charId, eq = {}) {
   u.aL = limb(anime ? none : [[own('h_arm', c.id), pal]], -rig.arm[0], rig.arm[1], 0); u.aR = limb(anime ? none : [[MESHES['h_armR_' + c.id] ? 'h_armR_' + c.id : own('h_arm', c.id), pal]], ...rig.arm, 0);
   u.head = limb([[`${painted ? 'helm' : 'head'}_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal], ...(hat.id === 'none' ? [] : [['hat_' + hat.id, pal, 0, ...hatFit(c.id, hat.id)]])], 0, rig.head, 0);
   if (c.id === 'leo' && !anime) u.head.scale.setScalar(.7); else if (anime && roleOf(c.id).headSize) u.head.scale.setScalar(roleOf(c.id).headSize); u.face = painted ? buildAnime(hat.id === 'none' && !roleOf(c.id).freeHair, c.id) : anime && roleOf(c.id).makeFace ? roleOf(c.id).makeFace(u) : faceRig(`face_${c.id}_${hat.id === 'none' ? 0 : 1}`, pal); u.head.add(u.face.g); // eyes, brows and mouth move (act.js)
-  u.laser = c.laser ? 1 : 0; u.sword = c.laser ? laserHand(u) : limb([[own(c.staff ? 'staff' : 'sword', c.id), pal]], 0, -.47, .05); u.aR.add(u.sword); u.staff = !!c.staff; u.aim = AIM[c.staff ? 'staff' : 'rest'].slice();
+  u.laser = c.laser ? 1 : 0; u.sword = c.laser ? laserHand(u, anime) : limb([[own(c.staff ? 'staff' : 'sword', c.id), pal]], 0, -.47, .05); u.aR.add(u.sword); u.staff = !!c.staff; u.aim = AIM[c.staff ? 'staff' : 'rest'].slice();
   u.shield = c.laser ? digitalShield() : limb([[own('shield', c.id), pal]]); u.aL.rotation.z = -.2; u.aR.rotation.z = u.staff ? .5 : .2; grip(u, u.aim);
   // The arms hang in their own group. The other heroes hold the sword in the left hand; for Artiea the group is turned over, so his laser is in his right hand.
   const arms = new THREE.Group(); arms.add(u.aL, u.aR, u.shield); if (c.laser) { arms.scale.x = -1; u.lL.position.x *= -1; u.lR.position.x *= -1; }
   g.add(u.lL, u.lR, u.body, u.head, arms); if (anime) buildBody(u, c.id);
-  if (c.wings) { u.fans = [-1, 1].map(s => { const w = new THREE.Group(), p = [0, 1, 2].map(i => limb([[`wing_${c.id}_${i}`]])); w.add(...p); w.scale.x = s; w.position.set(s * .2, .56, -.33); u.body.add(w); return { w, p, s }; }); spread(u, .62); }
+  if (c.wings && anime) { u.fans = []; spread(u, .62); } // the wings are part of his body: cast/artiea.js moves them by u.open
+  else if (c.wings) { u.fans = [-1, 1].map(s => { const w = new THREE.Group(), p = [0, 1, 2].map(i => limb([[`wing_${c.id}_${i}`]])); w.add(...p); w.scale.x = s; w.position.set(s * .2, .56, -.33); u.body.add(w); return { w, p, s }; }); spread(u, .62); }
   else if (cape.cols || (anime && MESHES['cape_' + c.id])) { const mine = !cape.cols; u.cape = limb([['cape_' + (mine ? c.id : cape.id)]], 0, rig.cape[0], mine ? -.03 : rig.cape[1] + (CAPEFIT[c.id] || 0)); if (!mine) { u.cape.scale.x = rig.cape[2]; if (anime) u.cape.scale.z = .6; } g.add(u.cape); if (anime) softCape(u); }
   return root;
 }
@@ -212,7 +213,7 @@ function buildHero(charId, eq = {}) {
 const lightMat = (color, opacity) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false, side: THREE.DoubleSide }), BEAMS = {};
 // The laser hand. When he shoots, his fist opens, the palm looks at the target and the light in it grows. The beam itself is in laser.js.
 // u.power: 0 = fist, 1 = open hand with full light.
-function laserHand(u) { const f = limb([['h_fist_artiea']]), p = limb([['h_palm_artiea']]), o = new THREE.Group(); p.visible = false; u.aR.add(f, p); u.aL.add(limb([['h_fist_artiea']])); Object.assign(u, { fist: f, palm: p, power: 0 }); o.position.set(0, -.56, 0); return o; }
+function laserHand(u, bones) { const h = n => limb([[bones ? '' : n]]), f = h('h_fist_artiea'), p = h('h_palm_artiea'), o = new THREE.Group(); p.visible = false; u.aR.add(f, p); u.aL.add(h('h_fist_artiea')); Object.assign(u, { fist: f, palm: p, power: 0 }); o.position.set(0, -.56, 0); return o; }
 function openHand(u, k) { u.power = k; u.palm.visible = k > .02; u.fist.visible = !u.palm.visible; }
 // The digital shield: a big six-sided shield of small blue tiles. It is shut (not there) until he needs it.
 function digitalShield() {

@@ -71,7 +71,7 @@ function salute() { Sound.fx('laser'); const p = new THREE.Vector3(hero.position
 
 // The arm points at the target, wherever that is, and the shot pushes it back a little. (game.js calls this after it has moved the arms.)
 function aimHand(u) {
-  if (Z.big > 2.5) u.g.rotation.y = .12; hero.updateMatrixWorld(true); const a = u.aR, on = Z.t > Z.warm; zA.copy(Z.to); a.parent.worldToLocal(zA).sub(a.position).normalize(); if (Z.run) { zA.x += .85; zA.y += .42; zA.normalize(); } // on the road he holds the hand out to the side, or his own back would hide the beam
+  if (Z.big > 2.5) u.g.rotation.y = .12; const a = u.aR, on = Z.t > Z.warm; zA.copy(Z.to); a.parent.updateWorldMatrix(true, false); a.parent.worldToLocal(zA).sub(a.position).normalize(); if (Z.run) { zA.x += .85; zA.y += .42; zA.normalize(); } // on the road he holds the hand out to the side, or his own back would hide the beam
   else { zA.x += .55; zA.y -= .34; zA.normalize(); } // in a scene he holds it low and to the side, well away from his face
   a.quaternion.slerp(zQ.setFromUnitVectors(DOWN, zA), Math.min(1, .4 + Z.t * 10)); a.position.z = on ? -.11 * Math.exp(-(Z.t - Z.warm) * 7) - (calmMotion ? 0 : Math.random() * .012 * Z.big) : 0; u.body.rotation.y = -.12;
 }
