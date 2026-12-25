@@ -436,8 +436,9 @@ function linesFor(def, ch) {
 }
 function lessonLines(ch) {
   const l = lessonOf(ch), teach = l.teach.filter(x => !x.std || x.std.includes(P.std));
+  const tries = Array.isArray(l.tries) ? l.tries : l.tries[P.std], short = P.std === 1, steps = ['1. Look', '2. Think', '3. Choose']; // Standard 1: no screens that only talk. Their boards are on the first and the last practice sentence, and a right answer to the last one ends the lesson (done).
   const topic = planOf(ch).topic.split(', ').map(x => `~${x}~`).join(' ');
-  return [{ ...teach[0], h: "Today's lesson", b: teach[0].b || [topic] }, ...teach.slice(1), { m: 'Your turn! Nothing can hurt you here. There is no clock, so take your time and think.', h: 'Safe practice', b: ['1. Look', '2. Think', '3. Choose'] }, ...(Array.isArray(l.tries) ? l.tries : l.tries[P.std]).map((x, i) => ({ ...x, turn: i + 1 })), { m: P.std === 1 ? 'Now use it!' : 'Good. You did not guess. You looked, and you thought. Now use it!', b: ['&' + l.wise], done: learnKey(ch) }].map(x => ({ ...x, lesson: 1 }));
+  return [{ ...teach[0], h: "Today's lesson", b: teach[0].b || [topic] }, ...teach.slice(1), ...(short ? [] : [{ m: 'Your turn! Nothing can hurt you here. There is no clock, so take your time and think.', h: 'Safe practice', b: steps }]), ...tries.map((x, i) => ({ ...x, turn: i + 1, ...(short && !i && { steps }), ...(short && i === tries.length - 1 && { wise: l.wise, done: learnKey(ch) }) })), ...(short ? [] : [{ m: 'Good. You did not guess. You looked, and you thought. Now use it!', b: ['&' + l.wise], done: learnKey(ch) }])].map(x => ({ ...x, lesson: 1 }));
 }
 function startLesson(ch) { R = fresh(true, ch); startScene({ lines: ['lesson'] }, ch, "Wizard Moss's lesson", () => beginRun(ch)); }
 const row = b => Array.isArray(b) ? `<li class="pair"><span>${paint(b[0])}</span><i>&#10140;</i><span>${paint(b[1])}</span><small>${b[2] ? paint(b[2]) : ''}</small></li>` : b[0] === '&' ? `<li class="wise">${esc(b.slice(1))}</li>` : `<li>${paint(b)}</li>`;
@@ -448,21 +449,21 @@ const recordedOr = (text, other) => Sound.clips[plain(text)] || !other ? text : 
 function lessonLine(L) {
   S.who = 'Wizard Moss'; $('speaker').textContent = 'Wizard Moss'; cast('Wizard Moss'); if (camMode !== 'lesson') setCam('lesson');
   stand(hero, -1.15, .2, .75); stand(wizard, 1.05, 0, -.35);
-  if (L.done) P.learned[L.done] = 1, save(); feel(wizard, /think/i.test(L.m || '') ? 'think' : 'happy'); feel(hero, L.m ? 'calm' : 'think');
+  if (L.done && L.m) P.learned[L.done] = 1, save(); feel(wizard, /think/i.test(L.m || '') ? 'think' : 'happy'); feel(hero, L.m ? 'calm' : 'think');
   if (L.m) { $('line').innerHTML = paint(L.m); board((L.b || []).map(row).join(''), L.h); if (L.b && L.b.length === 1 && L.h) lesson.querySelector('li').className = 'big'; return tell(L.m, 1, 'Wizard Moss'); }
   // Try it: no clock, no hearts. A wrong choice gives a hint, and the pupil tries again.
   const spot = !!L.spot, head = `Safe practice ${L.turn} of 3`, words = spot ? L.spot.split(' ') : shuffle(L.o.split('|')), right = spot ? L.bad : L.o.split('|')[0], bare = w => w.replace(/[.?!,]/g, '');
   const start = spot ? (P.std === 1 ? '' : 'Grumble wrote this. ') + 'Which word is wrong? Tap it.' : L.turn === 1 ? L.hint : 'Now with less help. Think first, then choose.';
   $('nextBtn').hidden = true; $('line').innerHTML = paint(start); tell([!spot && L.turn === 1 ? recordedOr(L.hint, lessonOf(R.ch).ask) : start, spot ? L.spot : L.t], 1, 'Wizard Moss');
-  board(spot ? '<li class="big">' + words.map(w => `<button class="word">${esc(w)}</button>`).join(' ') + '</li>' : `<li class="big">${paint(L.t, '<span class="gapp">_____</span>')}</li>`, head);
+  board(spot ? '<li class="big">' + words.map(w => `<button class="word">${esc(w)}</button>`).join(' ') + '</li>' : `<li class="big">${paint(L.t, '<span class="gapp">_____</span>')}</li>` + (L.steps ? `<li class="steps">${L.steps.map(x => `<span>${x}</span>`).join('')}</li>` : ''), head);
   if (!spot) $('picks').innerHTML = words.map(w => `<button class="btn verb">${esc(w)}</button>`).join('');
   const buttons = [...(spot ? $('lesson') : $('picks')).querySelectorAll('button')];
   buttons.forEach(b => b.onclick = () => {
     if (S.lines[S.i] !== L || !$('nextBtn').hidden) return; const w = bare(b.textContent);
     if (w !== right) { b.disabled = true; if (!spot) b.classList.add('crossed'); else b.classList.add('seen'); Sound.fx('no'); feel(hero, 'shy'); feel(wizard, 'calm'); $('line').innerHTML = (spot ? 'That word is fine. ' : 'Not yet. Look again. ') + paint(L.hint); return tell([spot ? 'That word is fine.' : 'Not yet. Look again.', recordedOr(L.hint, lessonOf(R.ch).ask)], 1, 'Wizard Moss'); }
-    Sound.fx('right'); burst(-1.1, 2.4, .6, ['#ffe14d', '#fff', '#7dff9a'], 22, 5); S.joy = 1.4; feel(wizard, 'joy'); hop(wizard, .4); if (R && !P.learned[learnKey(R.ch)]) { R.coins += 2; P.coins += 2; save(); }
+    Sound.fx('right'); burst(-1.1, 2.4, .6, ['#ffe14d', '#fff', '#7dff9a'], 22, 5); S.joy = 1.4; feel(wizard, 'joy'); hop(wizard, .4); if (R && !P.learned[learnKey(R.ch)]) { R.coins += 2; P.coins += 2; save(); } if (L.done) P.learned[L.done] = 1, save();
     const good = `<span class="fill">${esc(spot ? L.fix : right)}</span>`;
-    board('<li class="big">' + (spot ? words.map(x => bare(x) === L.bad ? `<span class="bad-w cross">${esc(L.bad)}</span> ${good}${esc(x.slice(L.bad.length))}` : esc(x)).join(' ') : paint(L.t, good)) + '</li>', head);
+    board('<li class="big">' + (spot ? words.map(x => bare(x) === L.bad ? `<span class="bad-w cross">${esc(L.bad)}</span> ${good}${esc(x.slice(L.bad.length))}` : esc(x)).join(' ') : paint(L.t, good)) + '</li>' + (L.wise ? row('&' + L.wise) : ''), head);
     const praise = pick(['Yes!', 'Good thinking!', 'You looked first. Well done!']), why = recordedOr(L.why, TIPS[L.tip || (spot ? L.fix : right).toLowerCase()]); $('line').innerHTML = praise + ' ' + paint(why); $('picks').innerHTML = ''; $('nextBtn').hidden = false; $('nextBtn').focus({ preventScroll: true }); tell([praise, why], 1, 'Wizard Moss');
   });
 }
