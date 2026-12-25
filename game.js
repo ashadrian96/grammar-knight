@@ -614,7 +614,7 @@ const starGeo = bake([[G.star, '#ffd21f', 0, 0, 0, .4, .4, .7]], false), starMat
 const SLASH = .34, BLOCK = .85, HA = { red: 0, slash: 0, block: 0, k: 0, step: 0, len: .34, link: 0, rest: 0, next: 0 };
 // THE COMBO. HA.step: which of the five swings this is (0: a cut in a scene or at a gate). HA.len: how long this swing lasts. HA.link: seconds left in which the next press goes on with the combo. HA.rest: seconds left after the fifth, without an attack. HA.next: a press that came a little early.
 const COMBO = 5, COMBOGAP = .6, COMBOREST = 1.5, SWING = [SLASH, SLASH, SLASH, SLASH, SLASH, .5];
-function swing() { HA.step = HA.link > 0 && HA.step < COMBO ? HA.step + 1 : 1; HA.slash = HA.len = SWING[HA.step]; HA.link = HA.len + COMBOGAP; HA.next = 0; HA.block = 0; if (HA.step === COMBO) HA.rest = COMBOREST; }
+function swing() { HA.step = HA.link > 0 && HA.step < COMBO ? HA.step + 1 : 1; HA.slash = HA.len = SWING[HA.step]; HA.link = HA.len + COMBOGAP; HA.next = 0; HA.block = 0; if (HA.step === COMBO) HA.rest = COMBOREST; comboSwing(HA.step); }
 const glow = (g, c, o) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, side: THREE.DoubleSide, depthWrite: false })); m.visible = false; scene.add(m); return m; };
 const arcGeo = new THREE.RingGeometry(1.25, 2.35, 26, 1, -.2, Math.PI * .95); arcGeo.rotateX(-Math.PI / 2); const arc = glow(arcGeo, '#fff6c4', .9);
 const dome = glow(new THREE.CircleGeometry(1.45, 30), '#3b9bff', .4), rim = glow(new THREE.RingGeometry(1.33, 1.52, 34), '#e2f5ff', .95);
@@ -636,6 +636,7 @@ function poseArms(dt) {
     u.aim = [Math.sin(lead), .55 - e * .5, Math.cos(lead)]; far = 1; u.body.rotation.y = .3 - e * .6; arc.position.set(x, 1.15 + u.g.position.y, z + .3 * away); arc.rotation.set(.12, (away < 0 ? 0 : Math.PI) + 1 - e * 2, .22); arc.material.opacity = .95 * (1 - p * p);
     if (u.bones) { const k = smooth(.2, .62, p); arc.rotation.set(0, (away < 0 ? 0 : Math.PI) + 1 - k * 2, -.36 * -away, 'ZYX'); arc.position.y += .1; arc.material.opacity = .8 * smooth(.16, .3, p) * (1 - smooth(.6, 1, p)); } else arc.rotation.order = 'XYZ'; // Sir Leo cuts from high to low, so the light does too
   } else u.body.rotation.y = 0;
+  if (HA.step > 0 && arc.visible) { if (u.edge !== 0) arc.visible = false; /* the combo has its own light: moveTrail() in fx.js */ else arc.rotation.z = [0, .36, -.1, -1.1, .05, 0][HA.step] * away; } // no blade: the old light, turned to the move
   grip(u, u.aim, HA.k, far);
 }
 
@@ -833,7 +834,7 @@ function hit(e) {
   const safe = lost ? `You drop ${lost} coins. ` : 'No heart lost. '; if (R.safe || soft) hint(safe + (e.type === 'foe' || e.type === 'crate' ? useSword : e.type === 'ball' ? useShield : 'Try the next one!'), 1.4); else if (R.armour > 0) { R.armour--; hint('Magic armour saved you!', 1.2); } else { R.hearts--; R.bumps++; if (e.type === 'foe' || e.type === 'crate') hint(useSword, 1.4); if (e.type === 'ball') hint(useShield, 1.4); if (R.hearts <= 0) R.over = 1.6; } hud();
 }
 function smash(e) {
-  const foe = e.type === 'foe'; if (foe) redden(e.m, true); e.gone = .01; R.slain++; addCoins(3); R.score += 20; if (hero.userData.laser) boom(e.x, 1.1, e.m.position.z + .4, foe ? 1.8 : 1.5, e.w); else Sound.fx(foe ? 'bonk' : 'crack'); freeze(.06); buzz(20); if (!calmMotion) shake = Math.max(shake, .18); burst(e.x, 1, e.m.position.z, foe ? ['#23a890', '#a8f0d2', '#fff'] : ['#b87742', '#ffc928', '#7a4a26'], 18, 7);
+  const foe = e.type === 'foe'; if (foe) redden(e.m, true); e.gone = .01; R.slain++; addCoins(3); R.score += 20; if (hero.userData.laser) boom(e.x, 1.1, e.m.position.z + .4, foe ? 1.8 : 1.5, e.w); else Sound.fx(foe ? 'bonk' : 'crack'); comboFx(HA.step, e.x, 1.1, e.m.position.z); buzz(20); burst(e.x, 1, e.m.position.z, foe ? ['#23a890', '#a8f0d2', '#fff'] : ['#b87742', '#ffc928', '#7a4a26'], 18, 7);
   if (!R.said && foe) { R.said = 1; Sound.clip('Take that!', by(CHARS, P.eq.char).rate); }
 }
 const TOUCH = matchMedia('(pointer: coarse)').matches, useSword = 'Use your sword!' + (TOUCH ? ' Tap the right side.' : ''), useShield = 'Use your shield!' + (TOUCH ? ' Tap the left side.' : '');
@@ -1095,7 +1096,7 @@ function update(dt) {
     hero.userData.shieldOut = mode === 'shop' && sTab === 2; // the Capes tab: nothing hangs over the cape
     if (mode === 'shop') { hero.rotation.y = (T - sSpin) * .8; if (P.eq.trail !== 'none' || sTab === 3) { const t = by(TRAILS, sTab === 3 ? sPick : P.eq.trail); if (t.id !== 'none' && Math.random() < dt * 30) bit(rnd(-.8, .8), .2, rnd(-.5, .5), rnd(-1, 1), rnd(1, 3), 0, pick(t.cols), .24, .8, 3); } }
   }
-  if (mode !== 'pause') { HA.red -= dt; DG.red -= dt; redden(hero, pulse(HA.red)); redden(dragon, pulse(DG.red)); if (dragon.visible) poseDragon(stop > 0 ? 0 : dt); moveShots(dt); moveLaser(dt); if (mode !== 'run') stop -= dt; }
+  if (mode !== 'pause') { HA.red -= dt; DG.red -= dt; redden(hero, pulse(HA.red)); redden(dragon, pulse(DG.red)); if (dragon.visible) poseDragon(stop > 0 ? 0 : dt); moveShots(dt); moveLaser(dt); moveTrail(mode === 'run' && stop > dt ? 0 : dt); if (mode !== 'run') stop -= dt; }
   const d = mode === 'run' || mode === 'pause' || mode === 'result' ? (R ? R.d : 0) : 0; if (mode === 'run') { bring(d); scenery(d); }
   for (let i = live.length - 1; i >= 0; i--) { const e = live[i], z = d - e.w; if (z > 14) { drop(i); continue; } if (e.fly && !e.gone) e.m.position.set(...e.fly); else e.m.position.set(e.x, e.y, z); e.m.visible = z > -SEE - 10; if (MESHES[e.kind + '~']) { const g = geoOf(farOf(e.kind, z)); if (e.m.geometry !== g) e.m.geometry = g; } }
   if (road.material.map) { road.material.map.offset.y = (d / road.userData.m) % 1; ground.material.map.offset.y = (d / ground.userData.m) % 1; } followLight(TH); if (greens[2]) greens[2].kerb.visible = !(SH && SH.field); DRIFT.go.value = d % STRIP; DRIFT.t.value = calmMotion ? 0 : T; moveGlows(live, T, camera, renderer.domElement.height, [.5, .9, .45, .5, .9][TH]);
