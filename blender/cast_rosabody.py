@@ -89,7 +89,7 @@ def R_build():
         for s in S2: p = hp(s * .105, .975, -.60); o += [i.move(H_frame(p, (s * .9, .6, -.15))) for i in H_rose(.050, ['#c2255c|silk', '#e0457c|silk', '#f79ab8|silk'], nu=3, nv=2)] + [H_leaf(.055, .015, '#3f8a55|plain', 4).move(H_frame(p, (s * .9, .6, -.15), r)) for r in (2.2, -2.4)]
         return o
     def tiara():
-        yy = lambda a: .935 - .10 * H_st(.3, 1.6, abs(a)); kk = lambda a: math.sqrt(1 - ((yy(a) - .56) / .5) ** 2); P = lambda a, h=0, o=0: hp(math.sin(a) * (.425 * kk(a) + .050 + o), yy(a) + h, -.115 + math.cos(a) * (.435 * kk(a) + .055 + .065 * max(0, math.cos(a)) ** 2 + o)); o = []; A1 = 1.42
+        yy = lambda a: .955 - .10 * H_st(.3, 1.6, abs(a)); kk = lambda a: math.sqrt(1 - ((yy(a) - .56) / .5) ** 2); P = lambda a, h=0, o=0: hp(math.sin(a) * (.425 * kk(a) + .085 + o), yy(a) + h, -.115 + math.cos(a) * (.435 * kk(a) + .085 + .060 * max(0, math.cos(a)) ** 2 + o)); o = []; A1 = 1.42
         o.append(H_It(H_tube([tuple(P(H_mix(-A1, A1, i / 24))) for i in range(25)], .0088, 18, 5, half=False), H_GOLD, 180)); o.append(H_It(H_tube([tuple(P(H_mix(-A1 * .7, A1 * .7, i / 20), .032, .004)) for i in range(21)], .0045, 14, 4, half=False), '#ffdc8c|gold', 180))
         for i in range(-3, 4):
             a = i * .155; h = .150 - abs(i) * .030; l, m, r = P(a - .072, .01), P(a, 0), P(a + .072, .01); y = Vector((0, SZ, .06)); w = (r - l) * .46

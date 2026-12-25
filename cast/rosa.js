@@ -59,12 +59,13 @@ ROLES.rosa = {
   look: { size: .51, y: .055, z: 0, fringe: '.79, .90' /* where the shadow of the hair falls on the forehead */ }, freeHair: true,
   rig: { leg: [.112, 1.045], body: 1.05, arm: [.215, 1.545], hand: .63, head: 1.64, cape: [1.60, -.2, .66], shield: .70, slide: -.12 },
   feet: [[-.12, .05, -.35], [.15, -.02, .28]],
-  mix: { calm: { MTH_Fun: .95, BRW_Fun: .3, EYE_Surprised: .05 }, brave: { MTH_Fun: 1.3, BRW_Angry: .8, EYE_Angry: .2 }, smug: { MTH_Fun: 1.4, EYE_Sorrow: .2, BRW_Angry: .5, BRW_Surprised: .3 } },
+  mix: { calm: { MTH_Fun: 1.15, BRW_Fun: .3, EYE_Surprised: .05 }, brave: { MTH_Fun: 1.3, BRW_Angry: .8, EYE_Angry: .2 }, smug: { MTH_Fun: 1.4, EYE_Sorrow: .2, BRW_Angry: .5, BRW_Surprised: .3 } },
   poses: {
     hips: { L: [.03, -.42, .10, 1, .15, -.5], b: [-.05, 0, .03], h: [-.02, .06, .08] }, chest: { L: [-.17, -.18, .24, .8, -.8, -.2], h: [.02, .05, .08] }, invite: { L: [.20, -.16, .40, .6, -1, -.3], h: [-.03, -.08, .10], b: [0, .06, 0] },
     firm: { L: [-.02, -.06, .32, .6, -1, -.1], h: [.02, .04, -.05] }, sure: { L: [.03, -.42, .10, 1, .15, -.5], R: [.24, -.36, .30, .6, -.8, -.5], aim: [.45, .15, .85], h: [-.03, 0, -.08] }
   }, talk: ['chest', 'invite', 'firm', 'hips', 'open', 'sure', 'invite'],
   after(u, r, dt) {
+    if (r.m.on && r.m.sat) for (const s of 'LR') { let y = 1; for (const z of [-.08, .25]) y = Math.min(y, onBone(r.b['ft' + s], new THREE.Vector3(0, -.14, z)).y + u.g.position.y); if (y < .02) r.b['th' + s].quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(AXX, Math.max(-.4, (y - .02) / .8))); } // the slide: no foot sinks into the road
     girlLife(u, r, dt, { leg: .105, k: [260, 150], back: .20 });
     const talk = u.mime && u.mime.t === T && u.mime.w.L > .4, name = GESTURES[u.hold] || r.C.poses[u.hold] ? u.hold : u.now; girlHand(u, r, 'L', HANDL[u.handL] ? u.handL : (u.gk || 0) > .1 || r.m.on ? 'fist' : talk ? (name === 'sure' ? 'loose' : HANDOF[name] || 'open') : r.l.still > .5 ? 'loose' : 'fist', dt);
   }
