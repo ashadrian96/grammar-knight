@@ -17,11 +17,12 @@ for k, (y0, y1, o, w, m) in enumerate(((.62, .02, .03, .085, 9), (.5, -.10, .05,
 TOP = lambda a: float(np.interp(abs(a), [0, .22, .42, .62, .9, 1.2, 1.45, 1.6], [.070, .088, .160, .235, .285, .36, .47, .56])); LOW = lambda a: float(np.interp(abs(a), [0, .4, .8, 1.15, 1.4, 1.6], [-.33, -.29, -.17, .00, .19, .34]))
 def bd(a, y, o=0):  # a place on the beard. o: outward
     r = jr(a, y) + .10 * math.sin(math.pi * min(1, max(0, (TOP(a) - y) / .24)) * .5) * (1 - .45 * abs(a) / 1.5); r *= 1 - .30 * float(st(-.02, -.44, y)); r = r + o; return np.array([math.sin(a) * r, y, -.05 + math.cos(a) * r])
-MB = (0, .16, -.06); sheet(lambda s, v: bd((s * 2 - 1) * 1.55, TOP((s * 2 - 1) * 1.55) + (LOW((s * 2 - 1) * 1.55) + .05 - TOP((s * 2 - 1) * 1.55)) * v, -.012 if v > 0 else -.03), 26, 5, 'beard', mid=MB)
+MB = (0, .16, -.06); sheet(lambda s, v: bd((s * 2 - 1) * 1.55, TOP((s * 2 - 1) * 1.55) + (LOW((s * 2 - 1) * 1.55) + .05 - TOP((s * 2 - 1) * 1.55)) * v, -.012 if v > 0 else -.03), 28, 6, 'beard', mid=MB)
 for k, (m, y0, y1, w, o) in enumerate(((11, .40, 1.16, .090, .010), (10, .14, .84, .086, .034), (11, .0, .50, .066, .040))):
     for i in range(m):
-        a = ((i + (.5 if k == 1 else 0)) / (m - (0 if k == 1 else 1)) * 2 - 1) * (1.38 - .03 * k); h = TOP(a) - LOW(a); s = 1 if a > 0 else -1; wv = .028 * (1 if i % 2 else -1); Y = lambda t: TOP(a) - h * t; e = 1 - .4 * abs(a) / 1.4
-        blade([bd(a, Y(y0) + (.02 if k == 2 else 0), -.02 if k < 2 else -.045), bd(a + wv, Y(y0 + (y1 - y0) * .35), o + .022), bd(a * .96 - wv, Y(y0 + (y1 - y0) * .72), o + .012), bd(a * .88 + wv * .8, Y(y1), o + .035 * e)], w, .5, U4(), 7 if k < 2 else 6, MB, .28 if k == 2 else .55, 'beard', 1.9)
+        a = ((i + (.5 if k == 1 else 0)) / (m - (0 if k == 1 else 1)) * 2 - 1) * (1.38 - .03 * k); h = TOP(a) - LOW(a); w_ = w * (1 - .28 * max(0, abs(a) - .6) / .8); s = 1 if a > 0 else -1; wv = .028 * (1 if i % 2 else -1); Y = lambda t: TOP(a) - h * t; e = 1 - .4 * abs(a) / 1.4
+        if k == 2 and abs(a) > 1.05: continue
+        blade([bd(a, Y(y0) + (.02 if k == 2 else 0), -.04), bd(a + wv, Y(y0 + (y1 - y0) * .35), o + .022), bd(a * .96 - wv, Y(y0 + (y1 - y0) * .72), o + .012), bd(a * .88 + wv * .8, Y(y1), o + .035 * max(0, 1 - .95 * abs(a) / 1.1))], w_, .5, U4(), 7 if k < 2 else 6, MB, .28 if k == 2 else .55, 'beard', 1.9)
 # ----- moustache: thick, and turned up at the ends -----
 for q, bn in ((1, 'mL'), (-1, 'mR')):
     F = lambda a, y, o: (lambda r: np.array([math.sin(a) * r, y, -.05 + math.cos(a) * r]))(jr(a, y) + o)

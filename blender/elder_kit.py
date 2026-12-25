@@ -78,7 +78,7 @@ def E_kit(J, ty=(1.09, 1.21, 1.24, 1.38)):  # J: joints of the right side and th
             add(H_It(H_tube([tuple(at(*q)) for q in (T0, (-.014, .032, .056), T1, (-.031, -.012, .072), (-.033, -.030, .074))], [v * sz for v in (.022, .0215, .0185, .0175, .009)], 7, 6), col, 180), tw2)
         if guard:
             g = lambda u, v: palm(H_mix(.03, .47, u), H_mix(.24, .66, v) - .04 * abs(2 * u - 1) ** 2 * v, .0075 + .004 * H_G(u - .5, .12)); add(H_It(H_grid(g, 12, 5, ref=at(.0, .02, 0)), guard, 60), HA)
-            add(H_It(H_tube([tuple(g(u, v)) for u, v in [(0, 0), (0, .5), (0, 1), (.25, 1), (.5, 1), (.75, 1), (1, 1), (1, .5), (1, 0)]], .0042, 22, 5, up=at(.0, .02, 0)), trim, 180), HA)
+            add(H_It(H_tube([tuple(g(u, v)) for u, v in [(0, 0), (0, .5), (0, 1), (.25, 1), (.5, 1), (.75, 1), (1, 1), (1, .5), (1, 0)]], .0042, 12, 5, up=at(.0, .02, 0)), trim, 180), HA)
     K.hand = hand
     def boot(k, Zs, layers, sole, turn=.02, y0=.022):  # Zs: (z, half width, height) from the heel to the toe. layers: (from z, to z, out, colour, border)
         s = -1 if k == 'L' else 1; an = K.J['ft' + k]; fx = an.x + s * .012; FT = K.one('ft' + k); wd, hg = (lambda z: H_cr([(q[0], q[1]) for q in Zs], z)), (lambda z: H_cr([(q[0], q[2]) for q in Zs], z)); a_, b_ = Zs[0][0], Zs[-1][0]; ref = lambda c: Vector((fx, .03, c.z))

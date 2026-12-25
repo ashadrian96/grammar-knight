@@ -3,13 +3,13 @@
 exec(compile(open(os.path.join(HERE, 'elder_kit.py'), encoding='utf-8').read(), 'elder_kit.py', 'exec'), globals())
 def G_build():
     K = E_kit(dict(hips=(0, 1.06, .015), spine=(0, 1.22, .016), chest=(0, 1.34, .01), head=(0, 1.665, .0), uaR=(.335, 1.565, .0), faR=(.375, 1.28, .003), haR=(.425, .985, .046), thR=(.15, 1.02, .01), shR=(.135, .60, .0), ftR=(.122, .15, -.05)))
-    K.q = .74; AU, AU2, AU3, RED, DRED = '#ffc443|gold', H_AU2, H_AU3, H_RED, H_DRED; RUBY, SKY = '#e0203c|crystal', '#4dc3ff|crystal'; add, one, mixw, shell, sleeve, limb, fr = K.add, K.one, K.mixw, K.shell, K.sleeve, K.limb, K.frame; BOOT, GLOVE = '#8a1c28|leather', '#8a1c28|leather'
+    K.q = .66; AU, AU2, AU3, RED, DRED = '#ffc443|gold', H_AU2, H_AU3, H_RED, H_DRED; RUBY, SKY = '#e0203c|crystal', '#4dc3ff|crystal'; add, one, mixw, shell, sleeve, limb, fr = K.add, K.one, K.mixw, K.shell, K.sleeve, K.limb, K.frame; BOOT, GLOVE = '#8a1c28|leather', '#8a1c28|leather'
     TR = [(.90, .245, .205, .195), (.96, .262, .222, .20), (1.02, .266, .230, .19), (1.08, .258, .232, .178), (1.14, .254, .236, .172), (1.2, .262, .246, .168), (1.28, .280, .262, .168), (1.36, .298, .268, .172), (1.43, .306, .256, .174), (1.5, .300, .224, .170), (1.56, .272, .184, .158), (1.63, .215, .135, .138)]
     F = K.trunk(TR, .84, lambda x, y: .012 * H_G(x, .04) * H_st(1.12, 1.28, y) * (1 - H_st(1.46, 1.56, y)) + .008 * H_G(abs(x) - .12, .08) * H_G(y - 1.42, .08)); T0 = lambda a, y, o=0: F(a, y, o)
     side = lambda a: abs(abs((a + pi) % (2 * pi) - pi) - pi / 2); hole = lambda a: 1.38 + .20 * (1 - H_G(side(a), .40)) ** 1.5
     # ---------- the breastplate, two hoops over the belly, the belt ----------
-    T = shell(T0, K.flat(1.235), hole, 0, 38, 7, K.tw, AU, (None, None), bow=0); peak = lambda a: 1.236 + .075 * max(0, 1 - abs(a) / 1.2) ** 1.3 if abs(a) < pi / 2 else 1.236
-    shell(T0, K.flat(1.165), peak, .009, 36, 2, K.tw, AU, (None, (.0068, AU2))); shell(T0, K.flat(1.10), K.flat(1.175), .004, 34, 1, K.tw, AU, (None, (.0055, AU2)), bow=.004)
+    T = shell(T0, K.flat(1.235), hole, 0, 42, 7, K.tw, lambda c: AU if c.y > 1.40 else '#ffcd5c|gold' if c.y > 1.33 else '#ffd878|gold', (None, None), bow=0); peak = lambda a: 1.236 + .075 * max(0, 1 - abs(a) / 1.2) ** 1.3 if abs(a) < pi / 2 else 1.236
+    shell(T0, K.flat(1.165), peak, .009, 38, 4, K.tw, '#ffe39c|gold', (None, (.0068, AU2)), bow=.013); shell(T0, K.flat(1.10), K.flat(1.175), .004, 38, 3, K.tw, '#ffe39c|gold', (None, (.0055, AU2)), bow=.013)
     BE = shell(T0, K.flat(1.055), K.flat(1.115), .017, 36, 2, one('hips'), '#5a2a1c|leather', bow=.005)
     for y in (1.06, 1.110): add(H_It(H_tube([tuple(T0(i / 34 * 2 * pi, y, .021)) for i in range(34)], .0045, 34, 4, closed=True, up=lambda p: Vector((0, p.y, 0))), AU2, 180), one('hips'))
     p, n = H_on(BE, 0, 1.085, .004); B0 = fr(p, n)
@@ -27,7 +27,7 @@ def G_build():
         for q in ([(.165, 1.462), (.195, 1.470), (.226, 1.446), (.230, 1.410), (.206, 1.394), (.190, 1.410), (.200, 1.428)],): add(H_It(H_tube([tuple(H_on(T, s * x, y, .001)[0]) for x, y in q], [.003, .0065, .0072, .006, .003], 13, 5, up=(0, 1.35, 0)), AU2, 180), K.tw)
     # ---------- the fur collar and its brooch ----------
     cp = lambda a: Vector((math.sin(a) * .232, 1.598 - .062 * max(0, math.cos(a)) + .030 * max(0, -math.cos(a)), .004 + math.cos(a) * (.190 if math.cos(a) > 0 else .165)))
-    K.fur([tuple(cp(i * pi / 9)) for i in range(18)], .070, 24, 7, 100, one('chest'), 5, (0, 1.54, 0), L=.055); K.fur([tuple(cp(i * pi / 9) * .80 + Vector((0, .345 + .012 * math.cos(i * pi / 9), 0))) for i in range(18)], .052, 20, 6, 44, one('chest'), 7, (0, 1.58, 0), spots=5, L=.045)
+    K.fur([tuple(cp(i * pi / 9)) for i in range(18)], .070, 24, 7, 78, one('chest'), 5, (0, 1.54, 0), L=.055); K.fur([tuple(cp(i * pi / 9) * .80 + Vector((0, .345 + .012 * math.cos(i * pi / 9), 0))) for i in range(18)], .052, 20, 6, 26, one('chest'), 7, (0, 1.58, 0), spots=5, L=.045)
     p = cp(0) + Vector((0, -.012, .066)); M = fr(p, (0, -.1, 1)); [add(i.move(M), one('chest')) for i in (H_It(H_ball(0, 0, 0, .036, .036, .016, 14, 5), AU, 180), H_It(H_tube([(math.sin(a) * .034, math.cos(a) * .034, .004) for a in [q * pi / 6 for q in range(12)]], .006, 18, 5, closed=True, half=False), AU2, 180), H_It(H_ball(0, 0, .012, .020, .020, .014, 10, 5), SKY, 180))]
     # ---------- arms and legs ----------
     for s, k in ((-1, 'L'), (1, 'R')):
@@ -59,7 +59,7 @@ def G_build():
         sleeve(limb(s, hip, kn, [(.0, .130, .132, .105, .120), (.35, .140, .134, .124, .108), (.65, .126, .124, .118, .098), (.88, .104, .108, .100, .088), (1.12, .094, .104, .094, .084)], lambda a, t: .006 * math.cos(a * 7 + 1) * math.sin(pi * H_cl(t))), 0, 1.12, leg, 20, 6, col=DRED, sharp=180)
         sleeve(limb(s, kn, an, [(0, .092, .104, .092, .084), (.25, .092, .128, .108, .092), (.42, .090, .132, .112, .092), (.6, .080, .114, .094, .080), (.8, .074, .092, .078, .070), (.92, .076, .086, .076, .070), (1.05, .086, .092, .082, .076)], lambda a, t: .004 * math.sin(t * 26 + a) * H_st(.55, .8, t)), .0, 1.04, SH, 18, 7, col=BOOT, sharp=180)
         gr = limb(s, kn, an, [(.2, .100, .1, .1, .1), (.42, .101, .1, .112, .096), (.7, .088, .1, .094, .082), (.9, .085, .1, .088, .080)], lambda a, t: .014 * H_G(a, .28)); sleeve(gr, lambda a: .34 - .10 * math.cos(a * .9), lambda a: .84 + .05 * math.cos(a), SH, 14, 5, .008, AU, (.0062, .0062), -1.35, 1.35, tcol=AU2)
-        fy = lambda a: kn + Vector((math.sin(a) * .106 + s * .008, -.105, math.cos(a) * .116 - .012)); K.fur([tuple(fy(i * pi / 6)) for i in range(12)], .034, 14, 5, 40, SH, 11, tuple(kn + Vector((0, -.105, -.012))), L=.04, sq=1)
+        fy = lambda a: kn + Vector((math.sin(a) * .106 + s * .008, -.105, math.cos(a) * .116 - .012)); K.fur([tuple(fy(i * pi / 6)) for i in range(12)], .034, 14, 5, 26, SH, 11, tuple(kn + Vector((0, -.105, -.012))), L=.04, sq=1)
         K.boot(k, [(-.165, .016, .06), (-.153, .044, .090), (-.125, .064, .130), (-.09, .075, .168), (-.05, .081, .180), (.0, .084, .170), (.06, .091, .134), (.12, .096, .112), (.18, .088, .092), (.23, .062, .070), (.258, .02, .042)], ((-.165, .258, 0, BOOT, None), (.115, .258, .006, AU, (.0062, 1)), (-.165, -.10, .006, AU, (.0055, 0))), '#3a1c14|leather')
     # ---------- the coat: red velvet, open in front, fur along the edge; under it a red cloth with a sun, and gold plates ----------
     K.X.update(clF=Vector((0, 1.05, .12)), clB=Vector((0, 1.05, -.12)), skL=K.J['thL'], skR=K.J['thR'])
@@ -68,8 +68,8 @@ def G_build():
     hang0 = lambda a, y, o: (lambda q: Vector((q.x, y, q.z)))(T0(a, max(y, .98), o)); fl = lambda v: .115 * v ** 1.1; GAP = .50
     def coat(u, v, o=0): a = H_mix(GAP + .10 * v, 2 * pi - GAP - .10 * v, u); y = H_mix(1.075, .565, v); q = hang0(a, y, .010 + o); d = Vector((math.sin(a), 0, math.cos(a))); return q + d * (fl(v) + .017 * math.sin(a * 9 + .5) * v ** .8 + .006 * math.sin(a * 17) * v)
     add(H_It(H_grid(coat, 44, 6, ref=lambda c: Vector((0, c.y, 0))), RED, 180), swing)
-    K.fur([tuple(coat(i / 22, 1, .006)) for i in range(23)], .036, 30, 5, 110, swing, 3, lambda p: Vector((0, p.y, 0)), False, L=.045)
-    for e, r in ((0, -1), (1, 1)): K.fur([tuple(coat(e, i / 7, .006)) for i in range(8)], .027, 8, 5, 22, swing, 13 + e, lambda p: Vector((0, p.y, 0)), False, L=.036)
+    K.fur([tuple(coat(i / 22, 1, .006)) for i in range(23)], .036, 30, 5, 84, swing, 3, lambda p: Vector((0, p.y, 0)), False, L=.045)
+    for e, r in ((0, -1), (1, 1)): K.fur([tuple(coat(e, i / 7, .006)) for i in range(8)], .027, 8, 5, 15, swing, 13 + e, lambda p: Vector((0, p.y, 0)), False, L=.036)
     def hang(p): t = H_st(1.06, .93, p.y); return {'hips': 1 - t, 'clF': t}
     def tab(u, v): a = H_mix(-.46, .46, u); w = abs(2 * u - 1); y = H_mix(1.08, .60 - .055 * (1 - w), v); q = hang0(a, y, .004); return q + Vector((math.sin(a), 0, math.cos(a))) * (.07 * v ** 1.1 + .006 * math.sin(a * 11) * v)
     add(H_It(H_grid(tab, 12, 10, ref=lambda c: Vector((0, c.y, 0)), mat=lambda u, v: int(u < .1 or u > .9 or v > .9)), [DRED, H_HEM], 70), hang); q = tab(.5, .70); M = Matrix.Translation(q + Vector((0, 0, .004))) @ Matrix.Rotation(-.16, 4, 'X'); add(H_star(.058, .034, .010, AU2, 12).move(M), hang); add(H_It(H_ball(0, 0, .008, .020, .020, .010, 10, 4), RUBY, 180).move(M), hang)
