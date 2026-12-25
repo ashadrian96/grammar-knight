@@ -23,7 +23,19 @@ const I = {
 const KEY = 'grammar-knight-v1';
 let DB = { players: {}, cur: null, scores: [], sound: true, music: true, voice: true, vol: 1 };
 try { DB = { ...DB, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {} };
+// kept: what this page last read or wrote. If something else is there now, the game is open two times on this device: what the other one won is added, so the last one to save does not wipe it out.
+let kept = null; try { kept = localStorage.getItem(KEY); } catch (e) {}
+const save = () => { try { const now = localStorage.getItem(KEY); if (now && now !== kept) adopt(now); const text = JSON.stringify(DB); localStorage.setItem(KEY, text); kept = text; } catch (e) {} };
+function adopt(text) {
+  if (text === kept) return; let was = {}; try { was = JSON.parse(kept || '{}') || {}; } catch (e) {} kept = text;
+  try {
+    const now = JSON.parse(text), old = was.players || {}; for (const id in now.players || {}) {
+      const q = now.players[id], p = DB.players[id]; if (!p) { DB.players[id] = q; continue; }
+      const more = q.coins - (old[id] ? old[id].coins : 0) || 0, owned = [...new Set([...p.owned, ...q.owned])], open = Math.max(p.open, q.open), learned = { ...p.learned, ...q.learned }, coins = Math.max(0, p.coins + more); Object.assign(p, p === P ? {} : q, { coins, owned, open, learned });
+    }
+    const has = new Set(DB.scores.map(s => JSON.stringify(s))); DB.scores.push(...(now.scores || []).filter(s => !has.has(JSON.stringify(s))));
+  } catch (e) {}
+}
 const newPlayer = (name, std = 1) => ({ name, std, coins: 0, owned: ['c:leo', 'h:none', 'k:none', 't:none'], eq: { char: 'leo', hat: 'none', cape: 'none', trail: 'none' }, open: 0, bags: {}, learned: {} });
 // An old or broken save must not stop the game: missing parts are filled in.
 if (typeof DB.vol !== 'number' || !(DB.vol > 0 && DB.vol <= 1)) DB.vol = 1;
@@ -109,6 +121,9 @@ function thumb(key, make, y = 1.15, dist = 4.3) {
   renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight);
   return thumbs[key] = k.toDataURL();
 }
+// Small pictures that are not made yet: a page opens at once, and one picture is made in each frame. Before this the shop stood still until all of them were ready.
+let later = []; const lateThumb = (key, make) => thumbs[key] || BLANK + `" data-late="${later.push({ key, make }) && key}`;
+function drawLater() { let j; while (j = later.shift()) { const want = [...document.querySelectorAll('img[data-late]')].filter(i => i.dataset.late === j.key); if (!want.length) continue; const src = j.make(); want.forEach(i => { i.src = src; i.removeAttribute('data-late'); }); if (later.length) return; } }
 const turned = (o, a) => { o.rotation.y = a; return o; };
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', canWear = id => id === 'leo' || hasSet(whoSet(id));
 const charThumb = id => !canWear(id) ? BLANK : thumb('c' + id, () => turned(buildHero(id), .35), id === 'leo' || hasBody(id) ? roleOf(id).thumb || 1.94 : 1.62, 2.9);
@@ -245,7 +260,7 @@ addEventListener('resize', resize);
 // ---------- Screens ----------
 let mode = 'menu', lastFocus = null;
 const SCREENS = ['menu', 'players', 'map', 'shop', 'board', 'share', 'gfx', 'servers', 'room', 'turns', 'addhow', 'scene', 'hud', 'pause', 'result'];
-let shownAt = 0; function show(...ids) { shownAt = performance.now(); SCREENS.forEach(s => $(s).hidden = !ids.includes(s)); }
+let shownAt = 0; function show(...ids) { shownAt = performance.now(); if (ids[0] !== 'menu') comeIn(); SCREENS.forEach(s => $(s).hidden = !ids.includes(s)); }
 function flash() { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = calmMotion ? .4 : 1; f.offsetWidth; f.style.transition = 'opacity .6s'; f.style.opacity = 0; }
 const setPressed = (box, i) => [...box.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
 
@@ -256,7 +271,7 @@ function toMenu() {
 }
 const purse = () => I.coin + (P.free ? '\u221e' : P.coins); // \u221e: a teacher turned on unlimited coins for this player
 function drawMenu() {
-  $('whoBtn').innerHTML = `<img alt="" src="${charThumb(P.eq.char)}"><span>${esc(P.name)}<small>Standard ${P.std}</small></span>`;
+  $('whoBtn').innerHTML = `<img alt="" src="${canWear(P.eq.char) ? lateThumb('c' + P.eq.char, () => charThumb(P.eq.char)) : BLANK}"><span>${esc(P.name)}<small>Standard ${P.std}</small></span>`;
   $('purse').innerHTML = purse(); drawVol(); $('voiceBtn').innerHTML = I.voice; $('musBtn').innerHTML = I.mus; $('musBtn').setAttribute('aria-pressed', DB.music);
   $('voiceBtn').setAttribute('aria-pressed', DB.voice);
 }
@@ -334,10 +349,11 @@ const SHOP = [['c', 'Characters', CHARS, 'char'], ['h', 'Hats', HATS, 'hat'], ['
 const faceUs = back => { sSpin = T + (back ? -Math.PI + .5 : .5) / .8; };
 function openShop(tab) { const all = ['wear', ...CHARS.filter(c => c.id !== 'leo').map(c => whoSet(c.id))]; if (!all.every(hasSet)) return loadThen(all, () => openShop(tab), 'Opening the shop...'); stopShow(); princess.visible = dragon.visible = false; feel(hero, 'happy'); mode = 'shop'; setCam('shop'); $('tForm').hidden = true; show('shop'); sTab = tab; sPick = P.eq[SHOP[tab][3]]; faceUs(); drawShop(); }
 function drawShop() {
+  later = [];
   const [k, , list, slot] = SHOP[sTab], own = id => P.owned.includes(k + ':' + id), it = by(list, sPick);
   $('purse2').innerHTML = purse(); $('shopTabs').innerHTML = SHOP.map(s => `<button>${s[1]}</button>`).join(''); setPressed($('shopTabs'), sTab);
   [...$('shopTabs').children].forEach((b, i) => b.onclick = () => { sTab = i; sPick = P.eq[SHOP[i][3]]; faceUs(i === 2); drawShop(); });
-  $('items').innerHTML = list.map(x => `<button aria-pressed="${x.id === sPick}"><img alt="" src="${itemThumb(k, x)}">${x.name}<span class="p ${own(x.id) ? 'own' : ''}">${P.eq[slot] === x.id ? 'Wearing' : own(x.id) ? 'Yours' : I.coin.replace('class="ico"', 'width="18" height="18"') + x.price}</span></button>`).join('');
+  $('items').innerHTML = list.map(x => `<button aria-pressed="${x.id === sPick}"><img alt="" src="${lateThumb((k === 'c' ? 'C' : k) + x.id, () => itemThumb(k, x))}">${x.name}<span class="p ${own(x.id) ? 'own' : ''}">${P.eq[slot] === x.id ? 'Wearing' : own(x.id) ? 'Yours' : I.coin.replace('class="ico"', 'width="18" height="18"') + x.price}</span></button>`).join('');
   [...$('items').children].forEach((b, i) => b.onclick = () => { sPick = list[i].id; faceUs(k === 'k'); drawShop(); });
   $('pickName').textContent = k === 'k' && it.cols && by(CHARS, P.eq.char).wings ? it.name + ' (Artiea has wings, so he wears no cape.)' : it.name; const b = $('buyBtn');
   if (own(it.id)) { b.disabled = P.eq[slot] === it.id; b.textContent = b.disabled ? 'Wearing' : 'Wear it'; } else { b.disabled = !P.free && P.coins < it.price; b.textContent = b.disabled ? `Need ${it.price - P.coins} more coins` : `Buy for ${it.price}`; }
@@ -533,7 +549,9 @@ function nextLine() {
   }
 }
 function endScene() { stopShow(); const f = S.done; S = null; Sound.hush(); wizard.visible = princess.visible = dragon.visible = false; DG.hurt = DG.red = 0; redden(dragon, false); f(); }
-$('nextBtn').onclick = () => S && nextLine(); $('skip').onclick = () => S && skip(); $('again').onclick = () => S && S.said && Sound.say(...S.said);
+// Two or three quick taps are one tap, so no line is skipped before anybody has seen it.
+let nextAt = 0; const calmTap = () => { const t = performance.now(); if (t - nextAt < 450) return false; nextAt = t; return true; };
+$('nextBtn').onclick = () => S && calmTap() && nextLine(); $('skip').onclick = () => S && skip(); $('again').onclick = () => S && S.said && Sound.say(...S.said);
 
 // ---------- Grumble gets hurt ----------
 // A right answer sends a gold star at him. When it lands: the world stops for a moment, he flashes red, is pushed back,
@@ -924,9 +942,23 @@ function gameOver() {
 }
 $('rLearn').onclick = () => startLesson(R.ch);
 $('rMenu').onclick = () => { postScore(); toMenu(); };
-function pause() { if (mode !== 'run') return; mode = 'pause'; $('stillOn').hidden = !(R.road && MP.on); Sound.calm(true); Sound.hush(); show('hud', 'pause'); $('goOn').focus({ preventScroll: true }); }
-$('pauseBtn').onclick = pause; $('goOn').onclick = () => { mode = 'run'; Sound.calm(R.phase === 'ask'); show('hud'); $('goOn').blur(); }; $('quit').onclick = () => { postScore(); toMenu(); };
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+function pause() { if (mode !== 'run') return; mode = 'pause'; if (!R.road && !R.turns) { R.hold = 0; $('turn').hidden = true; } $('stillOn').hidden = !(R.road && MP.on); Sound.calm(true); Sound.hush(); show('hud', 'pause'); $('goOn').focus({ preventScroll: true }); }
+// After a break the world waits two seconds (2, 1, go), so that nobody runs into a wall at once. A question, the tutorial and a run with friends go on at once.
+$('pauseBtn').onclick = pause; $('goOn').onclick = () => {
+  mode = 'run'; Sound.calm(R.phase === 'ask'); show('hud'); $('goOn').blur(); if (R.phase !== 'run' || R.coach || R.road || R.turns || R.over > 0) return;
+  R.hold = 2; R.count = 0; R.from = performance.now() - 1000; TS = 0; $('turnPic').hidden = $('turnHow').hidden = true; $('turnWho').textContent = 'Get ready!'; $('turnNum').textContent = 2; $('turn').hidden = false;
+}; $('quit').onclick = () => { postScore(); toMenu(); };
+// Phones close a game that is not on the screen without asking. So the coins and the score of the run are saved when he looks away.
+function keepRun() { if (R && !R.turns && (mode === 'run' || mode === 'pause')) { postScore(); R.posted = false; } save(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); keepRun(); } }); addEventListener('pagehide', keepRun);
+$('view').addEventListener('webglcontextlost', pause); // the phone took the picture away for a moment: the run waits
+// The back button of the phone does not close the game: in a run it is a pause, and everywhere else it goes to the menu. In the menu it leaves, as always.
+let inside = false; function comeIn() { if (inside) return; inside = true; try { history.pushState(null, '', location.href); } catch (e) {} }
+function leaveAll() { if (loadStop) loadStop(); if (S) { S = null; DG.hurt = 0; redden(dragon, false); } if (mode === 'pause') postScore(); if (!DB.cur) addPlayer('Knight'); toMenu(); }
+addEventListener('popstate', () => {
+  inside = false; if (!$('menu').hidden) return; if (mode === 'run') { pause(); return comeIn(); } if (mode === 'show') { endShow(); return comeIn(); } if (!$('gfx').hidden && gfxBack) { gfxBack(); if ($('menu').hidden) comeIn(); return; } leaveAll();
+});
+addEventListener('storage', e => { if (e.key === KEY && e.newValue) { adopt(e.newValue); if (mode === 'menu' && !$('menu').hidden) drawMenu(); } });
 
 // ---------- Controls ----------
 addEventListener('keydown', e => {
@@ -936,7 +968,7 @@ addEventListener('keydown', e => {
   else if (mode === 'show') { if (/^(Enter| |Escape)$/.test(e.key) && !e.repeat) { e.preventDefault(); endShow(); } }
   else if (!$('gfx').hidden && e.key === 'Escape') gfxBack();
   else if (mode === 'pause' && e.key === 'Escape') $('goOn').click();
-  else if (mode === 'scene' && (e.key === 'Enter' || e.key === ' ') && !e.target.closest('button') && !$('nextBtn').hidden) { e.preventDefault(); if (!e.repeat) nextLine(); }
+  else if (mode === 'scene' && (e.key === 'Enter' || e.key === ' ') && !e.target.closest('button') && !$('nextBtn').hidden) { e.preventDefault(); if (!e.repeat && calmTap()) nextLine(); }
 });
 // Swipe to move. Tap the right side for the sword and the left side for the shield, the same sides as the two buttons. A mouse click is always the sword. One finger can make several moves without lifting, if each one has a new direction.
 let sw = null;
@@ -994,12 +1026,13 @@ function frame(t) {
       if (a > .03 && p > (LIGHT > 1 ? .6 : .8)) { renderer.setPixelRatio(p * .75); renderer.setSize(innerWidth, innerHeight, false); } }
     }
   }
-  warm(); update(dt); animeLight(); paintSky(); fxRender(mode === 'pause' ? 0 : dt);
+  warm(); if (later.length) drawLater(); update(dt); animeLight(); paintSky(); fxRender(mode === 'pause' ? 0 : dt);
 }
 
 Sound.set({ vol: DB.vol, on: DB.sound, music: DB.music, voice: DB.voice });
+$('loadBack').onclick = () => { if (loadStop) loadStop(); leaveAll(); };
 function begin() {
-  if (REAL.on) return; REAL.on = 1; actorsReady(); for (const k in REAL.ok) realReady(isNaN(k) ? k : +k);
+  if (REAL.on || lost) return; REAL.on = 1; actorsReady(); for (const k in REAL.ok) realReady(isNaN(k) ? k : +k);
   fxStart(); if (wasSlow && fxAuto()) lighten(1); setTheme(0); renderer.setSize(innerWidth, innerHeight, false); MP.init(); TURNS.init(); toMenu(); $('load').hidden = true; MP.arrive(); requestAnimationFrame(frame); Sound.start(); // plays at once where the browser allows it
 }
 // On a fast line the menu waits a little for the first world's pictures. On a slow line it opens at once with the painted world, and the pictures come when they are ready.

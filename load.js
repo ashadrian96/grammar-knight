@@ -10,8 +10,8 @@ function shapes(set, list) { Object.assign(MESHES, list); if (ALSO[set]) castPie
 // The new bodies and painted faces belong to a set: they come first, then the set itself.
 const ALSO = /*ALSO*/{c_artiea: ['real/artiea_body.js'], c_gold: ['real/gold.js', 'real/gold_body.js'], c_ninja: ['real/ninja.js', 'real/ninja_body.js'], c_panda: ['real/panda_body.js'], princess: ['real/princess.js', 'real/princess_body.js'], c_robot: ['real/robot_body.js'], c_rosa: ['real/rosa.js', 'real/rosa_body.js'], c_wizard: ['real/wizard.js', 'real/wizard_body.js']}/*END*/; // tools/stamp.py writes this list
 function getSet(s, done) {
-  if (hasSet(s) || SHAPES.asked[s]) { if (done) done(); return; } SHAPES.asked[s] = 1; const own = ALSO[s] || [], id = s.replace('c_', ''), last = () => more('shapes/' + s + '.js', -20, done); if (!own.length) return last();
-  let n = own.length; own.forEach(f => more(f, -20, () => { if (--n) return; FACES[id] && FACES[id].d ? FACES[id].wait.then(last) : last(); }));
+  if (hasSet(s) || SHAPES.asked[s]) { if (done) done(); return; } SHAPES.asked[s] = 1; const own = ALSO[s] || [], id = s.replace('c_', ''), last = () => more('shapes/' + s + '.js', -1e9, done); if (!own.length) return last();
+  let n = own.length; own.forEach(f => more(f, -1e9, () => { if (--n) return; FACES[id] && FACES[id].d ? FACES[id].wait.then(last) : last(); }));
 }
 // Runs f as soon as these sets are here.
 function withShapes(sets, f) { sets = sets.filter(s => !hasSet(s)); if (!sets.length) return f(); SHAPES.wait.push({ sets, f }); sets.forEach(s => getSet(s)); }
@@ -19,8 +19,12 @@ function checkWait() { SHAPES.wait = SHAPES.wait.filter(w => { if (!w.sets.every
 // The same with a loading bar on the whole screen.
 function loadThen(sets, f, text = 'Getting the road ready...') {
   sets = sets.filter(s => !hasSet(s)); if (!sets.length) return f(); show(); $('load').hidden = false; const n = sets.length;
-  const t = setInterval(() => up(8 + 88 * sets.filter(hasSet).length / n, text), 150); up(8, text); withShapes(sets, () => { clearInterval(t); $('load').hidden = true; f(); });
+  let have = 0, since = performance.now(), gone = false; const back = $('loadBack'); back.hidden = true; clearInterval(loadThen.t);
+  const t = loadThen.t = setInterval(() => { const k = sets.filter(hasSet).length, now = performance.now(); if (k > have) { have = k; since = now; } const late = now - since > 8000; back.hidden = !late && !(now - since > 3000 && !navigator.onLine); up(8 + 88 * k / n, late || !navigator.onLine ? 'The internet is slow. Please wait...' : text); }, 150);
+  up(8, text); loadStop = () => { gone = true; clearInterval(t); back.hidden = $('load').hidden = true; loadStop = null; };
+  withShapes(sets, () => { if (gone) return; loadStop(); f(); });
 }
+let loadStop = null; // while the loading bar is there: stops the waiting (the button "Back to menu", or the back button of the phone)
 let restIn = false; // true when every file has arrived
 // Everything else, in the order in which it is needed. The big recordings come late, so they do not slow down the models.
 function loadRest(fast) {
