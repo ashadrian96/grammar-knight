@@ -109,7 +109,7 @@ function stand(a, x, z, ry, snap) { const u = a.userData; u.mark = [x, z, ry]; i
 function perform(a, dt, v = {}) {
   const u = a.userData, me = nameOf(a), s = u.s = u.s || { p: new Float32Array(13), v: new Float32Array(13) }, d = Math.min(dt, .033), f = u.face, mood = u.mood || 'calm', talk = v.who === me ? v.level : 0, busy = v.who === me; a.position.y = u.free ? a.position.y : 0;
   // Walk to the mark
-  let walk = 0; if (u.mark && !u.free) { const [x, z, ry] = u.mark, dx = x - a.position.x, dz = z - a.position.z, l = Math.hypot(dx, dz), st = Math.min(l, dt * Math.max(1.2, l * 4.5)); if (l > .02) { a.position.x += dx / l * st; a.position.z += dz / l * st; walk = Math.min(1, l * 1.6); } a.rotation.y += (near(ry, a.rotation.y) - a.rotation.y) * Math.min(1, dt * 8); a.rotation.x = a.rotation.z = 0; }
+  let walk = 0; if (u.mark && !u.free) { const [x, z, ry] = u.mark, dx = x - a.position.x, dz = z - a.position.z, l = Math.hypot(dx, dz), st = Math.min(l, dt * (u.bones ? Math.min(3.1, .35 + Math.sqrt(9 * l)) : Math.max(1.2, l * 4.5))); if (l > .02) { a.position.x += dx / l * st; a.position.z += dz / l * st; walk = Math.min(1, u.bones ? .3 + st / dt / 3.4 : l * 1.6); } const way = near(Math.atan2(dx, dz), ry) - ry, face = u.bones && l > .3 && Math.abs(way) < 2.2 ? ry + way * .8 : ry; /* Sir Leo looks where he goes */ a.rotation.y += (near(face, a.rotation.y) - a.rotation.y) * Math.min(1, dt * 8); a.rotation.x = a.rotation.z = 0; }
   if (u.pace) walk = u.pace; const leo = u.bones ? leoLife(a, u, dt, walk, busy, v) : null; if (leo) walk = leo.walk; // Sir Leo has his own small movements (below)
   // What to do with the arms
   u.beat = (u.beat || 0) - dt; if (busy && u.beat <= 0) { u.beat = rnd01(1, 1.7); const l = (leo ? LEOTALK : TALKS[me]).filter(g => g !== u.now); u.now = l[Math.floor(Math.random() * l.length)]; u.nod = rnd01(-.14, .14); } if (!busy) { u.now = null; if (u.beat < -4.5) { u.beat = rnd01(-1.5, 0); u.nod = Math.random() < .5 ? rnd01(-.3, .3) : 0; } }
@@ -126,7 +126,7 @@ function perform(a, dt, v = {}) {
   if (u.hop) { const h = u.hop, w = .13, air = .28 + h.h * .3; h.t += dt; if (h.t < w) sq -= .16 * Math.sin(h.t / w * 1.57); else if (h.t < w + air) { const k = (h.t - w) / air; up = 4 * h.h * k * (1 - k); sq += .1 * (1 - Math.abs(k * 2 - 1)); if (h.spin) u.g.rotation.y = h.spin * 6.2832 * k; } else { s.v[12] -= 2.6; u.hop = null; u.g.rotation.y = 0; if (h.end) h.end(); } }
   const st = leo ? leo.st : Math.sin(T * 13), step = walk ? Math.abs(st) * (leo ? .035 : .1) * walk : 0, lean = leo ? .3 : 1; if (!(u.hop && u.hop.spin)) u.g.rotation.set(B[0] * lean + walk * .08, B[1] * lean, B[2] * lean + shiver + st * (leo ? .012 : .03) * walk); u.g.position.set(shiver, up + step, 0); u.g.scale.set(1 - sq * .5, 1 + sq, 1 - sq * .5);
   u.head.rotation.set(H[0], H[1], H[2] + shiver); if (u.lL) { u.lL.rotation.x = up > .05 ? -.5 : st * .7 * walk; u.lR.rotation.x = up > .05 ? .35 : -st * .7 * walk; }
-  const e = u.staff && !u.hold && !busy ? .5 : 0; u.aL.rotation.set(L[0] + st * .5 * walk, leo ? leo.ty[0] : 0, L[1]); u.aR.rotation.set(R1[0] - st * .4 * walk, leo ? leo.ty[1] : 0, Math.max(e, R1[1] + (u.staff ? .28 : 0)));
+  const e = u.staff && !u.hold && !busy ? .5 : 0; u.aL.rotation.set(L[0] + st * .5 * walk, leo ? leo.ty[0] : 0, L[1]); u.aR.rotation.set(R1[0] - st * (leo ? .28 : .4) * walk + (leo ? .16 * walk : 0), leo ? leo.ty[1] : 0, Math.max(e, R1[1] + (u.staff ? .28 : 0)));
   if (u.sword) { const A = leo && leo.aim || AIM[u.staff ? 'staff' : up > .1 || R1[1] > 1.4 ? 'cheer' : 'rest']; for (let i = 0; i < 3; i++) u.aim[i] += (A[i] - u.aim[i]) * Math.min(1, dt * 10); grip(u, u.aim, u.guardUp || 0); }
   if (u.fans) { const wide = u.hop || mood === 'joy' || /^(wide|up|a_proud|roar)$/.test(u.hold || ''); wings(u, wide ? 1 : walk > .3 ? .12 : /^(sad|scared|cold|asleep)$/.test(mood) ? .05 : .6, dt, Math.sin(T * (wide ? 9 : 2.1)) * (wide ? .1 : .035)); }
   if (u.cape) u.cape.rotation.x = .12 + Math.sin(T * 2) * .05 + walk * .3 - s.v[12] * .02;
@@ -137,19 +137,24 @@ function perform(a, dt, v = {}) {
 // Sir Leo between the big gestures: he looks around, moves his grip, rolls a shoulder. His steps fit the ground that he covers.
 function leoLife(a, u, dt, walk, busy, v) {
   const l = u.leo = u.leo || { yaw: 0, pitch: 0, look: 1, fid: rnd01(3, 6), kind: 0, ft: 9, ph: 0, st: 0, walk: 0, s: { p: new Float32Array(8), v: new Float32Array(8) }, ty: [0, 0], x: a.position.x, z: a.position.z, ry: a.rotation.y, turn: 0 }, moved = Math.hypot(a.position.x - l.x, a.position.z - l.z), spin = dt > 0 ? Math.abs(near(a.rotation.y - l.ry, 0)) / dt : 0; l.x = a.position.x; l.z = a.position.z; l.ry = a.rotation.y;
-  l.turn += ((spin > .6 && spin < 9 ? .4 : 0) - l.turn) * Math.min(1, dt * 7); const w = Math.max(walk, l.turn > .08 ? l.turn : 0); l.walk += (w - l.walk) * Math.min(1, dt * 14); if (l.walk < .02) l.walk = 0; l.ph += Math.min(dt * 12, Math.max(moved < 1 ? moved * 3.4 : 0, l.walk * dt * 6)); l.st = Math.sin(l.ph) * .8;
+  l.turn += ((spin > .6 && spin < 9 ? .4 : 0) - l.turn) * Math.min(1, dt * 7); const w = Math.max(walk, l.turn > .08 ? l.turn : 0); l.walk += (w - l.walk) * Math.min(1, dt * 14); if (l.walk < .02) l.walk = 0; l.ph += Math.min(dt * 15, Math.max(moved < 1 ? moved * 3.7 / Math.max(.4, l.walk) : 0, moved > .002 ? 0 : l.walk * dt * 6)); l.st = Math.sin(l.ph) * .8;
   // Where he looks when nobody else speaks. Mostly at us; now and then to the side.
   l.look -= dt; if (l.look < 0) { const away = Math.random() < (busy ? .25 : .55); l.look = away ? rnd01(.8, 2) : rnd01(1.6, 3.8); l.yaw = away ? rnd01(.18, busy ? .3 : .55) * (Math.random() < .5 ? -1 : 1) : rnd01(-.05, .05); l.pitch = away ? rnd01(-.1, .07) : 0; }
   l.fid -= dt; l.ft += dt; if (l.fid < 0) { l.fid = rnd01(6, 11); if (!busy && !u.hold && !walk && !v.who) { l.kind = (l.kind + 1 + Math.floor(Math.random() * 2)) % 3; l.ft = 0; } } return l;
 }
 function leoArms(u, l, name, d, talk, br, L, R1, H, B) {
-  const s = l.s, hump = (a, b) => l.ft > a && l.ft < b ? Math.sin((l.ft - a) / (b - a) * Math.PI) ** 2 : 0, act = u.mime = u.mime || { w: { L: 0, R: 0 }, e: { L: .5, R: .5 }, b: [0, 0, 0] }; act.t = T; l.aim = LEOPOSE[name] && LEOPOSE[name].aim;
+  const s = l.s, hump = (a, b) => l.ft > a && l.ft < b ? Math.sin((l.ft - a) / (b - a) * Math.PI) ** 2 : 0, act = u.mime = u.mime || { w: { L: 0, R: 0 }, e: { L: .5, R: .5 }, b: [0, 0, 0], grip: 0, wave: 0, hi: 0, near: 0 }; act.t = T; l.aim = LEOPOSE[name] && LEOPOSE[name].aim;
   ['L', 'R'].forEach((k, i) => { // x and z were moved by perform() towards the old pose. Here they go to his own pose, with the twist and the elbow.
     const g = leoArm(u, name, k), o = i * 4, A = i ? R1 : L, m = i ? 1 : -1, to = g || [.02, 0, .17 * m, .5], beat = talk * (g ? 1 : .35), K = 62, C = 12.5; A[0] = spring(s, o, to[0] + br * .015 - beat * .13, d, K, C); l.ty[i] = spring(s, o + 1, to[1], d, K, C); A[1] = spring(s, o + 2, to[2] + m * beat * .05, d, K, C); act.e[k] = spring(s, o + 3, to[3] + beat * .16, d, K, C); act.w[k] += ((g ? 1 : 0) - act.w[k]) * Math.min(1, d * 7);
   });
   if (l.kind === 0) { const q = hump(0, .9) - .6 * hump(.6, 1.5); L[1] -= .1 * q; L[0] += .16 * q; B[2] += .05 * q; H[2] -= .05 * q; } // rolls his shoulder
   else if (l.kind === 1) { const q = hump(0, 1.5), t = hump(.4, .8) - hump(.8, 1.2); R1[0] -= .34 * q; R1[1] += .1 * t; H[0] += .13 * q; H[1] += .3 * q; } // looks at his sword and moves his grip
   else { const q = hump(0, 1.3); B[0] -= .07 * q; H[0] -= .07 * q; H[2] += .08 * hump(.5, 1.4); L[0] += .12 * q; R1[0] += .1 * q; } // a deep breath: chest out, shoulders back
+  // A friend stands close to his sword: he bends his arm and holds the blade up at his shoulder
+  let close = 0; if (u === hero.userData && !leoArm(u, name, 'R')) for (const o of [princess, wizard, dragon]) if (o && o.visible) { const x = o.position.x - hero.position.x, z = o.position.z - hero.position.z, r = Math.hypot(x, z) - (o === dragon ? 1 : 0); if (x * Math.cos(hero.rotation.y) - z * Math.sin(hero.rotation.y) > -.3 * r) close = Math.max(close, Math.min(1, (2.15 - r) / .3)); }
+  act.near += (close - act.near) * Math.min(1, d * 10); if (act.near > .01) { act.w.R = Math.max(act.w.R, act.near); act.e.R += (1.75 - act.e.R) * act.near; R1[0] += (.12 - R1[0]) * act.near; if (act.near > .25) l.aim = [.1, .9, -.42]; }
+  act.grip = .035 * Math.sin(T * .9) + .02 * Math.sin(T * 2.3 + 1) + (l.kind === 1 ? .4 * (hump(.35, .85) - .7 * hump(.75, 1.25)) : 0); // the sword is never quite still in his hand
+  act.hi += ((name === 'upL' ? 1 : 0) - act.hi) * Math.min(1, d * 7); if (act.hi > .01) { l.ty[0] += .42 * Math.sin(T * 9.5) * act.hi; act.wave = .32 * Math.sin(T * 9.5 - .7) * act.hi; } else act.wave = 0; // he waves
   act.b[0] = B[0] * .8; act.b[1] = B[1] * .8 + H[1] * .28; act.b[2] = B[2] * .8;
 }
 

@@ -83,29 +83,30 @@ function poseBody(u) {
   onBone(b.chest, bV.copy(b.head.position)); u.head.position.set(r.head[0] + bV.x - at.head[0], r.head[1] + bV.y - at.head[1], r.head[2] + bV.z - at.head[2]);
   let fore = 0, aft = 0; for (const s of 'LR') {
     // The arm. The elbow is always a little bent, and more when he runs.
-    const side = s === 'L' ? -1 : 1, a = u['a' + s], hang = clamp01(-bV.set(0, -1, 0).applyQuaternion(a.quaternion).y * 2 - .7), ax = a.rotation.x; let e = u.elbow !== undefined ? u.elbow : .3 + (s === 'L' ? .5 : -.08) * still * hang + (s === 'L' ? .95 : .7) * go * hang + .3 * Math.min(1, Math.abs(ax)) * (hang > .3 ? 1 : .8); const own = act ? act.w[s] : 0; if (own) e = lerp(e, act.e[s], own); if (s === 'L' && gk > .05) e = lerp(e, .35, Math.min(1, gk * 1.6)); r.el[s] += (e - r.el[s]) * q; e = r.el[s];
+    const side = s === 'L' ? -1 : 1, a = u['a' + s], hang = clamp01(-bV.set(0, -1, 0).applyQuaternion(a.quaternion).y * 2 - .7), ax = a.rotation.x; let e = u.elbow !== undefined ? u.elbow : .3 + (s === 'L' ? .5 : -.08) * still * hang + (s === 'L' ? .95 : act ? -.14 : .7) * go * hang + .3 * Math.min(1, Math.abs(ax)) * (hang > .3 ? 1 : .8); const own = act ? act.w[s] : 0; if (own) e = lerp(e, act.e[s], own); if (s === 'L' && gk > .05) e = lerp(e, .35, Math.min(1, gk * 1.6)); r.el[s] += (e - r.el[s]) * q; e = r.el[s];
     const M = m[s]; e = lerp(e, M.e, M.w); qAR.copy(a.quaternion).slerp(M.q, M.w); const rest = (1 - own) * still * hang * (s === 'L' ? 1 - Math.min(1, gk * 3) : 1); if (rest > .01) qAR.multiply(bR.setFromEuler(bE.set(.2 * rest, side * (s === 'L' ? .35 : .1) * rest, side * .03 * rest + br * side * .012)));
     b['ua' + s].quaternion.copy(qCH).multiply(qAR).multiply(r['ua' + s]); bR.setFromAxisAngle(AXX, -e); b['fa' + s].quaternion.copy(r['ua' + s]).invert().multiply(bR).multiply(r['fa' + s]); qAR.multiply(bR); // qAR: the forearm, seen from the whole knight
     if (s === 'R') { // The sword: the wrist turns to it. When he only stands there, the point goes down.
       BLADE.set(0, 1, 0).applyQuaternion(u.sword.quaternion).applyQuaternion(a.quaternion); if (M.w > .01) { bQ.identity().slerp(bR.setFromUnitVectors(BLADE, M.b), M.w); BLADE.applyQuaternion(bQ); u.sword.quaternion.premultiply(bR.copy(a.quaternion)).premultiply(bQ).premultiply(bR.invert()); } if (!u.staff && !u.laser) { const A = AIM.rest, low = ease('low', (act ? 1 : still) * hang * (1 - M.w) * clamp01(1.3 - 5 * (Math.abs(u.aim[0] - A[0]) + Math.abs(u.aim[1] - A[1]))), 7); if (low > .01) { bQ.identity().slerp(bR.setFromUnitVectors(BLADE, POINTDOWN), low); BLADE.applyQuaternion(bQ); u.sword.quaternion.premultiply(bR.copy(a.quaternion)).premultiply(bQ).premultiply(bR.invert()); } }
       // Running: the sword goes with the forearm, up beside the shoulder. It does not hang still in the air while the arm swings.
       const free = u.staff || u.laser ? 0 : go * hang * (1 - M.w); if (free > .01) { bV.set(.3, 0, 1).normalize().applyQuaternion(qAR); BLADE.lerp(bV, .8 * free).normalize(); }
-      bQ.setFromUnitVectors(AXZ, bV.copy(BLADE).applyQuaternion(bR.copy(qAR).invert())); const w = 2 * Math.acos(Math.min(1, Math.abs(bQ.w))); if (w > 1.1) bQ.copy(bR.identity().slerp(bQ, 1.1 / w)); b.haR.quaternion.copy(r.faR).invert().multiply(bQ).multiply(r.faR);
+      bQ.setFromUnitVectors(AXZ, bV.copy(BLADE).applyQuaternion(bR.copy(qAR).invert())); const w = 2 * Math.acos(Math.min(1, Math.abs(bQ.w))); if (w > 1.1) bQ.copy(bR.identity().slerp(bQ, 1.1 / w)); if (!m.on && !u.staff && !u.laser) swordHand(u, r, act, e, dt, first); else b.haR.quaternion.copy(r.faR).invert().multiply(bQ).multiply(r.faR);
       // The edge of the blade is in line with the knuckles
       if (!u.staff && !u.laser) { bX.set(0, 1, 0).applyQuaternion(bQ).applyQuaternion(qAR).addScaledVector(BLADE, -bX.dot(BLADE)).normalize(); bV.crossVectors(bX, BLADE); bM.makeBasis(bX, BLADE, bV); u.sword.quaternion.setFromRotationMatrix(bM).premultiply(bR.copy(a.quaternion).invert()); u.sword.scale.setScalar(.9); }
-    } else b.haL.quaternion.setFromAxisAngle(AXX, -.12 - .25 * own);
+    } else b.haL.quaternion.setFromEuler(bE.set(-.12 - .25 * own, act ? 1.2 * act.hi : 0, act ? act.wave : 0));
     onBone(b['ha' + s], bV.copy(r['palm' + s])); if (s === 'R') { bV.sub(a.position).applyQuaternion(bR.copy(a.quaternion).invert()); if (u.staff) bV.add(u.sword.position).sub(HANDY.set(0, -u.rig.hand, .02)); if (!u.laser) u.sword.position.copy(bV); }
     else strapShield(u, bV, m, Math.max(still, own) * (1 - Math.min(1, gk * 2)), gk);
     // The leg. Running: it reaches less than the old stiff leg, and the heel comes up behind when the knee swings through.
     const l = u['l' + s], lx = l.rotation.x, sp = dt > 0 ? (r.was[s] - lx) / Math.max(dt, .008) : 0; r.was[s] = lx; const k = .16 + 1.5 * clamp01(sp / 8) + .85 * Math.max(0, -lx - .25) * (Math.abs(sp) < 2 ? 1 : .3) + .45 * Math.max(0, lx); r.knee[s] += (Math.min(1.85, k) - r.knee[s]) * Math.min(1, dt * 20); let kn = r.knee[s] + .55 * m.low; const G = m.leg[s], th = lerp((lx < 0 ? lx * .84 : lx * .66) - .3 * m.low, G[0], mw); kn = lerp(kn, G[1], mw);
     qLG.setFromAxisAngle(AXX, th - .06 * go * (1 - mw)).multiply(bR.setFromAxisAngle(AXZ, side * (G[3] * mw - .035))); if (mw > .01) qLG.multiply(bR.setFromAxisAngle(AXY, side * G[4] * mw)); let toe = 0, flat = lerp(Math.max(-.75, Math.min(.5, -(th + kn) * .6)), G[2], mw);
-    if (still > .01) { // Standing: the feet stay where they are, and the legs reach for them
-      const F = s === 'L' ? [-.105, -.03, -.16] : [.185, .075, .5], j = at['ft' + s], l1 = r.len['th' + s], l2 = r.len['sh' + s]; onBone(b.hips, bV.copy(b['th' + s].position)); bW.set(F[0], j[1], j[2] + F[1]).sub(bV); const d = Math.min(l1 + l2 - .002, bW.length()), bend = Math.PI - Math.acos((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2)), lead = Math.acos((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d));
-      bQ.setFromUnitVectors(DOWN, bW.normalize()).multiply(bR.setFromAxisAngle(AXY, F[2])).multiply(bR.setFromAxisAngle(AXX, -lead)); qLG.slerp(bQ, still); kn += (bend - kn) * still; toe = F[2];
+    const sf = still > .999 ? 1 : s === 'L' ? smooth(0, .6, still) : smooth(.35, 1, still), hop = .16 * sf * (1 - sf); // one foot closes after the other
+    if (sf > .01) { // Standing: the feet stay where they are, and the legs reach for them
+      const F = s === 'L' ? [-.105, -.03, -.16] : [.185, .075, .5], j = at['ft' + s], l1 = r.len['th' + s], l2 = r.len['sh' + s]; onBone(b.hips, bV.copy(b['th' + s].position)); bW.set(F[0], j[1] + hop, j[2] + F[1]).sub(bV); const d = Math.min(l1 + l2 - .002, bW.length()), bend = Math.PI - Math.acos((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2)), lead = Math.acos((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d));
+      bQ.setFromUnitVectors(DOWN, bW.normalize()).multiply(bR.setFromAxisAngle(AXY, F[2])).multiply(bR.setFromAxisAngle(AXX, -lead)); qLG.slerp(bQ, sf); kn += (bend - kn) * sf; toe = F[2];
     }
     bV.set(0, -1, 0).applyQuaternion(qLG); const tilt = Math.atan2(bV.z, -bV.y); fore = Math.max(fore, tilt); aft = Math.max(aft, -tilt + kn * .35 * go);
     b['th' + s].quaternion.copy(qHI).multiply(qLG).multiply(r['th' + s]); bR.setFromAxisAngle(AXX, kn); b['sh' + s].quaternion.copy(r['th' + s]).invert().multiply(bR).multiply(r['sh' + s]); qLG.multiply(bR); // qLG: the shin, seen from the whole knight
-    bR.setFromAxisAngle(AXX, flat); if (still > .01) bR.slerp(bQ.copy(qLG).invert().multiply(HQ.setFromAxisAngle(AXY, toe)), still); b['ft' + s].quaternion.copy(r['sh' + s]).invert().multiply(bR);
+    bR.setFromAxisAngle(AXX, flat); if (sf > .01) bR.slerp(bQ.copy(qLG).invert().multiply(HQ.setFromAxisAngle(AXY, toe)), sf); b['ft' + s].quaternion.copy(r['sh' + s]).invert().multiply(bR);
   }
   // The cloth in front and at the back lies on the leg that is furthest out, and falls back a little late
   for (const [k, to, d] of [['clF', fore, -1], ['clB', aft, 1]]) { const w = Math.min(.75 + .5 * mw, Math.max(0, to - .1) * (d > 0 ? .6 : 1)) + .03 * Math.sin(T * 2.1 + d) * still + .05 * go; r.l[k] = r.l[k] === undefined || w > r.l[k] ? w : r.l[k] + (w - r.l[k]) * Math.min(1, dt * 9); b[k].quaternion.setFromAxisAngle(AXX, d * r.l[k]); }
@@ -244,15 +245,16 @@ function headLife(u, r, dt) {
 function weightOn(u) { return .22 + .78 * Math.tanh(3.2 * Math.sin(T * .43 + 1.2) + 1.1 * Math.sin(T * .27)); }
 // When his left hand comes to the middle, the shield stays on his forearm, near the elbow, and does not cover him: it swings back, so that the talking hand is seen from the side too.
 const sB = new THREE.Vector3(), sC = new THREE.Vector3();
-function shieldBack(b, v, k) { onBone(b.haL, sB.set(0, -.07, 0)); onBone(b.uaL, sC.set(0, 0, 0)); const q = k * clamp01((sB.x - sC.x + .08) / .16 + clamp01((sB.y - sC.y + .1) / .3) * .5); if (q > 0) { onBone(b.faL, sC.set(0, 0, 0)); v.x += (sC.x - sB.x - .02) * q; v.y += (sC.y - sB.y - .24) * q; v.z += (sC.z - sB.z - .2) * q; } }
+function shieldBack(b, v, k) { onBone(b.haL, sB.set(0, -.07, 0)); onBone(b.uaL, sC.set(0, 0, 0)); const q = k * clamp01((sB.x - sC.x + .08) / .16 + clamp01((sB.y - sC.y + .1) / .3) * .5); if (q > 0) { onBone(b.faL, sC.set(0, 0, 0)); v.x += (sC.x - sB.x - .02) * q; v.y += (sC.y - sB.y - .24) * q; v.z += (sC.z - sB.z - .2) * q; }
+  onBone(b.haL, sB.set(0, 0, 0)); onBone(b.uaL, sC.set(0, 0, 0)); const up = k * clamp01((sB.y - sC.y - .02) / .2); if (up > 0) { onBone(b.faL, sC.set(0, 0, 0)); v.x += (sC.x - .1 - v.x) * up; v.y += (sC.y - .27 - v.y) * up; v.z += (sC.z - .2 - v.z) * up; } } // a raised hand: the shield slides down to the elbow, so that we see him wave
 // Where each hand goes, measured from its shoulder: [out, up, forward]; then where the elbow points: [out, up, forward]; aim: where the blade points.
 // A hand that is not named here hangs at his side. h, b: head and lean, instead of the ones in GESTURES.
 const LEOPOSE = {
-  chest: { L: [-.2, -.2, .24, .8, -.7, -.2], h: [.03, .05, .05] }, open: { L: [.05, -.24, .38, .5, -1, -.5], R: [.13, -.46, .24, .6, -.6, -.6] }, offer: { L: [.02, -.2, .42, .5, -1, -.3], h: [.03, 0, -.05] }, firm: { L: [-.02, -.12, .33, .6, -1, -.2], h: [-.03, 0, 0] },
-  wide: { L: [.38, -.2, .28, .5, -1, -.5], R: [.36, -.26, .26, .5, -1, -.5], aim: [.62, .6, .4] }, shrug: { L: [.24, -.3, .28, .5, -1, -.6], R: [.2, -.4, .26, .6, -1, -.6], aim: [.62, -.3, .6] }, think: { L: [-.19, .115, .25, .55, -1, .1], h: [.05, -.14, .1] },
-  clasp: { L: [-.19, -.32, .27, .9, -.5, -.3], h: [.05, 0, .08] }, hips: { L: [.0, -.43, .1, 1, .1, -.5], b: [-.05, 0, 0] }, hug: { L: [-.27, -.2, .24, .7, -1, 0], R: [-.16, -.31, .26, .7, -1, -.1], aim: [.55, -.5, .6] },
-  point: { R: [-.02, -.02, .6, .4, -1, 0], aim: [.05, .08, 1] }, pointL: { L: [-.04, -.02, .6, .4, -1, 0] }, up: { R: [.16, .5, .2, 1, -.2, .2], aim: [.3, .95, .1] }, upL: { L: [.14, .26, .3, .5, -1, .1] },
-  back: { L: [.06, -.14, .38, .5, -1, -.2], R: [.12, -.24, .34, .6, -1, -.4], aim: [.4, .75, .5] }, a_proud: { L: [.0, -.43, .1, 1, .1, -.5], R: [.16, .5, .2, 1, -.2, .2], aim: [.3, .95, .1] }, a_reach: { L: [-.06, .02, .58, .4, -1, 0] }, a_ow: { L: [.0, .28, .28, .6, -.8, .4], R: [.06, .24, .3, .6, -.8, .4], aim: [.35, .9, -.2] }
+  chest: { L: [-.2, -.2, .24, .8, -.7, -.2], h: [.03, .05, .05] }, open: { L: [.05, -.24, .38, .5, -1, -.5], R: [.13, -.46, .24, .6, -.6, -.6], aim: [.3, -.35, .9] }, offer: { L: [.02, -.2, .42, .5, -1, -.3], h: [.03, 0, -.05] }, firm: { L: [-.02, -.12, .33, .6, -1, -.2], h: [-.03, 0, 0] },
+  wide: { L: [.38, -.2, .28, .5, -1, -.5], R: [.36, -.26, .26, .5, -1, -.5], aim: [.7, .25, .6] }, shrug: { L: [.24, -.3, .28, .5, -1, -.6], R: [.2, -.4, .26, .6, -1, -.6], aim: [.35, .05, .9] }, think: { L: [-.19, .115, .25, .55, -1, .1], h: [.05, -.14, .1] },
+  clasp: { L: [-.19, -.32, .27, .9, -.5, -.3], h: [.05, 0, .08] }, hips: { L: [.0, -.43, .1, 1, .1, -.5], b: [-.05, 0, 0] }, hug: { L: [-.27, -.2, .24, .7, -1, 0], R: [-.02, -.54, .18, .5, -.4, -1], aim: [.22, -.6, .75] },
+  point: { R: [.1, -.2, .47, .5, -1, -.1], aim: [.12, 0, 1] }, pointL: { L: [-.04, -.02, .6, .4, -1, 0] }, up: { R: [.33, .4, .2, .5, -1, .1], aim: [.12, 1, .12] }, upL: { L: [.27, .35, .14, .7, -1, -.1] },
+  back: { L: [.06, -.14, .38, .5, -1, -.2], R: [.12, -.24, .34, .6, -1, -.4], aim: [.4, .75, .5] }, a_proud: { L: [.0, -.43, .1, 1, .1, -.5], R: [.33, .4, .2, .5, -1, .1], aim: [.12, 1, .12] }, a_reach: { L: [-.06, .02, .58, .4, -1, 0] }, a_ow: { L: [.0, .28, .28, .6, -.8, .4], R: [.06, .24, .3, .6, -.8, .4], aim: [.35, .9, -.2] }
 };
 const LEOTALK = ['chest', 'open', 'offer', 'firm', 'shrug', 'open', 'offer'], armDone = {};
 // The turns of the arm joint and the elbow that bring the hand to its place
@@ -260,4 +262,24 @@ function leoArm(u, name, s) {
   const id = name + s; if (id in armDone) return armDone[id]; const g = LEOPOSE[name] && LEOPOSE[name][s]; if (!g) return armDone[id] = null;
   const at = u.bones.at, L = (a, b) => Math.hypot(...at[a].map((v, i) => v - at[b][i])), l1 = L('ua' + s, 'fa' + s), l2 = L('fa' + s, 'ha' + s) + .07, m = s === 'L' ? -1 : 1, t = new THREE.Vector3(g[0] * m, g[1], g[2]), d = Math.min(t.length(), l1 + l2 - .01), e = Math.PI - Math.acos(Math.max(-1, (l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2)));
   const base = (a, b) => { const x = a.clone().normalize(), y = b.clone().addScaledVector(x, -b.dot(x)).normalize(); return new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)); }, q = base(t, new THREE.Vector3(g[3] * m, g[4], g[5])).multiply(base(new THREE.Vector3(0, -l1 - l2 * Math.cos(e), l2 * Math.sin(e)), DOWN).transpose()), r = new THREE.Euler().setFromRotationMatrix(q); return armDone[id] = [r.x, r.y, r.z, e];
+}
+
+// The sword hand. The forearm rolls and the wrist bends to bring the blade where it should point, but only as far as a real wrist can: the blade goes the rest of the way with the arm.
+const WRIST = { out: 1.35, inn: 1.25, along: -.87, back: .5 };
+function swordHand(u, r, act, e, dt, first) {
+  const b = r.b, l = r.l; keepClear(u, r); bV.copy(BLADE).applyQuaternion(bR.copy(qAR).invert()); const flat = Math.hypot(bV.x, bV.z), roll = Math.max(-WRIST.inn, Math.min(WRIST.out, Math.atan2(bV.x, bV.z))); // against the forearm: the roll, and how far the blade leans along it
+  if (first || l.roll === undefined) l.roll = roll; l.roll += (roll - l.roll) * Math.min(1, dt * 16 * Math.min(1, flat * 1.6)); const live = act ? act.grip : 0, turn = l.roll + live, tip = Math.max(WRIST.along, Math.min(WRIST.back, Math.atan2(bV.y, Math.max(.02, flat * Math.cos(roll - Math.atan2(bV.x, bV.z)))))) + live * .3;
+  BLADE.set(Math.sin(turn) * Math.cos(tip), Math.sin(tip), Math.cos(turn) * Math.cos(tip)).applyQuaternion(qAR); // the blade, seen from the whole knight
+  bR.setFromAxisAngle(AXX, -e).multiply(HQ.setFromAxisAngle(AXY, turn * .7)); b.faR.quaternion.copy(r.uaR).invert().multiply(bR).multiply(r.faR); bQ.setFromAxisAngle(AXY, turn * .3).multiply(HQ.setFromAxisAngle(AXX, -tip)); b.haR.quaternion.copy(r.faR).invert().multiply(bQ).multiply(r.faR);
+  bQ.premultiply(HQ.setFromAxisAngle(AXY, turn * .7)); // the hand against the forearm that has not rolled: the edge follows the knuckles
+}
+// The blade keeps away from himself and from his friends: every ball that it would touch pushes it aside. [height, size] for the balls of the others.
+const BALLS = { princess: [[.2, .9], [.9, .74], [1.6, .76]], wizard: [[.2, .9], [1, .9], [1.7, 1]], dragon: [[.5, 1.35], [1.5, 1.25], [2.6, 1.3]] }, kA = new THREE.Vector3(), kB = new THREE.Vector3(), kH = new THREE.Vector3(), kM = new THREE.Matrix4();
+function keepClear(u, r) {
+  onBone(r.b.haR, kH.set(0, 0, 0)); const off = (x, y, z, size) => { kA.set(x, y, z).sub(kH); const t = Math.max(.12, Math.min(1.12, kA.dot(BLADE))); kB.copy(BLADE).multiplyScalar(t).sub(kA); const d = kB.length(); if (d < size && d > 1e-4) BLADE.addScaledVector(kB, (size - d) / d / Math.max(.35, t)).normalize(); };
+  const others = mode !== 'run' && u === hero.userData ? [['princess', princess], ['wizard', wizard], ['dragon', dragon]].filter(([, a]) => a && a.visible && Math.hypot(a.position.x - hero.position.x, a.position.z - hero.position.z) < 3) : []; if (others.length) kM.copy(u.g.matrixWorld).invert();
+  const h = u.head.position; for (let i = 0; i < 3; i++) {
+    for (const [n, a] of others) for (const [y, size] of BALLS[n]) { kA.set(0, y, 0); a.localToWorld(kA).applyMatrix4(kM); off(kA.x, kA.y, kA.z, size * a.scale.x); }
+    onBone(r.b.shR, kB.set(0, 0, 0)); off(kB.x, kB.y, kB.z, .15); off(0, 1.35, 0, .24); off(0, 1.05, 0, .24); off(h.x, h.y + .34, h.z - .08, .4);
+  }
 }
