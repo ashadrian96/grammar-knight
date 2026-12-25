@@ -147,7 +147,8 @@ ol.board .s{font:400 24px var(--big);font-variant-numeric:tabular-nums}ol.board 
 @media(max-height:560px){#menu h1{font-size:46px}#menu .sub{margin:6px 0 8px;font-size:18px}#menu nav{display:grid;grid-template-columns:1fr 1fr;width:min(440px,70vw)}#menu nav .btn,#menu nav .btn:first-child{font-size:18px;min-height:46px;padding:5px 12px 9px}#talk{min-height:120px;padding-top:20px}}
 @media(max-height:430px){#menu{padding-top:12px;padding-bottom:12px}#menu nav{gap:7px}}@media(max-height:430px) and (min-width:600px){#menu nav{grid-template-columns:repeat(3,1fr);width:min(620px,92vw)}#menu nav .btn,#menu nav #addBtn{padding:5px 9px 9px;font-size:17px}}
 /* Low screens: the button to go on is always in view. A small phone held upright has no room for the last menu button */
-@media(max-height:560px){#players .in>.row.end,#result .in>.row.end{position:sticky;bottom:-18px;z-index:1;margin:0 -18px -18px;padding:8px 18px 12px;background:var(--paper);box-shadow:0 -5px 9px -4px #0b143c4d}}
+#result .in>.row.end{position:sticky;bottom:-18px;z-index:1;margin:0 -18px -18px;padding:8px 18px 16px;background:var(--paper)}
+@media(max-height:560px){#players .in>.row.end{position:sticky;bottom:-18px;z-index:1;margin:0 -18px -18px;padding:8px 18px 12px;background:var(--paper)}#players .in>.row.end,#result .in>.row.end{box-shadow:0 -5px 9px -4px #0b143c4d}}
 @media(max-height:660px) and (max-width:599px){#addBtn{display:none}}
 /* The voice is still on its way */
 #again::before{content:'';display:none;width:1.1em;height:1.1em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%232456c9' d='M3 9v6h4l6 5V4L7 9zm13-1v8a5 5 0 0 0 0-8z'/%3E%3C/svg%3E") center/contain no-repeat}.voicelate #again::before{display:inline-block;animation:late 1s infinite}@keyframes late{50%{transform:scale(1.35);opacity:.45}}@media(prefers-reduced-motion:reduce){.voicelate #again::before{animation:none}}
