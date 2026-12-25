@@ -643,9 +643,15 @@ function layRoad(at) {
   });
   const gw = s + n * gap + v * .5 + ASKD; R.segEnd = gw + v * 1.9 + 6; return gw;
 }
-// The last gate of a chapter brings back the rule that the pupil got wrong, in a new sentence.
+// Some gates bring back a rule that the pupil got wrong, in a new sentence: in the story the last gate (and the one before it, if two rules were wrong), in the endless run every fourth question.
+// A mistake is mended (m.ok) when that new sentence was right. A new mistake with the same rule takes its place.
+function toMend() {
+  const open = R.chMiss.filter(m => !m.ok); if (!open.length || R.safe) return null;
+  if (!R.story) return R.asked % 4 === 3 ? open[0] : null;
+  return R.n === PER - 1 ? open[open.length - 1] : R.n === PER - 2 && open.some(m => m.q.tip !== open[0].q.tip) ? open[0] : null;
+}
 function placeGate() {
-  const g = R.gate; if (!g.q) g.q = nextQuestion(); const m = R.story && R.n === PER - 1 && !R.safe && R.chMiss[R.chMiss.length - 1];
+  const g = R.gate; if (!g.q) g.q = nextQuestion(); const m = toMend(); g.mend = m;
   if (m) { const b = P.bags[g.q.key] = P.bags[g.q.key] || [], t = twin(m.q); if (!b.includes(g.q.i)) b.push(g.q.i); g.q = t; (R.past = R.past || []).push(t); P.bags[t.key] = (P.bags[t.key] || []).filter(i => i !== t.i); R.again = 1; save(); }
   g.words = shuffle([g.q.a, g.q.w1, g.q.w2]); g.words.forEach((w, i) => sign(i, w)); gates.visible = true;
 }
@@ -702,12 +708,12 @@ function judge() {
   if (R.safe) { R.safe = 0; R.wait = 2.8; quiz.className = 'good'; addCoins(5); Sound.fx('right'); burst(x, 2, 0, ['#ffe14d', '#fff', '#7dff9a', '#6fd6ff'], 30, 8); $('tip').innerHTML = '<b>You are ready!</b>Now the clock is on, and Grumble fights back.'; Sound.say(full(q)); }
   else if (ok) {
     R.right++; R.chRight++; R.streak++; const b = R.dash && R.streak > 1 ? R.bonus : 0; // the first right answer has no speed bonus, so a fast guess does not pay
-     const pay = Math.min(PAY, R.streak), had = R.coins; R.score += 200 * pay + b; addCoins(10 * pay); R.wait = 2; quiz.className = 'good'; Sound.fx('right'); burst(x, 2, 0, ['#ffe14d', '#fff', '#7dff9a', '#6fd6ff'], 30, 8);
+     const pay = Math.min(PAY, R.streak), had = R.coins; R.score += 200 * pay + b; addCoins(10 * pay); if (g.mend) { g.mend.ok = 1; if (!R.story) addCoins(20); } R.wait = g.mend ? 2.6 : 2; quiz.className = 'good'; Sound.fx('right'); burst(x, 2, 0, ['#ffe14d', '#fff', '#7dff9a', '#6fd6ff'], 30, 8);
     let m = `You get ${R.coins - had} coins` + (b ? ` and ${b} points for speed.` : '.'); if (R.streak % 3 === 0 && R.hearts < MAXH) { R.hearts++; Sound.fx('heart'); m = `You get a heart back and ${R.coins - had} coins.`; }
-    $('tip').innerHTML = `<b>${R.streak > 1 ? `Correct! ${R.streak} in a row!` : pick(['Correct!', 'Well done!', 'Great job!', 'Brilliant!'])}</b>${m}`; Sound.say(full(q));
+    $('tip').innerHTML = `<b>${g.mend ? 'You fixed it!' : R.streak > 1 ? `Correct! ${R.streak} in a row!` : pick(['Correct!', 'Well done!', 'Great job!', 'Brilliant!'])}</b>${m}`; Sound.say(full(q));
     HA.slash = SLASH; if (!hero.userData.laser) Sound.fx('slash'); const end = R.story && R.n >= PER, last = end && R.chRight >= NEED && strong(R.form); if (last) R.wait = 3; else if (end) moreGate(); R.spin = hero.userData.laser ? 0 : .62; if (R.y <= 0) { R.vy = 9; R.y = .02; } if (R.story) R.stars = Math.min(PER, (R.stars || 0) + 1); starShot(x, 1.6, -1, () => { wound(2, last); hurtDragon(true); if (last && hero.userData.laser) boom(dragon.position.x, dragon.position.y + 2.4, dragon.position.z + 1.2, 3); });
   } else {
-    R.streak = 0; R.hearts--; HA.red = RED; const say = plain(TIPS[q.tip]), c = Sound.clips[say], long = c && DB.voice && DB.sound ? (c[2] - c[1]) / .94 : say.split(' ').length * .34; R.wait = Math.max(3.8, .9 + long + .8); R.moss = { t: .9, say }; quiz.className = 'bad'; Sound.fx('wrong'); if (!calmMotion) shake = .5; burst(x, 2, 0, ['#e33a36', '#888'], 26, 7); R.trip = .8;
+    R.streak = 0; R.hearts--; HA.red = RED; const say = plain(TIPS[q.tip]), c = Sound.clips[say], long = c && DB.voice && DB.sound ? (c[2] - c[1]) / .94 : say.split(' ').length * .34; R.wait = Math.max(3.8, .9 + long + .8); R.moss = { t: .9, say }; quiz.className = 'bad'; if (g.mend) g.mend.ok = 1; Sound.fx('wrong'); if (!calmMotion) shake = .5; burst(x, 2, 0, ['#e33a36', '#888'], 26, 7); R.trip = .8;
     const seen = { q, s: q.s, a: q.a, bad: mine, tip: TIPS[q.tip] }; R.miss.push(seen); R.chMiss.push(seen); { const b = P.bags[q.key] = P.bags[q.key] || []; if (!b.includes(q.i)) b.unshift(q.i); } save();
     $('tip').innerHTML = `<b>Not quite!</b>Wizard Moss: ${paint(TIPS[q.tip])}`; if (R.hearts <= 0) R.over = R.wait; else if (R.story && R.n >= PER) moreGate(); // only a right answer ends the last fight
   }
