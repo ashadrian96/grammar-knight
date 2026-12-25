@@ -596,14 +596,19 @@ const NEED = 4, QT = [0, 8, 6.5, 5], START = [0, 15, 17.5, 20], GROW = [0, .17, 
 const topSpeed = (n = R.n) => R.road ? Math.min(TOP[R.road], START[R.road] + n * 9 * GROW[R.road]) : Math.min(TOP[R.std], START[R.std] + (R.story ? R.ch : 0) + R.secs * GROW[R.std]); // with friends: the same for everybody at the same gate
 const fresh = (story, ch) => ({ story, ch, std: P.std, score: 0, coins: 0, right: 0, asked: 0, hearts: MAXH, streak: 0, miss: [], slain: 0, blocked: 0, secs: 0, pow: {}, armour: 0, clue: 0, gh: GHP });
 // friends: { road, seed } when friends run together (multi.js). road: the Standard of the road. seed: makes the same road on every device.
-function newRun(story, ch, friends) { R = Object.assign(fresh(story, ch), friends); if (story) startScene(CHAPTERS[ch], ch, `Chapter ${ch + 1}: ${THEMES[ch].name}`, () => beginRun(ch)); else beginRun(ch); }
+// The very first play: he runs first. R.intro 1: the five obstacles, without Grumble, who comes only in the story. 2: the story, the lesson, then the run goes on with the safe gate.
+// P.ran is saved: undefined: never. 1: he has done the five obstacles, so this opening never comes back (P.coached starts again when all hearts are lost). 2: he also knows them in the real run, or he pressed Hide tutorial.
+const firstPlay = ch => ch === 0 && !P.ran && P.coached === undefined && !Object.keys(P.learned).length;
+function introDone() { R.intro = 2; R.out = 0; P.ran = P.coached ? 2 : 1; save(); mode = 'result'; arc.visible = dome.visible = rim.visible = false; Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); flash(); chapterStory(0); } // not 'run' while the story is still loading
+function chapterStory(ch) { startScene(CHAPTERS[ch], ch, `Chapter ${ch + 1}: ${THEMES[ch].name}`, () => beginRun(ch)); }
+function newRun(story, ch, friends) { R = Object.assign(fresh(story, ch), friends); if (story && firstPlay(ch)) { R.intro = 1; beginRun(ch); } else if (story) chapterStory(ch); else beginRun(ch); }
 function newRunQuick(ch) { R = fresh(true, ch); beginRun(ch); }
 function beginRun(ch) {
   if (![...roadSets(ch), ...wearSets(P.eq)].every(hasSet)) return loadThen([...roadSets(ch), ...wearSets(P.eq)], () => beginRun(ch));
-  stopShow(); wizard.visible = princess.visible = false; flash(); Sound.hush(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: 0, chMiss: [], wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], coach: '', look: 0, secs: 0, dx: 0, dy: 9, spit: 0, stars: 0, spin: 0, flee: 0, moss: null, again: 0 });
+  stopShow(); wizard.visible = princess.visible = false; flash(); Sound.hush(); mode = 'run'; TS = 1; shots.length = 0; Object.assign(R, { ch, d: 0, lane: 1, x: 0, y: 0, vy: 0, slide: 0, inv: 0, trip: 0, phase: 'run', segEnd: 0, gate: null, next: null, n: 0, chRight: 0, chCoins: R.intro === 2 ? R.chCoins : 0, chMiss: [], wait: 0, q: 0, dash: false, over: 0, step: 0, gh: GHP, lag: GHP, tut: [], coach: '', look: 0, secs: 0, dx: 0, dy: 9, spit: 0, stars: 0, spin: 0, flee: 0, moss: null, again: 0 });
   Object.assign(DG, { hurt: 0, red: 0, ko: 0, bump: false }); Object.assign(HA, { red: 0, slash: 0, block: 0, k: 0 }); teach(P.coached || R.road ? 0 : 1); coach(''); liveStart(); R.safe = R.story || R.teach ? 1 : 0; R.back = 0; R.sp = topSpeed() * .7;
-  setTheme(ch); clearAll(); scenery(0); dress(); setCam('run'); Sound.music(ch); Sound.calm(false); $('quiz').hidden = true; R.gate = segment(); placeGate(); show('hud'); hudKey = ''; hud();
-  dragon.visible = true; dragon.scale.setScalar(1.15); if (document.activeElement) document.activeElement.blur(); if (R.road) { R.hold = 3; R.count = 0; TS = 0; } else if (!R.teach) hint(R.safe ? 'Warm up! The first gate is safe.' : THEMES[ch].name, 2.4);
+  setTheme(ch); clearAll(); scenery(0); dress(); setCam('run'); Sound.music(ch); Sound.calm(false); $('quiz').hidden = true; R.gate = segment(); if (R.intro !== 1) placeGate(); $('boss').hidden = R.intro === 1; show('hud'); hudKey = ''; hud();
+  dragon.visible = R.intro !== 1; dragon.scale.setScalar(1.15); if (document.activeElement) document.activeElement.blur(); if (R.road) { R.hold = 3; R.count = 0; TS = 0; } else if (!R.tut.length) hint(R.safe ? 'Warm up! The first gate is safe.' : THEMES[ch].name, 2.4); if (R.intro === 2) R.intro = 0;
 }
 let hintT = 0; function hint(t, s) { $('hint').textContent = hero.userData.laser ? t.replace('sword', 'laser') : t; $('hint').hidden = false; hintT = s; }
 
@@ -618,14 +623,14 @@ function segment() {
   const k = R.segEnd ? R.n + 1 : 0, dice = Math.random; let w;
   if (R.road) { let s = (R.seed + k * 7919) % 2147483646 + 1; Math.random = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 5; i++) Math.random(); }
   try { w = layRoad(k); } finally { Math.random = dice; }
-  return { w, q: R.turns && k ? null : nextQuestion() }; // taking turns: the player who comes next gets his own question (placeGate)
+  return { w, q: R.intro === 1 || R.turns && k ? null : nextQuestion() }; // taking turns: the player who comes next gets his own question (placeGate)
 }
 function layRoad(at) {
-  const std = R.road || R.std, v = topSpeed(R.road ? at : undefined) + 1.5, gap = Math.max(17, v * (ROWT[std] - Math.min(.2, R.asked * .025))), first = !R.segEnd, s = R.segEnd + (first ? 34 : 4), n = R.teach && first ? 6 : R.safe && first ? 2 : ROWN[std], bag = k => shuffle(ROWS[k][std]);
-  const m = bag('move'), a = bag('sword'), b = bag('shield'), rows = R.teach && first ? ['.W.', 'LLL', 'HHH', 'FFF', 'BBB', 'C.C'] : R.safe && first ? ['...', '...'] : [...shuffle([a[0], b[0], m[0], m[1]]), ...shuffle([m[2], pick([a[1], b[1]]), m[3]])].slice(0, n), pr = 1 + Math.floor(Math.random() * (n - 1));
+  const std = R.road || R.std, v = topSpeed(R.road ? at : undefined) + 1.5, gap = Math.max(17, v * (ROWT[std] - Math.min(.2, R.asked * .025))), first = !R.segEnd, tutor = R.teach && first && !(P.ran && P.coached === undefined), s = R.segEnd + (first ? 34 : 4), n = tutor ? (R.intro ? 5 : 6) : R.safe && first ? 2 : ROWN[std], bag = k => shuffle(ROWS[k][std]);
+  const m = bag('move'), a = bag('sword'), b = bag('shield'), rows = tutor ? ['.W.', 'LLL', 'HHH', 'FFF', 'BBB', 'C.C'].slice(0, n) : R.safe && first ? ['...', '...'] : [...shuffle([a[0], b[0], m[0], m[1]]), ...shuffle([m[2], pick([a[1], b[1]]), m[3]])].slice(0, n), pr = 1 + Math.floor(Math.random() * (n - 1));
   rows.forEach((row, r) => {
-    const w = s + r * gap + (r && R.teach && first ? 8 : 0), free = [];
-    if (R.teach && first && r < 5) R.tut.push({ w, k: ['move', 'jump', 'duck', 'sword', 'shield'][r] });
+    const w = s + r * gap + (r && tutor ? 8 : 0), free = [];
+    if (tutor && r < 5) R.tut.push({ w, k: ['move', 'jump', 'duck', 'sword', 'shield'][r] });
     [...row].forEach((c, i) => {
       const x = (i - 1) * LANE;
       if (c === 'L') spawn('low' + TH, w, x, 0, { type: 'low', shadow: 2 });
@@ -773,16 +778,17 @@ function didIt(k) { if (R && R.live) return liveDid(k); if (!R || R.coach !== k)
 
 // The button "Hide tutorial" is there for as long as the tutorial is. It hides it for this run. The obstacle in front cannot hit the pupil.
 function teach(on) { R.teach = on; $('hideTut').hidden = !on && !R.live; }
-function hideTutorial() { if (mode === 'run' && R.live) { P.met = 1; save(); liveStart(); $('hideTut').blur(); return; } if (mode !== 'run' || !R.teach) return; teach(0); P.coached = 1; save(); R.tut = []; R.coach = ''; coach(''); TS = Math.max(TS, .6); if (R.phase === 'run') { Sound.hush(); R.inv = Math.max(R.inv, 1.4); hint('Now run!', 1); } $('hideTut').blur(); }
+function hideTutorial() { if (mode === 'run' && R.live) { P[R.road ? 'met' : 'ran'] = R.road ? 1 : 2; save(); liveStart(); $('hideTut').blur(); return; } if (mode !== 'run' || !R.teach) return; teach(0); P.coached = 1; save(); R.tut = []; R.coach = ''; coach(''); TS = Math.max(TS, .6); if (R.phase === 'run') { Sound.hush(); R.inv = Math.max(R.inv, 1.4); hint('Now run!', 1); } $('hideTut').blur(); }
 $('hideTut').onclick = hideTutorial;
 
 // ---------- First run with friends: the same pop-ups, but the game never stops ----------
+// Also in the story after the very first lesson (P.ran 1): there each move is shown until it has worked once, because the pupil learned it some minutes ago.
 // Each one comes early ("Get ready...") for the next thing in the pupil's lane, and says NOW! when the move works.
 // P.known: how many times this player has done each move at the right time. After two times it has no pop-up. A hit brings it back.
-const LIVEFOR = { wall: 'move', low: 'jump', high: 'duck', foe: 'sword', crate: 'sword', ball: 'shield' }, LIVEALL = ['move', 'jump', 'duck', 'sword', 'shield', 'pick', 'go'], SOON = 3.2, NOW = { jump: .61, duck: .64, sword: 0, shield: .78 }, /* seconds before it arrives: a move made at once works, and so does one made a little later */ knows = k => (P.known[k] || 0) > (k === 'pick' || k === 'go' ? 0 : 1);
+const LIVEFOR = { wall: 'move', low: 'jump', high: 'duck', foe: 'sword', crate: 'sword', ball: 'shield' }, LIVEALL = ['move', 'jump', 'duck', 'sword', 'shield', 'pick', 'go'], SOON = 3.2, NOW = { jump: .61, duck: .64, sword: 0, shield: .78 }, /* seconds before it arrives: a move made at once works, and so does one made a little later */ knows = k => (P.known[k] || 0) > (k === 'pick' || k === 'go' || !R.road ? 0 : 1);
 let liveAt = { k: '', now: false };
 function liveStart() {
-  R.live = R.road && P.coached === undefined && !P.met ? 1 : 0; liveAt = { k: '', now: false }; coach(''); if (R.road) $('hideTut').hidden = !R.live; if (R.live) P.known = P.known || {};
+  R.live = (R.road ? P.coached === undefined && !P.met : R.story && P.ran === 1 && !R.teach) ? 1 : 0; liveAt = { k: '', now: false }; coach(''); if (R.road || R.live) $('hideTut').hidden = !R.live; if (R.live) P.known = P.known || {};
   const t = byTouch, how = [['&#8592; &#8594;', 'move'], ['&#8593;', 'jump'], ['&#8595;', 'slide'], [t ? 'Left side' : 'F', 'shield'], [t ? 'Right side' : 'Space', hero.userData.laser ? 'laser' : 'sword']];
   $('turnHow').hidden = !R.live; $('turnHow').innerHTML = `<b>${t ? 'Swipe' : 'Press'}</b>` + how.slice(0, 3).map(liveRow).join('') + (t ? '<b>Tap</b>' : '') + how.slice(3).map(liveRow).join('');
 }
@@ -793,7 +799,7 @@ function liveShow(k, now, side = 0) {
   if (side && !byTouch) $('coachKeys').innerHTML = `<kbd>${side < 0 ? '\u2190' : '\u2192'}</kbd>`; $('coachStage').textContent = k === 'pick' || k === 'go' ? '' : now ? 'NOW!' : 'Get ready...'; liveAt = { k, now, id };
 }
 function liveStep() {
-  if (R.hold > 0 || R.over > 0) return liveShow('');
+  if (R.hold > 0 || R.over > 0 || !R.road && R.phase !== 'run') return liveShow('');
   if (R.phase === 'ask') { const k = R.dash ? '' : !R.chose && !knows('pick') ? 'pick' : R.chose && !knows('go') ? 'go' : ''; return liveShow(k, false); }
   if (R.phase !== 'run') return liveShow('');
   // The nearest thing in this lane
@@ -804,7 +810,7 @@ function liveStep() {
   const beside = l => live.some(x => LIVEFOR[x.type] && !x.gone && x.w - R.d > -1.4 && x.w - R.d < R.sp * .3 && Math.abs(x.x - (l - 1) * LANE) < 1), way = side ? [a + side] : [a - 1, a + 1]; if (e.w - R.d > R.sp * .5 && way.some(beside)) return liveShow(''); liveShow('move', true, side); liveAt.e = e;
 }
 function liveDid(k) { if (liveAt.k !== k || !liveAt.now && k !== 'pick' && k !== 'go') return; liveKnow(k); if (R.phase === 'run') { Sound.fx('coin'); hint('Great!', .8); } }
-function liveKnow(k) { P.known[k] = (P.known[k] || 0) + 1; if (liveAt.e) liveAt.e.did = 1; liveShow(''); if (LIVEALL.every(knows)) { P.met = 1; R.live = 0; $('hideTut').hidden = true; } save(); }
+function liveKnow(k) { P.known[k] = (P.known[k] || 0) + 1; if (liveAt.e) liveAt.e.did = 1; liveShow(''); if ((R.road ? LIVEALL : LIVEALL.slice(0, 5)).every(knows)) { P[R.road ? 'met' : 'ran'] = R.road ? 1 : 2; R.live = 0; $('hideTut').hidden = true; } save(); }
 
 function runStep(dt) {
   // Speed of time. A question slows the world so that the gate arrives exactly when the time is up.
@@ -872,7 +878,8 @@ function runStep(dt) {
   $('shieldBtn').classList.toggle('now', R.coach ? R.coach === 'shield' : fire && HA.block <= 0); $('swordBtn').classList.toggle('now', R.coach ? R.coach === 'sword' : foeNear && !fire);
   // Questions
   gates.position.z = -left; gates.position.y = Math.max(0, -left) * 6;
-  if (R.phase === 'run' && left <= ASKD) { if (R.n + 1 < PER || !R.story) R.next = segment(); ask(); }
+  if (R.intro && left <= ASKD) { R.out = (R.out || 0) + dt; const f = $('flash').style; f.transition = 'none'; f.opacity = Math.min(1, R.out / .4) * (calmMotion ? .4 : 1); if (R.out >= .4) return introDone(); } // no gate: a short fade to the story
+  else if (R.phase === 'run' && left <= ASKD) { if (R.n + 1 < PER || !R.story) R.next = segment(); ask(); }
   else if (R.phase === 'ask') {
     const k = Math.max(0, R.q / R.qt); $('tbar').style.transform = `scaleX(${k})`; $('quiz').classList.toggle('low', k < .35);
     const t = Math.ceil(R.q); if (t < R.tick && !R.dash) { R.tick = t; if (t > 0) Sound.fx('tick'); }
@@ -882,7 +889,7 @@ function runStep(dt) {
     R.wait -= dt; if (R.moss && (R.moss.t -= dt) <= 0) { Sound.say(R.moss.say, 1, 'Wizard Moss'); R.moss = null; } if (left < -4.5) gates.visible = false;
     if (R.wait <= 0 && R.over <= 0) {
       $('quiz').hidden = true; if (R.story && R.n >= PER) return chapterDone(); const swapped = TURNS.swap();
-      R.gate = R.next; R.next = null; placeGate(); R.phase = 'run'; teach(0); if (!P.coached && !R.road) { P.coached = 1; save(); } hint(R.again ? 'Same rule, new sentence!' : R.n ? 'Faster!' : 'Now run!', R.again ? 2 : 1); R.again = 0; if (swapped || R.hold > 0) $('hint').hidden = true; else Sound.fx('faster');
+      R.gate = R.next; R.next = null; placeGate(); R.phase = 'run'; teach(0); if (!P.coached && !R.road) { P.coached = 1; save(); } if (P.ran === 1 && !R.road && !R.live) liveStart(); hint(R.again ? 'Same rule, new sentence!' : R.n ? 'Faster!' : 'Now run!', R.again ? 2 : 1); R.again = 0; if (swapped || R.hold > 0) $('hint').hidden = true; else Sound.fx('faster');
       if (!R.story && R.n && R.n % PER === 0 && !hasSet('w' + (TH + 1) % 5)) getSet('w' + (TH + 1) % 5); // the next world is still on its way: stay here
       else if (!R.story && R.n && R.n % PER === 0) { flash(); setTheme((TH + 1) % 5); Sound.music(TH); R.ch = TH; for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (/^(low|high|wall)\d/.test(e.kind)) spawn(e.type + TH, e.w, e.x, 0, { type: e.type, shadow: { low: 2, wall: 2.6 }[e.type] }); else if (e.type !== 'deco') continue; drop(i); } decoW = R.d - 14; hint(THEMES[TH].name, 2); }
     }
@@ -893,6 +900,7 @@ function runStep(dt) {
   const du = dragon.userData, quiz = R.phase !== 'run', wide = innerWidth > innerHeight, tired = 1 - R.gh / GHP, f = Math.sin(T * (10 - tired * 4)); R.spit -= s;
   R.dx = lerp(R.dx, quiz ? (wide ? 5.4 : 2.7) : Math.sin(T * .7) * 3.4, dt * 3); R.dy = lerp(R.dy, R.flee > .9 ? 16 : quiz ? 0 : 4.3 - tired * 1.2, dt * (R.flee > .9 ? .9 : 3)); if (R.flee) R.flee += dt; if (DG.ko > 0) { DG.ko += dt * 9; R.dy -= dt * Math.max(0, DG.ko - 16) * .8; }
   dragon.position.set(R.dx, R.dy + Math.sin(T * 1.8) * (quiz ? .12 : .5), lerp(dragon.position.z, R.flee > .9 ? -130 : quiz ? -11.5 : -15, dt * (R.flee > .9 ? 1.1 : 3))); dragon.scale.setScalar(lerp(dragon.scale.x, quiz ? .92 : 1.15, dt * 3)); dragon.rotation.set(0, R.flee > .9 ? Math.PI * Math.min(1, (R.flee - .9) * 2) : DG.ko > 0 ? T * 9 : Math.sin(T * .7) * .3 - (quiz && wide ? .35 : 0), Math.sin(T * 1.3) * .16 * tired);
+  if (R.intro) dragon.position.set(0, 20, -34); // he is not here yet: the fireball falls out of the sky
   du.g.scale.set(1, 1, 1); du.g.rotation.set(0, 0, 0); du.wL.rotation.y = f * .8; du.wR.rotation.y = -f * .8; du.shadow.visible = false; const dv = Sound.voice(); du.face.mood = R.over > 0 || R.phase === 'told' && $('quiz').className === 'bad' ? 'joy' : R.phase === 'ask' ? (R.q < 2 ? 'scared' : 'smug') : R.gh < GHP * .35 ? 'scared' : R.spit > 0 ? 'wow' : 'angry'; moveFace(du.face, dt, dv.who === 'Grumble' ? dv.level : R.spit > 0 ? 1 : 0); du.head.rotation.set(R.spit > 0 ? .5 : Math.sin(T * 3) * .1, 0, 0); du.aL.rotation.set(R.spit > 0 ? -1.6 : -.3, 0, -.2); du.aR.rotation.set(R.spit > 0 ? -1.6 : -.3, 0, .2);
   hud();
 }
@@ -924,7 +932,7 @@ function gameOver() {
 }
 $('rLearn').onclick = () => startLesson(R.ch);
 $('rMenu').onclick = () => { postScore(); toMenu(); };
-function pause() { if (mode !== 'run') return; mode = 'pause'; $('stillOn').hidden = !(R.road && MP.on); Sound.calm(true); Sound.hush(); show('hud', 'pause'); $('goOn').focus({ preventScroll: true }); }
+function pause() { if (mode !== 'run' || R.out) return; mode = 'pause'; $('stillOn').hidden = !(R.road && MP.on); Sound.calm(true); Sound.hush(); show('hud', 'pause'); $('goOn').focus({ preventScroll: true }); }
 $('pauseBtn').onclick = pause; $('goOn').onclick = () => { mode = 'run'; Sound.calm(R.phase === 'ask'); show('hud'); $('goOn').blur(); }; $('quit').onclick = () => { postScore(); toMenu(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
