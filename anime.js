@@ -186,6 +186,57 @@ const CUT = [ // the elbow drops first and leads, the palm is up and the blade c
   [1.2, [.08, -.34, .28, -.56, .1, -.22, -.68, .7, -.85, -.32, .42, -.62, -.24, .74, -.6, -.72, -.28, -.45, -.57, .7]],
   [1.48, [.05, -.1, .16, -.2, .04, .22, -.82, .38, -.18, -.2, .95, .28, .1, .94, -.55, -.75, -.05, -.38, -.45, .78]],
   [1.72, [.02, 0, .08, -.05, 0, .42, -.85, .1, .25, -.05, .96, .6, .5, .4, -.45, -.8, .1, -.3, -.4, .85]]];
+// THE COMBO: five swings that go on from each other. The road calls them with u.act.step 1-5; 0 is the cut above. Time is in parts of the swing (u.act.len): the blade hits at about .4 and the next swing may start at .6.
+//  hips [lean turn], chest [lean turn tilt], sword arm [upper arm, forearm], blade, shield arm (quiet: it only keeps the balance), body [forward, up]
+const swing5 = (hips, chest, upper, fore, blade, up = [-.62, -.74, -.12], low = [-.42, -.42, .8], body = [0, 0]) => [...hips, ...chest, ...upper, ...fore, ...blade, ...up, ...low, ...body];
+const COMBOS = [null,
+  [ // 1. From high on his sword side, down across his body
+    [0, swing5([0, .15], [0, .2, 0], [.75, -.3, .05], [.4, .7, .5], [.45, .8, -.3])],
+    [.2, swing5([-.04, .34], [-.12, .5, .14], [.85, .22, -.2], [.3, .95, .1], [.4, .6, -.7])],
+    [.36, swing5([.08, -.08], [.12, .1, .04], [.62, 0, .7], [.3, .55, .75], [.5, .75, .35])],
+    [.48, swing5([.14, -.38], [.28, -.36, -.08], [.25, -.35, .85], [-.1, -.1, 1], [.12, .1, 1], undefined, undefined, [.04, -.03])],
+    [.62, swing5([.16, -.48], [.36, -.62, -.16], [-.05, -.62, .75], [-.65, -.45, .6], [-.72, -.42, .5], [-.66, -.66, -.3], undefined, [.05, -.06])],
+    [.9, swing5([.15, -.48], [.36, -.68, -.17], [-.12, -.64, .72], [-.78, -.4, .45], [-.85, -.42, .22], [-.66, -.66, -.32], undefined, [.04, -.06])],
+    [1.5, swing5([.08, -.2], [.18, -.25, -.05], [.2, -.8, .4], [-.15, -.2, .95], [.05, .75, .65])]],
+  [ // 2. The back of the hand first: flat from his shield side out to his sword side
+    [0, swing5([.12, -.46], [.3, -.66, -.12], [-.15, -.6, .75], [-.85, -.25, .45], [-.85, -.1, .4])],
+    [.17, swing5([.04, -.5], [.14, -.72, .04], [-.3, -.3, .9], [-.92, .15, .35], [-.75, .62, .25])],
+    [.34, swing5([.04, -.12], [.1, -.2, .04], [.25, -.2, .95], [-.3, .1, .95], [-.55, .3, .8], undefined, undefined, [.03, 0])],
+    [.46, swing5([.04, .2], [.1, .22, 0], [.68, -.2, .7], [.45, -.05, .9], [.35, .08, .95], undefined, undefined, [.04, -.02])],
+    [.6, swing5([.06, .4], [.12, .56, -.06], [.92, -.28, .2], [.92, -.22, .35], [.96, -.2, -.1], [-.55, -.8, .05], undefined, [.02, -.04])],
+    [.9, swing5([.06, .42], [.12, .64, -.08], [.9, -.4, .02], [.95, -.3, .1], [.8, -.36, -.5], [-.55, -.8, .08], undefined, [.02, -.04])],
+    [1.5, swing5([.04, .18], [.1, .2, -.02], [.65, -.75, -.1], [.5, -.1, .8], [.7, .6, .2])]],
+  [ // 3. He sinks on his sword side and comes up: the blade rises from the road to high above him
+    [0, swing5([.08, .42], [.16, .62, -.1], [.85, -.5, -.05], [.85, -.4, .1], [.7, -.45, -.55])],
+    [.18, swing5([.16, .44], [.26, .6, -.2], [.62, -.72, -.35], [.45, -.8, .25], [.45, -.55, -.7], undefined, undefined, [0, -.12])],
+    [.34, swing5([.12, .1], [.2, .15, -.12], [.45, -.7, .55], [.25, -.45, .85], [.35, -.45, .82], undefined, undefined, [.04, -.09])],
+    [.46, swing5([.0, -.18], [0, -.2, .06], [.25, -.1, .95], [0, .4, .92], [-.05, .5, .87], undefined, undefined, [.05, 0])],
+    [.6, swing5([-.08, -.34], [-.16, -.42, .18], [.1, .55, .8], [-.2, .95, .3], [-.42, .9, .05], [-.6, -.75, -.25], undefined, [.03, .05])],
+    [.9, swing5([-.09, -.36], [-.18, -.46, .2], [.1, .7, .65], [-.22, .97, .12], [-.6, .75, -.2], [-.6, -.75, -.28], undefined, [.02, .05])],
+    [1.5, swing5([0, -.1], [.02, -.12, .05], [.5, -.25, .7], [.1, .8, .55], [.25, .95, .1])]],
+  [ // 4. The hand comes back beside his ear, the point looks forward, and the whole side goes behind the thrust
+    [0, swing5([-.04, -.2], [-.08, -.25, .14], [.4, .6, .6], [-.05, .97, .15], [-.3, .9, .2])],
+    [.2, swing5([-.04, .4], [-.06, .66, .1], [.88, .22, -.42], [.02, .72, .6], [.0, .02, 1], [-.5, -.6, .5], [-.1, -.1, .98], [-.06, 0])],
+    [.36, swing5([.1, .0], [.18, .05, .02], [.6, -.2, .7], [.05, .15, .98], [.04, .02, 1], undefined, undefined, [.08, -.03])],
+    [.46, swing5([.2, -.38], [.34, -.55, -.04], [.12, -.02, 1], [-.02, -.3, .95], [.0, .15, 1], [-.62, -.6, -.4], [-.55, -.5, .6], [.2, -.08])],
+    [.66, swing5([.2, -.4], [.35, -.6, -.04], [.1, .0, 1], [-.02, -.28, .95], [.0, .18, 1], [-.62, -.6, -.42], [-.55, -.5, .6], [.21, -.08])],
+    [.95, swing5([.14, -.26], [.24, -.36, 0], [.3, -.35, .85], [.0, .0, 1], [.05, .35, .93], undefined, undefined, [.1, -.05])],
+    [1.5, swing5([.06, -.05], [.12, -.06, 0], [.5, -.75, .3], [.15, .25, .95], [.4, .85, .3])]],
+  [ // 5. A leap: the sword goes over his head, and all his weight comes down with it. He stays low for a moment.
+    [0, swing5([.18, -.2], [.3, -.3, 0], [.3, -.25, .9], [.02, .0, 1], [.05, .4, .9])],
+    [.14, swing5([.16, .12], [.18, .2, .04], [.65, .1, .7], [.15, .85, .5], [.25, .95, .1], undefined, undefined, [0, 0])],
+    [.32, swing5([-.14, .22], [-.26, .34, .12], [.6, .8, -.05], [.0, .85, -.5], [.1, .35, -.93], [-.6, -.35, .55], [-.25, .25, .9])],
+    [.42, swing5([-.02, .06], [-.08, .1, .08], [.45, .8, .4], [.05, 1, .1], [.1, .75, -.6], [-.65, -.4, .4], [-.3, .1, .95])],
+    [.52, swing5([.2, -.12], [.24, -.16, -.02], [.25, .15, .95], [.0, .3, .95], [.03, .7, .7])],
+    [.62, swing5([.32, -.24], [.46, -.32, -.08], [.05, -.55, .85], [-.1, -.5, .85], [-.06, -.05, 1], [-.75, -.4, -.45], [-.6, -.5, .55])],
+    [.76, swing5([.35, -.26], [.52, -.36, -.08], [-.02, -.72, .7], [-.14, -.66, .7], [-.14, -.28, .95], [-.75, -.35, -.5], [-.6, -.5, .55])],
+    [1.3, swing5([.32, -.24], [.47, -.34, -.08], [-.02, -.72, .68], [-.14, -.62, .74], [-.14, -.22, .96], [-.72, -.42, -.42], [-.55, -.5, .6], [0, -.08])],
+    [1.9, swing5([.14, -.06], [.2, -.08, 0], [.3, -.88, .2], [.15, -.1, .95], [.45, .75, .45], undefined, undefined, [0, -.04])]]];
+const COMBOEND = [0, 1.05, 1.05, 1.05, 1, 1.35], COMBOBACK = [0, 1, 1, 1, .95, 1], COMBONOD = [0, -1.6, 1.6, -1.1, .5, 0]; // when he starts to go back to the run, how long that takes, and which way his head tips with the swing
+// The legs of the leap (first number: how high his hips go, while his feet are off the road)
+const LEAP = (() => { const row = (y, legL, legR) => stance([y, 0, 0, 0, 0], [0, 0, 0], legL, legR, [-.6, -.7, 0, -.4, -.4, .8], [.5, -.8, 0, .3, 0, .9], [.6, .7, .1], 0); return [
+  [0, row(-.06, [-.7, 1.2, -.4, .02, 0], [-.2, 1, -.2, .02, 0])], [.13, row(.02, [-1.1, 1.3, -.1, .04, 0], [.3, .35, .6, .02, 0])], [.34, row(.36, [-1.25, 1.55, .3, .06, 0], [.1, 1.45, .6, .04, 0])],
+  [.5, row(.2, [-1.05, .95, 0, .06, 0], [.3, 1.1, .6, .06, 0])], [.6, row(-.1, [-1.15, 1.35, -.2, .08, 0], [.45, .75, .4, .08, 0])], [.76, row(-.2, [-1.3, 1.65, -.35, .1, 0], [.5, 1, .5, .1, 0])], [1.1, row(-.16, [-1.15, 1.5, -.35, .08, 0], [.4, 1, .5, .08, 0])]]; })();
 // The run: the sword arm swings less than the shield arm, because the sword is heavy. The blade stands up and out, beside him. [arm back, arm in front]: upper arm, forearm, blade
 const RUNARM = [[.4, -.78, -.46, .32, -.32, .9, .64, .74, .02], [.44, -.88, .08, .24, .12, .97, .62, .74, -.22]];
 const GUARD = { L: [-.28, -.55, .78, .93, .2, .32], R: [.5, -.78, -.38, .4, -.62, .68], b: [.7, .7, -.12] };
@@ -200,23 +251,31 @@ function armTo(M) { const d = M.d; aY.set(-d[0], -d[1], -d[2]).normalize(); aX.s
 // Lays one more pose of an arm over what is there already. w: how much of it.
 function over(M, w, d, at = 0) { if (w < .001) return; const W = w + M.w * (1 - w), k = w / W; for (let i = 0; i < 6; i++) M.d[i] += (d[at + i] - M.d[i]) * k; M.w = W; }
 function overBlade(m, w, d, at = 0) { if (w < .001) return; const W = w + m.bw * (1 - w), k = w / W; for (let i = 0; i < 3; i++) m.bd[i] += (d[at + i] - m.bd[i]) * k; m.bw = W; }
+const NOCOMBO = { big: 1, low: 0, jump: 1 }; // ROLES.<id>.combo: how much he turns, how deep his knees are, how high he leaps
 function actMix(u, r, dt) {
-  const m = r.m || (r.m = { P: SLIDE[0][1].slice(), N: [], C: [], w: 0, touch: 1, sat: 0, cut: 0, from: 0, tt: 9, tr: 0, run: 0, A: [], kick: 0, lean: 0, land: 9, ct: 9, was: 0, wasY: 0, hits: 0, v0: 11.6, h: [0, 0, 0], c: [0, 0, 0], leg: { L: [], R: [] }, L: { d: [0, -1, 0, 0, -1, 0], q: new THREE.Quaternion(), e: 0, w: 0 }, R: { d: [0, -1, 0, 0, -1, 0], q: new THREE.Quaternion(), e: 0, w: 0, b: new THREE.Vector3(0, 1, 0) }, bd: [0, 1, 0], bw: 0 });
+  const m = r.m || (r.m = { P: SLIDE[0][1].slice(), N: [], C: [], w: 0, touch: 1, sat: 0, cut: 0, from: 0, tt: 9, tr: 0, run: 0, A: [], kick: 0, lean: 0, land: 9, ct: 9, was: 0, wasY: 0, hits: 0, v0: 11.6, step: 0, len: SLASH, C0: [], leap: 0, out: 0, h: [0, 0, 0], c: [0, 0, 0], leg: { L: [], R: [] }, L: { d: [0, -1, 0, 0, -1, 0], q: new THREE.Quaternion(), e: 0, w: 0 }, R: { d: [0, -1, 0, 0, -1, 0], q: new THREE.Quaternion(), e: 0, w: 0, b: new THREE.Vector3(0, 1, 0) }, bd: [0, 1, 0], bw: 0 });
   const o = u.act, on = m.on = !!o && (T - o.t < .1 || mode === 'pause'), gk = u.gk || 0, air = on && o.y > 0, to = (k, v, sp) => { m[k] += (v - m[k]) * Math.min(1, dt * sp); }, P = m.P, mix = i => P[i] * m.w;
+  // A new swing starts whenever game.js starts one: it goes on from the place where the last one is now
+  const st = r.C.combo || NOCOMBO; if (on && !u.laser && o.cut > m.was + .01) { m.from = m.cut; for (let i = 0; i < 22; i++) m.C0[i] = m.C[i] || 0; m.step = COMBOS[o.step] ? o.step : 0; m.len = m.step && o.len || SLASH; m.ct = m.out = 0; m.leap = m.step === 5 && !air && !sl ? 1 : 0; } m.was = on ? o.cut : 0; if (!on || air || sl || gk > .3) m.leap = 0;
   // Which move is it?
   if (air) { if (m.wasY <= 0) m.v0 = Math.max(8, o.vy); m.land = 0; } else m.land += dt; m.wasY = on ? o.y : 0;
-  const up = air ? (m.v0 - o.vy) / 31 : 1, sl = on && o.sl, ground = on && !air && !sl && (m.sat && (m.land = .06), m.land < .28); let touch = 1; m.sat = sl; if (on && o.trip > m.tr + .01) m.tt = 0; m.tr = on ? o.trip : 0; const trip = on && !air && !sl && m.tt < .62; m.tt += dt; // up: seconds since the take-off. After a slide he gets up with the same push as after a jump.
-  if (air) { along(JUMP, Math.max(-1, Math.min(1, -o.vy / m.v0)), m.N); touch = 1 - smooth(.03, .1, up); } else if (sl) { along(SLIDE, 1 - (o.left === undefined ? .4 : o.left / .75), m.N); const j = /* the stones shake him */ Math.sin(T * 31) * .6 + Math.sin(T * 47) * .4; m.N[0] += Math.abs(j) * .018; m.N[5] += j * .035; m.N[9] -= j * .05; m.N[19] += j * .05; m.N[31] += j * .06; touch = 0; } else if (trip) { along(TRIP, m.tt, m.N); } else if (ground) along(LAND, m.land, m.N);
-  if (air || sl || ground || trip) { const k = m.w < .02 ? 1 : Math.min(1, dt * (sl ? 16 : 26)); for (let i = 0; i < P.length; i++) P[i] += (m.N[i] - P[i]) * k; } to('w', air || sl || trip || (ground && m.land < .17) ? 1 : 0, air && up < .1 ? 34 : sl ? 15 : air ? 22 : 13); if (m.w < .004) m.w = 0; m.touch = air ? touch : m.touch + (touch - m.touch) * Math.min(1, dt * 22);
+  const up = air ? (m.v0 - o.vy) / 31 : 1, sl = on && o.sl, ground = on && !air && !sl && (m.sat && (m.land = .06), m.land < .28); let touch = 1; m.sat = sl; if (on && o.trip > m.tr + .01) m.tt = 0; m.tr = on ? o.trip : 0; const trip = on && !air && !sl && m.tt < .62, leap = m.leap && !trip && m.ct < 1.02; m.tt += dt; // up: seconds since the take-off. After a slide he gets up with the same push as after a jump.
+  if (air) { along(JUMP, Math.max(-1, Math.min(1, -o.vy / m.v0)), m.N); touch = 1 - smooth(.03, .1, up); } else if (sl) { along(SLIDE, 1 - (o.left === undefined ? .4 : o.left / .75), m.N); const j = /* the stones shake him */ Math.sin(T * 31) * .6 + Math.sin(T * 47) * .4; m.N[0] += Math.abs(j) * .018; m.N[5] += j * .035; m.N[9] -= j * .05; m.N[19] += j * .05; m.N[31] += j * .06; touch = 0; } else if (trip) { along(TRIP, m.tt, m.N); } else if (leap) { along(LEAP, m.ct, m.N); if (m.N[0] > 0) m.N[0] *= st.jump; touch = 1 - smooth(.12, .22, m.ct) + smooth(.5, .6, m.ct); } else if (ground) along(LAND, m.land, m.N);
+  if (air || sl || ground || trip || leap) { const k = m.w < .02 ? 1 : Math.min(1, dt * (sl ? 16 : leap ? 40 : 26)); for (let i = 0; i < P.length; i++) P[i] += (m.N[i] - P[i]) * k; } to('w', air || sl || trip || leap || (ground && m.land < .17) ? 1 : 0, air && up < .1 ? 34 : sl ? 15 : air || leap ? 22 : 13); if (m.w < .004) m.w = 0; m.touch = air ? touch : m.touch + (touch - m.touch) * Math.min(1, dt * 22);
   // The cut. It starts again whenever game.js starts it, and he needs a moment to come back from it.
-  if (on && !u.laser && o.cut > m.was + .01) { m.ct = 0; m.from = m.cut; } m.was = on ? o.cut : 0; along(CUT, Math.min(1.72, m.ct), m.C); m.cut = m.ct < 1.38 ? lerp(m.from, 1, smooth(0, .14, m.ct)) : 1 - smooth(1.38, 2.05, m.ct); if (m.ct > .7 && m.ct < 1.38 && (sl || gk > .3)) m.ct = 1.38; m.ct += dt / SLASH * (sl || gk > .3 ? 1.6 : on && m.ct < .5 ? 1.5 : 1); /* on the road the swing starts quicker */ const C = m.C, cw = m.cut;
+  // The cut (0) and the five swings of the combo. He needs a moment to come back from it.
+  const C = m.C, five = m.step; if (!five) { along(CUT, Math.min(1.72, m.ct), C); C[20] = C[21] = 0; m.cut = m.ct < 1.38 ? lerp(m.from, 1, smooth(0, .14, m.ct)) : 1 - smooth(1.38, 2.05, m.ct); if (m.ct > .7 && m.ct < 1.38 && (sl || gk > .3)) m.ct = 1.38; m.ct += dt / SLASH * (sl || gk > .3 ? 1.6 : on && m.ct < .5 ? 1.5 : 1); /* on the road the swing starts quicker */ }
+  else {
+    const end = COMBOEND[five], k = m.from > .05 ? smooth(0, .24, m.ct) : 1; along(COMBOS[five], m.ct, C); if (k < 1) for (let i = 0; i < 22; i++) C[i] = lerp(m.C0[i], C[i], k);  // from the last pose into this one
+    if (gk > .3 || !on || ((sl || air) && m.ct > .62)) m.out = 1; if (m.out) m.cut *= Math.exp(-dt * 15); else m.cut = m.ct < end ? lerp(m.from, 1, smooth(0, .2, m.ct)) : 1 - smooth(end, end + COMBOBACK[five], m.ct); if (m.cut < .003) m.cut = 0; m.ct += dt / m.len; if (m.ct > 9) m.ct = 9;
+  } const cw = m.cut, big = five ? st.big : 1;
   // Block: a hit pushes him back. Lane: he leans in and out again.
-  if (on && o.hits > m.hits) m.kick = 1; m.hits = on ? o.hits : 0; m.kick *= Math.exp(-dt * 9); to('lean', on ? o.lean * 1.45 : 0, 13); const L = m.lean, bk = on ? gk : gk * .5; m.low = bk * (1 - m.w);
-  m.h[0] = mix(2) + C[0] * cw + .1 * bk; m.h[1] = mix(3) + C[1] * cw + .2 * bk; m.h[2] = mix(4); m.c[0] = mix(5) + C[2] * cw + .14 * bk - .1 * m.kick; m.c[1] = mix(6) + C[3] * cw + .3 * bk; m.c[2] = mix(7) + C[4] * cw - L * .6;
+  if (on && o.hits > m.hits) m.kick = 1; m.hits = on ? o.hits : 0; m.kick *= Math.exp(-dt * 9); to('lean', on ? o.lean * 1.45 : 0, 13); const L = m.lean, bk = on ? gk : gk * .5; m.low = (bk + (five ? cw * st.low : 0)) * (1 - m.w);
+  m.h[0] = mix(2) + C[0] * cw + .1 * bk; m.h[1] = mix(3) + C[1] * cw * big + .2 * bk; m.h[2] = mix(4); m.c[0] = mix(5) + C[2] * cw + .14 * bk - .1 * m.kick; m.c[1] = mix(6) + C[3] * cw * big + .3 * bk; m.c[2] = mix(7) + C[4] * cw - L * .6;
   for (let i = 0; i < 5; i++) { m.leg.L[i] = P[8 + i]; m.leg.R[i] = P[13 + i]; }
   // How high his hips can be with these bent knees, so that the lower foot is just on the road
   let reach = 0; for (const s of 'LR') { const G = m.leg[s]; reach = Math.max(reach, r.len['th' + s] * Math.cos(G[0]) + r.len['sh' + s] * Math.cos(G[0] + G[1]) + .16 * Math.max(0, Math.sin(G[0] + G[1] + G[2]))); }
-  m.y = m.w * lerp(sl && r.C.seat ? Math.max(P[0] * r.k, r.C.seat - r.at.hips[1]) : P[0] * r.k, reach - .9 * r.k, m.touch) - (.075 * m.low + .03 * cw * (1 - m.w)) * r.k1; m.z = mix(1) * r.k1 - .1 * m.kick; if (r.C.act) r.C.act(u, r, m, dt);
+  m.y = m.w * lerp(sl && r.C.seat ? Math.max(P[0] * r.k, r.C.seat - r.at.hips[1]) : P[0] * r.k, reach - .9 * r.k, m.touch) - (.075 * m.low + .03 * cw * (1 - m.w)) * r.k1; m.z = mix(1) * r.k1 - .1 * m.kick; if (five) { m.y += C[21] * cw * r.k1; m.z += C[20] * cw * r.k1; } if (r.C.act) r.C.act(u, r, m, dt);
   if (r.C.move) r.C.move(u, r, m, dt); // his own way of moving: may change m.h, m.c (turns of hips and chest), m.y, m.low (deeper knees)
   // The arms: the run, the big move, the cut and the block, each on top of the one before
   m.L.w = m.R.w = m.bw = 0; to('run', on && o.run ? 1 : 0, 12); if (!u.staff && !u.laser) { const f = .5 - .5 * Math.max(-1, Math.min(1, (u.lL.rotation.x - u.lR.rotation.x) / 2.1)); for (let i = 0; i < 9; i++) m.A[i] = lerp((r.C.runArm || RUNARM)[0][i], (r.C.runArm || RUNARM)[1][i], f); over(m.R, m.run, m.A); overBlade(m, m.run, m.A, 6); if (r.C.runArmL) { for (let i = 0; i < 6; i++) m.A[i] = lerp(r.C.runArmL[0][i], r.C.runArmL[1][i], 1 - f); over(m.L, m.run, m.A); } } over(m.L, m.w, P, 18); over(m.R, m.w, P, 24); overBlade(m, m.w, P, 30); over(m.R, cw, C, 5); overBlade(m, cw, C, 11); over(m.L, cw * .9, C, 14); over(m.L, gk, GUARD.L); over(m.R, gk * .9, GUARD.R); overBlade(m, gk * .9, GUARD.b);
@@ -285,7 +344,7 @@ function headLife(u, r, dt) {
   const air = m.on ? +(u.act.y > 0) : clamp01((u.g.position.y - .25) * 5), p = clamp(u.lL.rotation.x - u.lR.rotation.x, 2.2) / 2.2 * go * (1 - air) * (1 - slide);
   // Every step and every landing pushes the chin down a little; a spring brings it back
   if (dv > .5) h.v[0] += Math.min(dv, 9) * (vy > 4 ? .02 : .8) * k;
-  const cut = m.on && m.ct < .5; if (cut && !h.body) h.v[0] += 1.4 * k; h.body = cut; // a slash
+  const cut = m.on && m.ct < .5; if (cut && !h.body) { const c5 = m.step; h.v[0] += (c5 === 3 ? -1.6 : c5 === 5 ? -2.2 : 1.4) * k; if (c5) h.v[2] += COMBONOD[c5] * k; } h.body = cut; if (m.step === 5 && m.leap && m.ct > .58 && m.ct - dt / m.len <= .58) h.v[0] += 3 * k; // a slash; the finisher: the chin comes down with the blow
   const red = me && HA.red > RED - .15; if (red && !h.red) { h.v[0] -= 3 * k; h.v[2] += 1.6 * k; } h.red = red; // hurt
   const dip = Math.max(0, m.h[0] + m.c[0]) * (1 - slide); // bent far forward: the chin goes down to the scarf
   // He looks towards the lane he runs to: quickly there, slowly back
