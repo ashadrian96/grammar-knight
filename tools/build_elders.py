@@ -8,7 +8,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 WHO = sys.argv[1]; D = sys.argv[3]; rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float); st = lambda a, b, v: (lambda q: q * q * (3 - 2 * q))(np.clip((np.asarray(v, float) - a) / (b - a), 0, 1)); G = lambda v, s: np.exp(-(np.asarray(v, float) / s) ** 2)
 LOOK = dict(
-    gold=dict(eyes=(1.06, 1.08), iris=['#3a1c0c', '#8a4f22', '#e0a050'], pupil='#1c0d08', skin='#cc905f', shade='#a5633f', blush='#c4553c', line='#2e1710', brow=['#3b2013', '#6b3f22'], hair=['#2a140c', '#54301b', '#80502c', '#d59a5e'], ring=.55, jaw=.13, nose=(1.62, .022, .030)),
+    gold=dict(eyes=(1.2, 1.24), iris=['#3a1c0c', '#8a4f22', '#e0a050'], pupil='#1c0d08', skin='#cc905f', shade='#a5633f', blush='#c4553c', line='#2e1710', brow=['#3b2013', '#6b3f22'], hair=['#190b06', '#3d2110', '#653b1e', '#a8703c'], ring=.55, jaw=.13, mo=.42, tilt=.022, nose=(1.62, .022, .030)),
     wizard=dict(eyes=(1.02, 1.0), iris=['#1d4684', '#4b8fd6', '#b4ecff'], pupil='#10203c', skin='#f1cba9', shade='#d59a7a', blush='#e58a78', line='#4a3a44', brow=['#c3c8d8', '#ffffff'], hair=['#9aa3bd', '#d3d8e6', '#f7f7fb', '#ffffff'], ring=.5, jaw=.03, nose=(1.72, .034, .040)))[WHO]
 KEEP = 'BRW_Fun BRW_Sorrow BRW_Angry BRW_Joy BRW_Surprised EYE_Close EYE_Joy EYE_Angry EYE_Sorrow EYE_Surprised MTH_Up MTH_Down MTH_A MTH_O MTH_E MTH_Fun MTH_Joy MTH_Sorrow MTH_Angry MTH_Surprised'.split()
 # ---------- the face ----------
@@ -41,9 +41,9 @@ def shape(p):  # the build of his face. The feelings go through it too.
     ns = G(y - .285, .075) * G(x, .075) * st(.26, .30, z); p[:, 0] += x * ns * (LOOK['nose'][0] - 1) * 1.6; p[:, 2] += LOOK['nose'][1] * ns; br = G(y - .36, .07) * G(x, .03) * st(.2, .26, z); p[:, 2] += LOOK['nose'][2] * br * .8 # the nose: broad, with a strong bridge
     p[:, 1] -= .012 * ns; return p
 PS = shape(P); Mo = {k: shape(P + Mo[k]) - PS for k in KEEP}; P = PS
-k = SP['FaceBrow']; q = P[k]; cx = np.sign(q[:, :1]) * .185; fat = 1.75 if WHO == 'gold' else 2.1; mid = np.zeros(len(q))  # thick brows: the strip gets higher, along its own middle line
+k = SP['FaceBrow']; q = P[k]; cx = np.sign(q[:, :1]) * .185; fat = 1.55 if WHO == 'gold' else 2.1; mid = np.zeros(len(q))  # thick brows: the strip gets higher, along its own middle line
 for s in (-1, 1): m = q[:, 0] * s > 0; c = np.polyfit(q[m, 0], q[m, 1], 2); mid[m] = np.polyval(c, q[m, 0])
-q[:, 1] = mid + (q[:, 1] - mid) * fat + (.0 if WHO == 'gold' else .012); q[:, 0] = cx[:, 0] + (q[:, 0] - cx[:, 0]) * (1.1 if WHO == 'gold' else 1.2); q[:, 2] += .012; P[k] = q
+q[:, 1] = mid + (q[:, 1] - mid) * fat + (.0 if WHO == 'gold' else .012); q[:, 0] = cx[:, 0] + (q[:, 0] - cx[:, 0]) * (1.1 if WHO == 'gold' else 1.2); q[:, 2] += .012; q[:, 1] += LOOK.get('tilt', 0) * ((np.abs(q[:, 0]) - .17) / .13).clip(-1, 1); P[k] = q
 k = SP['FaceEyeline']; q = P[k]; ax = np.abs(q[:, 0]); P[k] = np.stack([np.sign(q[:, 0]) * np.where(ax > .275, .275 + (ax - .275) * .3, ax), q[:, 1], q[:, 2]], 1)  # short lashes
 # neck
 nu, prof = 18, [(.17, .17, -.10), (.08, .185, -.08), (-.02, .19, -.075), (-.12, .195, -.08), (-.24, .22, -.085)]; q, t = [], []
@@ -111,9 +111,9 @@ for f in skinI:
     a, b_, c_ = tv[f]; x0, y0 = np.floor(np.minimum(np.minimum(a, b_), c_)).astype(int).clip(0, R - 1); x1, y1 = np.ceil(np.maximum(np.maximum(a, b_), c_)).astype(int).clip(0, R - 1); X, Y = np.meshgrid(np.arange(x0, x1 + 1) + .5, np.arange(y0, y1 + 1) + .5); den = (b_[1] - c_[1]) * (a[0] - c_[0]) + (c_[0] - b_[0]) * (a[1] - c_[1])
     if abs(den) < 1e-9: continue
     l0 = ((b_[1] - c_[1]) * (X - c_[0]) + (c_[0] - b_[0]) * (Y - c_[1])) / den; l1 = ((c_[1] - a[1]) * (X - c_[0]) + (a[0] - c_[0]) * (Y - c_[1])) / den; l2 = 1 - l0 - l1; ok = (l0 > -.03) & (l1 > -.03) & (l2 > -.03); q = l0[..., None] * pv[f[0]] + l1[..., None] * pv[f[1]] + l2[..., None] * pv[f[2]]; s = pm[y0:y1 + 1, x0:x1 + 1]; s[ok] = q[ok]
-FX, FY, FZ = [np.nan_to_num(pm[..., i], nan=9.) for i in range(3)]; front = (FZ > .02) & (FZ < 5); AX = np.abs(FX)
+FX, FY, FZ = [np.nan_to_num(pm[..., i], nan=9.) for i in range(3)]; front = st(-.12, .14, FZ) * (FZ < 5); AX = np.abs(FX)
 src = np.asarray(load('M00_000_00_Face_00').convert('RGB')).astype(float); skin, shd, bls, lin = map(rgb, (LOOK['skin'], LOOK['shade'], LOOK['blush'], LOOK['line'])); f = np.tile(skin, (R, R, 1)); mix = lambda f, c, k: f + (c - f) * np.clip(k, 0, 1)[..., None]
-back = ~front; lum = (src.mean(2) / 232).clip(0, 1); f = mix(f, shd, np.where(back, (1 - lum) * 2.2, 0)) # the ears keep their form
+back = front < .3; lum = (src.mean(2) / 232).clip(0, 1); f = mix(f, shd, np.where(back, (1 - lum) * 2.2, 0)) # the ears keep their form
 def line(pts, w, col, k, both=True, taper=1, soft=.4):  # a brush line on the face. pts: (x, y)
     global f
     q = curve([(*p, 0) for p in pts], 24)[:, :2]; best = np.full((R, R), 9.); tt = np.zeros((R, R)); X = AX if both else FX
@@ -147,7 +147,7 @@ arr = np.asarray(at).copy(); m = arr[..., 3] == 0; arr[m, :3] = lin; arr[640:896
 hair = Image.new('RGB', (1024, 512)); rs = np.random.RandomState(7); yy, xx = np.mgrid[0:512, 0:256]; v, q = yy / 512, (xx + .5) / 256; c = [rgb(h) for h in LOOK['hair']]
 for i in range(4):
     e = np.interp(q[0], np.linspace(0, 1, 30), rs.rand(30))[None]; e2 = np.interp(q[0], np.linspace(0, 1, 12), rs.rand(12))[None]; fold = np.interp(q, [0, .1, .32, .5 + .1 * (i % 2), .8, 1], [.10, .42, .62, .74, .50, .20]); t = fold + .26 * (e - .5) + .18 * (e2 - .5) + .22 * st(.2, .45, v) - .34 * st(.34, .08, v) - .12 * st(.8, 1, v); t = t.clip(0, 1)[..., None]; h = np.where(t < .5, c[0] + (c[1] - c[0]) * t * 2, c[1] + (c[2] - c[1]) * (t * 2 - 1))
-    e3 = np.interp(q[0], np.linspace(0, 1, 9), rs.rand(9))[None]; band = st((.012 + .032 * e3) * 1.5, (.012 + .032 * e3) * .5, np.abs(v - (.45 + .03 * np.sin(q * 5 + i)))) * st(.08, .3, q) * st(.95, .7, q); h = h + (c[3] - h) * (band * LOOK['ring'] * .6)[..., None]; hair.paste(Image.fromarray(h.clip(0, 255).astype('u1')), (i * 256, 0))
+    e3 = np.interp(q[0], np.linspace(0, 1, 9), rs.rand(9))[None]; band = st((.012 + .032 * e3) * 1.5, (.012 + .032 * e3) * .5, np.abs(v - (.45 + .03 * np.sin(q * 5 + i)))) * st(.08, .3, q) * st(.95, .7, q); h = h + (c[3] - h) * (band * LOOK['ring'] * .6)[..., None]; h = h + (c[3] - h) * (LOOK.get('mo', 0) if i == 3 else 0) * t; hair.paste(Image.fromarray(h.clip(0, 255).astype('u1')), (i * 256, 0))
 def webp(im, q): o = io.BytesIO(); im.save(o, 'WEBP', quality=q, method=6, alpha_quality=90, exact=True); return 'data:image/webp;base64,' + base64.b64encode(o.getvalue()).decode()
 out['pics'] = [webp(at, 88), webp(hair, 80)]
 who = dict(gold='King Aurum', wizard='Wizard Moss')[WHO]; s = f"// {who}'s painted face, hair and beard. The face is from a CC0 model by the VRoid Project, changed for this game. Made by tools/build_elders.py. Do not edit by hand.\nanimeData(" + json.dumps(out, separators=(',', ':')) + f", '{WHO}');\n"; open(f'real/{WHO}.js', 'w', newline='').write(s); print(f'real/{WHO}.js', len(s) // 1024, 'KB', 'face', len(I) // 3, 'hair', len(hI) // 3, 'beard', len(bI) // 3, 'pictures', [len(p) // 1024 for p in out['pics']])
