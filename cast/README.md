@@ -18,6 +18,7 @@ ROLES fields (all optional):
 - `rig` like RIG.leo in models.js: joints of the old empty limbs (must match `joints` of the body), size of the shield, place of the cape
 - `poses` own arm poses, like LEOPOSE; `talk` names of the poses he uses while talking
 - `feet` [[side, front, turn] left, right]; `clear` body balls for the blade, like CLEAR
+- `move(u, r, m, dt)` his way of moving, before the bones are set: add to `m.h`, `m.c` (turns of hips and chest), `m.y`, `m.low` (deeper knees); `runArm`, `runArmL` arms of the run like RUNARM (sword arm; free arm = first 6 numbers); `quick` speed of his gestures (1 = Leo); `sling` where the shield hangs on his back; `thumb` height of the camera for his picture; pose `rest` is used when he only stands
 - `after(u, r, dt)` called after each pose: tail, ears, beard, wings, dress bones, own way of moving (r.b = bones, u.act = run state, r.l.still = 1 when standing)
 
 Bones that must exist: hips spine chest head uaL faL haL uaR faR haR thL shL ftL thR shR ftR. Optional: clF clB (cloth in front/back), skL skR and the fingers of the left hand (see cast_leobody.py), and your own ones with `up: { bone: parent }` in the body data. L is at x < 0. The character looks to +z. The sword is in hand R.

@@ -28,7 +28,7 @@ function ninjaParts(u, r) {
 function moveMask(o, f, dt) {
   const w = f.w, joy = (w.EYE_Joy || 0) * (f.mood === 'hurt' ? .3 : 1) + .3 * (f.mood === 'happy' || f.mood === 'smug'), wow = f.mood === 'wow' || f.mood === 'scared' ? .55 : 0; o.joy = (o.joy || 0) + (joy - (o.joy || 0)) * Math.min(1, dt * 10); o.wow = (o.wow || 0) + (wow - (o.wow || 0)) * Math.min(1, dt * 10); const s = Math.min(1.1, Math.max(f.open, o.wow)), b = .0016 * Math.sin(T * 2.1), key = s * 9 + o.joy * 3 + b; if (Math.abs(key - (o.key || 9)) < .002) return; o.key = key;
   const a = o.mask.geometry.attributes.position, p = a.array, q = o.rest, wide = .5 + .5 * Math.sin(T * 8.3); for (let i = 0; i < p.length; i += 3) { const x = q[i], y = q[i + 1], z = q[i + 2], low = Math.exp(-(((y - .10) / .055) ** 2) - (x / .11) ** 2), chin = Math.exp(-(((y - .06) / .05) ** 2) - (x / .14) ** 2), ck = Math.exp(-(((y - .205) / .035) ** 2) - ((Math.abs(x) - .10) / .05) ** 2);
-    p[i] = x * (1 + s * low * (.06 - .10 * wide)); p[i + 1] = y - s * (.020 * chin + .008 * low) + o.joy * .011 * ck; p[i + 2] = z + (s * (.007 + .008 * wide) + b) * low + s * .004 * chin + o.joy * .006 * ck; } a.needsUpdate = true;
+    p[i] = x * (1 + s * low * (.06 - .10 * wide)); p[i + 1] = y - s * (.032 * chin + .013 * low) + o.joy * .011 * ck; p[i + 2] = z + (s * (.013 + .013 * wide) + b) * low + s * .004 * chin + o.joy * .006 * ck; } a.needsUpdate = true;
 }
 const nW = new THREE.Vector3(), nK = new THREE.Vector3(), nI = new THREE.Matrix4(), nS = new THREE.Vector3();
 ROLES.ninja = {
