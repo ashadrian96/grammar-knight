@@ -164,14 +164,18 @@ function scenery(d) {
 }
 
 // ---------- Sparkles ----------
-const BITS = 170, bitMesh = new THREE.InstancedMesh(G.ico, new THREE.MeshBasicMaterial(), BITS), bits = Array.from({ length: BITS }, () => ({ t: 0 }));
-bitMesh.frustumCulled = false; scene.add(bitMesh); let bitN = 0; const tints = {}, M4 = new THREE.Matrix4(), COL = new THREE.Color();
-for (let i = 0; i < BITS; i++) { bitMesh.setMatrixAt(i, M4.makeScale(0, 0, 0)); bitMesh.setColorAt(i, COL); }
+const BITS = 170, FLAMES = 27, puffGeo = new THREE.PlaneGeometry(1.4, 1.4), puffMat = new THREE.MeshBasicMaterial({ map: softPic(.5), transparent: true, depthWrite: false }), bitMesh = new THREE.InstancedMesh(puffGeo, puffMat, BITS + FLAMES), bits = Array.from({ length: BITS }, () => ({ t: 0 }));
+puffMat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.), .4 * diffuseColor.a * diffuseColor.a * diffuseColor.a);'); }; // a light heart
+bitMesh.frustumCulled = false; bitMesh.renderOrder = 4; scene.add(bitMesh); let bitN = 0; const tints = {}, M4 = new THREE.Matrix4(), COL = new THREE.Color();
+for (let i = 0; i < BITS + FLAMES; i++) { bitMesh.setMatrixAt(i, M4.makeScale(0, 0, 0)); bitMesh.setColorAt(i, COL); }
 function bit(x, y, z, vx, vy, vz, c, s = .2, t = .7, gr = 12) { const i = bitN = (bitN + 1) % BITS; bits[i] = { x, y, z, vx, vy, vz, s, t, T: t, gr, c: tints[c] = tints[c] || new THREE.Color(c) }; }
-function burst(x, y, z, cols, n = 14, p = 6) { if (LIGHT) n = Math.ceil(n / 2); for (let i = 0; i < n; i++) bit(x, y, z, rnd(-p, p), rnd(1, p * 1.3), rnd(-p, p), pick(cols), rnd(.12, .3), rnd(.5, 1)); }
+function burst(x, y, z, cols, n = 14, p = 6) { if (LIGHT || !FXL) n = Math.ceil(n / 2); for (let i = 0; i < n; i++) bit(x, y, z, rnd(-p, p), rnd(1, p * 1.3), rnd(-p, p), pick(cols), rnd(.12, .3), rnd(.5, 1)); }
+const FLAMECOL = ['#ff5a14', '#ffa226', '#fff0b0'].map(c => new THREE.Color(c)), puffAt = (i, x, y, z, s) => { M4.makeRotationFromQuaternion(camera.quaternion).scale(PUFFS.set(s, s, s)); M4.setPosition(x, y, z); bitMesh.setMatrixAt(i, M4); }, PUFFS = new THREE.Vector3();
 function moveBits(dt, back) {
   let n = 0; // only the sparkles that you can see are drawn
-  for (const b of bits) { if (b.t <= 0) continue; b.t -= dt; if (b.t <= 0) continue; b.vy -= b.gr * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += (b.vz + back) * dt; const s = b.s * Math.min(1, b.t / b.T * 2); M4.makeScale(s, s, s); M4.setPosition(b.x, b.y, b.z); bitMesh.setMatrixAt(n, M4); bitMesh.setColorAt(n++, b.c); }
+  for (const b of bits) { if (b.t <= 0) continue; b.t -= dt; if (b.t <= 0) continue; b.vy -= b.gr * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += (b.vz + back) * dt; const s = b.s * Math.min(1, b.t / b.T * 2); puffAt(n, b.x, b.y, b.z, s); bitMesh.setColorAt(n++, b.c); }
+  // A fireball is three soft lights that flicker, around a small hot stone
+  let f = 0; for (const e of live) if (e.kind === 'ball' && e.fly && !e.gone && e.m.visible && f < FLAMES) for (let j = 0; j < 3; j++, f++) { const p = e.m.position, q = 1 + Math.sin(T * (17 + j * 6) + e.w + j) * .1; puffAt(n, p.x + Math.sin(T * 13 + j) * .06, p.y + [.2, .06, 0][j], p.z + [-.3, .1, .35][j], [1.5, 1, .55][j] * q); bitMesh.setColorAt(n++, FLAMECOL[j]); }
   bitMesh.count = n; if (n) bitMesh.instanceMatrix.needsUpdate = bitMesh.instanceColor.needsUpdate = true;
 }
 
@@ -856,9 +860,9 @@ function runStep(dt) {
     } else if (e.type === 'ball') {
       // A fireball leaves Grumble's mouth and reaches the knight exactly at its place on the road.
       const far = Math.max(34, R.sp * 1.7), k = -z / far; if (k > 1) { e.y = -50; continue; } if (dx < 1.4 && z < 0) fire = true; if (!e.lit) { e.lit = 1; R.spit = .45; Sound.fx('fire'); }
-      e.fly = [lerp(e.x, dragon.position.x, k), 1.2 + (dragon.position.y + 1.4) * k * k, dragon.position.z * k]; e.y = e.fly[1]; e.m.rotation.z = T * 9; if (Math.random() < dt * 40) bit(...e.fly, rnd(-1, 1), rnd(0, 2), -4, pick(['#ff5a1f', '#ffb02e', '#ffe14d']), .3, .4, 0);
+      e.fly = [lerp(e.x, dragon.position.x, k), 1.2 + (dragon.position.y + 1.4) * k * k, dragon.position.z * k]; e.y = e.fly[1]; e.m.rotation.z = T * 9; e.m.scale.setScalar(.55); if (Math.random() < dt * 40) bit(...e.fly, rnd(-1, 1), rnd(0, 2), -4, pick(['#ff5a1f', '#ffb02e', '#ffe14d']), .3, .4, 0);
       if (z > -1.1 && dx < 1.4 && R.over <= 0) {
-        if (HA.block > 0) { R.blocked++; R.score += 30; addCoins(3); Sound.fx('clang'); stop = calmMotion ? 0 : .05; burst(R.x, 1.3, -1.2, ['#6fd6ff', '#fff', '#ffb02e'], 22, 7); starShot(R.x, 1.4, -1.4, () => { wound(.5); hurtDragon(false, ['#ff5a1f', '#ffb02e', '#ffe14d']); }, ['#ff5a1f', '#ffb02e']); drop(i); }
+        if (HA.block > 0) { R.blocked++; R.score += 30; addCoins(3); Sound.fx('clang'); stop = calmMotion ? 0 : .05; for (let i = 0; i < 12; i++) { const a = i * .524 + rnd(-.2, .2), c = Math.cos(a), q = Math.sin(a); bit(R.x + c * 1.45, 1.3 + q * 1.45, -1.2, c * 4.5, q * 4.5 + 1.5, -1, pick(['#6fd6ff', '#ffffff', '#ffb02e']), rnd(.18, .34), .45, 6); } /* along the edge, so that the knight can be seen */ starShot(R.x, 1.4, -1.4, () => { wound(.5); hurtDragon(false, ['#ff5a1f', '#ffb02e', '#ffe14d']); }, ['#ff5a1f', '#ffb02e']); drop(i); }
         else if (R.inv <= 0 && z > -.4) { hit(e); drop(i); }
       } else if (z > 2) drop(i);
     } else {
@@ -891,7 +895,7 @@ function runStep(dt) {
   if (R.over > 0) { R.over -= dt; hero.visible = true; u.g.rotation.x = -.5; u.g.position.y = 0; if (R.over <= 0) return lastHeart(); }
   // Grumble flies ahead
   const du = dragon.userData, quiz = R.phase !== 'run', wide = innerWidth > innerHeight, tired = 1 - R.gh / GHP, f = Math.sin(T * (10 - tired * 4)); R.spit -= s;
-  R.dx = lerp(R.dx, quiz ? 5.4 : Math.sin(T * .7) * 3.4, dt * 3); R.dy = lerp(R.dy, R.flee > .9 ? 16 : quiz ? 0 : 4.3 - tired * 1.2, dt * (R.flee > .9 ? .9 : 3)); if (R.flee) R.flee += dt; if (DG.ko > 0) { DG.ko += dt * 9; R.dy -= dt * Math.max(0, DG.ko - 16) * .8; }
+  R.dx = lerp(R.dx, quiz ? wide ? 5.4 : 5.2 : Math.sin(T * .7) * 3.4, dt * 3); R.dy = lerp(R.dy, R.flee > .9 ? 16 : quiz ? 0 : 4.3 - tired * 1.2, dt * (R.flee > .9 ? .9 : 3)); if (R.flee) R.flee += dt; if (DG.ko > 0) { DG.ko += dt * 9; R.dy -= dt * Math.max(0, DG.ko - 16) * .8; }
   dragon.position.set(R.dx, R.dy + Math.sin(T * 1.8) * (quiz ? .12 : .5), lerp(dragon.position.z, R.flee > .9 ? -130 : quiz ? wide ? -11.5 : -14 : -15, dt * (R.flee > .9 ? 1.1 : 3))); dragon.scale.setScalar(lerp(dragon.scale.x, quiz ? wide ? .92 : .7 /* beside the right gate, not in front of it */ : 1.15, dt * 3)); dragon.rotation.set(0, R.flee > .9 ? Math.PI * Math.min(1, (R.flee - .9) * 2) : DG.ko > 0 ? T * 9 : Math.sin(T * .7) * .3 - (quiz && wide ? .35 : 0), Math.sin(T * 1.3) * .16 * tired);
   du.g.scale.set(1, 1, 1); du.g.rotation.set(0, 0, 0); du.wL.rotation.y = f * .8; du.wR.rotation.y = -f * .8; du.shadow.visible = false; const dv = Sound.voice(); du.face.mood = R.over > 0 || R.phase === 'told' && $('quiz').className === 'bad' ? 'joy' : R.phase === 'ask' ? (R.q < 2 ? 'scared' : 'smug') : R.gh < GHP * .35 ? 'scared' : R.spit > 0 ? 'wow' : 'angry'; moveFace(du.face, dt, dv.who === 'Grumble' ? dv.level : R.spit > 0 ? 1 : 0); du.head.rotation.set(R.spit > 0 ? .5 : Math.sin(T * 3) * .1, 0, 0); du.aL.rotation.set(R.spit > 0 ? -1.6 : -.3, 0, -.2); du.aR.rotation.set(R.spit > 0 ? -1.6 : -.3, 0, .2);
   hud();

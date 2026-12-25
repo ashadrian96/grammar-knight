@@ -714,7 +714,7 @@ Object.assign(CUES[2], { story: 'windWalk', 'Brrr! I have cold feet, but I have 
       [hero, dragon, princess].forEach(o => { o.visible = true; o.scale.setScalar(1); o.rotation.set(0, 0, 0); o.userData.hop = null; o.userData.onStage = 1; });
       hero.position.set(a[0], 0, a[1]); dragon.position.set(b[0], 0, b[1]); princess.position.set(n ? -.1 : .3, 0, n ? -5 : -4.6); hero.rotation.y = s.ry; dragon.rotation.y = s.dy;
       feel(hero, 'brave'); feel(dragon, 'angry'); feel(princess, 'scared');
-      s.puff = s.add(new THREE.InstancedMesh(G.ico, new THREE.MeshBasicMaterial(), PUFFS)); s.puff.frustumCulled = false; for (let i = 0; i < PUFFS; i++) { s.puff.setMatrixAt(i, M1.makeScale(0, 0, 0)); s.puff.setColorAt(i, C1.set('#ffffff')); }
+      s.puff = s.add(new THREE.InstancedMesh(puffGeo, puffMat, PUFFS)); s.puff.frustumCulled = false; s.puff.renderOrder = 3; for (let i = 0; i < PUFFS; i++) { s.puff.setMatrixAt(i, M1.makeScale(0, 0, 0)); s.puff.setColorAt(i, C1.set('#ffffff')); }
       const g = new THREE.SphereGeometry(1.4, 24, 12, 0, 6.2832, 0, 1.45), t = new THREE.TorusGeometry(1.39, .045, 6, 40); g.rotateX(Math.PI / 2); t.translate(0, 0, .17);
       s.dome = s.add(new THREE.Mesh(g, domeMat)); s.rim = s.add(new THREE.Mesh(t, rimMat)); s.dome.visible = s.rim.visible = false;
       const sg = starGeo(); s.stars = HITS.map(() => { const o = s.add(new THREE.Mesh(sg, fireMat)); o.visible = false; return o; }); s.from = HITS.map(() => new THREE.Vector3());
@@ -792,7 +792,7 @@ Object.assign(CUES[2], { story: 'windWalk', 'Brrr! I have cold feet, but I have 
         for (let i = 0; i < PUFFS; i++) {
           const q = (t / L + i / PUFFS) % 1, born = t - q * L; let z = 0; if (born > FIRE && born < COOL - .05) {
             const a = i * 2.4, e = Math.min(1, q / .62), o = Math.max(0, (q - .62) / .38), w = .06 + e * .3 + o * 1.3, c = Math.cos(a) * w, y = Math.sin(a) * w; z = (.2 + e * .62) * (1 - o * .85) * (1 + Math.sin(i * 7.7) * .25);
-            M1.makeRotationY(a + t * 6).scale(V1.set(z, z, z)); M1.setPosition(mix(mx, hx, e) - fx * o * 1.5 + sx * c, Math.max(.12, mix(my, 1.15, e) + y), mix(mz, hz, e) - fz * o * 1.5 + sz * c); s.puff.setColorAt(i, C1.set(q < .2 ? '#fff6c0' : q < .42 + (i % 3) * .06 ? '#ffd23f' : q < .72 ? '#ff9a2e' : '#ff5a1f'));
+            M1.makeRotationFromQuaternion(camera.quaternion).scale(V1.set(z * 1.25, z * 1.25, z * 1.25)); M1.setPosition(mix(mx, hx, e) - fx * o * 1.5 + sx * c, Math.max(.12, mix(my, 1.15, e) + y), mix(mz, hz, e) - fz * o * 1.5 + sz * c); s.puff.setColorAt(i, C1.set(q < .2 ? '#fff6c0' : q < .42 + (i % 3) * .06 ? '#ffd23f' : q < .72 ? '#ff9a2e' : '#ff5a1f'));
           } else M1.makeScale(0, 0, 0); s.puff.setMatrixAt(i, M1);
         }
         s.puff.instanceMatrix.needsUpdate = s.puff.instanceColor.needsUpdate = true; if (heat > .5 && Math.random() < dt * 26) bit(hx, 1.2 + rnd01(-.6, .8), hz, rnd01(-3, 3), rnd01(1, 4), rnd01(0, 3), Math.random() < .5 ? '#ffe14d' : '#6fd6ff', .16, .45, 6);
@@ -819,7 +819,7 @@ Object.assign(CUES[2], { story: 'windWalk', 'Brrr! I have cold feet, but I have 
       // Aria
       const pr = princess.userData, near = k(LAND + .35, LAND + 1.5); princess.position.set(mix(n ? -.1 : .3, n ? -.75 : -1.1, near), 0, mix(n ? -5 : -4.6, n ? -2.6 : -2, near)); princess.rotation.y = (n ? .1 : .5) * near; pr.pace = near > .02 && near < .98 ? .9 : 0; if (s.hit(KIND)) pose(princess, 'clasp'); pr.gaze = GAZE.set(t < WIND ? hero.position.x : dragon.position.x, 0, 0); if (s.hit(LAND + 1)) feel(princess, 'happy'); if (s.hit(POP)) feel(princess, 'wow'); u.gaze = t > COOL + .1 && t < WIND ? GAZE2.set(hero.position.x + fx * .6, 3, hero.position.z + 1) : t > LAND ? GAZE2.set(dragon.position.x, 1.5, dragon.position.z) : null;
     },
-    stop(s) { const d = dragon.userData; if (s.rage.parent) s.rage.parent.remove(s.rage); s.puff.material.dispose(); d.wL.rotation.z = d.wR.rotation.z = 0; DG.red = DG.ko = 0; shake = 0; $('slowmo').style.opacity = 0; Sound.tempo(1); hero.userData.aim = AIM[hero.userData.staff ? 'staff' : 'rest'].slice(); hero.userData.hop = princess.userData.hop = null; }
+    stop(s) { const d = dragon.userData; if (s.rage.parent) s.rage.parent.remove(s.rage); d.wL.rotation.z = d.wR.rotation.z = 0; DG.red = DG.ko = 0; shake = 0; $('slowmo').style.opacity = 0; Sound.tempo(1); hero.userData.aim = AIM[hero.userData.staff ? 'staff' : 'rest'].slice(); hero.userData.hop = princess.userData.hop = null; }
   };
 
   // ---------- THE ENDING ----------
