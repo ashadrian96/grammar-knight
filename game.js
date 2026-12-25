@@ -715,7 +715,9 @@ function judge() {
 }
 // Grumble's health
 function wound(n, last) {
-  R.gh = Math.max(last ? 0 : .5, R.gh - n); DG.bump = R.gh <= GHP / 2;
+  // In the story the bar shows how many right answers are left: a block takes a little, a right answer takes the rest of its part, and only the last one empties it.
+  if (R.story && !last) { const left = 2 * Math.max(toGo(), PER - R.n); R.gh = n < 2 ? Math.min(R.gh, Math.max(left - 1, R.gh - n)) : Math.max(.5, Math.min(R.gh - 1, left)); }
+  else R.gh = Math.max(last ? 0 : .5, R.gh - n); DG.bump = R.gh <= GHP / 2;
   if (last && R.ch === 4) { R.gh = 0; DG.ko = 9; hint('Grumble falls down!', 2); } else if (last) { R.flee = .01; hint('Grumble flies away!', 2); }
   if (!R.story && R.gh <= .5) { R.gh = GHP; DG.bump = false; addCoins(20); hint('Grumble is dizzy! You get 20 coins!', 2); Sound.fx('win'); }
 }
