@@ -53,16 +53,16 @@
     start(s) { s.shade = s.add(shade()); s.gleam = s.add(gleam()); s.c = -1; hero.position.set(2.7, 0, -7); hero.rotation.y = -.25; PATH.getLength(); },
     step(s, t, dt) {
       const u = hero.userData, was = s.c, c = s.c = t < 3 ? t - 3 : (t - 3) % TURN, hit = at => was < at && c >= at; u.free = 1; // he can be dressed again at any time
-      let x = 1, z = 0, ry = -.25, pace = 0, hold = null, m = 'happy', guard = 0; LOOK.copy(camera.position);
+      let x = 1, z = 0, ry = -.25, pace = 0, hold = null, m = 'happy', guard = 0; LOOK.copy(camera.position); const proud = innerWidth <= 640 && innerHeight > innerWidth ? 'hips' : 'a_proud'; // on a phone the round buttons are where his sword would be
       if (t < 3) {
         const k = clamp(t / 1.05); x = lerp(2.7, 1, k); z = lerp(-7, 0, k); pace = k < 1 ? 1 : 0; if (s.hit(.72)) hop(hero, 1.1); if (t > .78) pace = 0;
-        if (s.hit(1.36)) dust(1, .1, 10, 2.2); hold = t > 1.45 ? 'a_proud' : null; m = t > 1.45 ? 'brave' : 'happy';
+        if (s.hit(1.36)) dust(1, .1, 10, 2.2); hold = t > 1.45 ? proud : null; m = t > 1.45 ? 'brave' : 'happy';
       } else {
         // The chase
         const go = over(c, 4.5, 5.6), back = over(c, 7.6, 9), n = go * (1 - back); x = lerp(1, innerWidth / innerHeight < .85 ? .9 : .15, n); z = lerp(0, -3, n); pace = (go > 0 && go < 1) || (back > 0 && back < 1) ? 1 : 0;
         ry = lerp(-.25, -2.5, over(c, 4, 4.6) * (1 - over(c, 7.2, 7.8)));
         if (c < 1.9) { if (hit(.25)) hop(hero, .3); m = c < 1.7 ? 'joy' : 'happy'; }
-        else if (c < 9.6) { m = c < 2.7 ? 'happy' : c < 4.4 ? 'wow' : 'brave'; if (c < 3.1) LOOK.set(lerp(6, -3, over(c, 2.3, 3.4)), 0, 1.5); else if (c < 7.3) LOOK.copy(dragon.position); hold = c > 5.5 && c < 7.3 ? 'a_proud' : c > 9 ? 'chest' : c > 2.7 && c < 4.4 ? 'back' : null; if (hit(2.9)) flinch(hero); if (hit(5.6)) hop(hero, .45); }
+        else if (c < 9.6) { m = c < 2.7 ? 'happy' : c < 4.4 ? 'wow' : 'brave'; if (c < 3.1) LOOK.set(lerp(6, -3, over(c, 2.3, 3.4)), 0, 1.5); else if (c < 7.3) LOOK.copy(dragon.position); hold = c > 5.5 && c < 7.3 ? proud : c > 9 ? 'chest' : c > 2.7 && c < 4.4 ? 'back' : null; if (hit(2.9)) flinch(hero); if (hit(5.6)) hop(hero, .45); }
         else if (c > 10.2 && c < 12.6) { guard = .55 * during(c, 10.3, 12.5, .5, .4); LOOK.set(x - .7, .6 + .5 * Math.sin(c * 2.4), z + 1.2); m = c < 11.7 ? 'think' : 'happy'; }
         else if (c > 12.9 && c < 15.6) { m = c < 15.1 ? 'brave' : 'joy'; ry = lerp(-.25, u.laser ? -2.75 : .1, during(c, 12.9, 15.4, .4, .4)); LOOK.set(x + .2, 1.3, z + 4); hold = c < 13.4 || c > 14.05 && c < 14.5 ? 'a_low' : null; if (hit(13.4) || hit(13.95) || hit(14.6)) HA.slash = SLASH; if (hit(14.5)) hop(hero, .5); }
         else LOOK.set(camera.position.x - 3 * during(c, 16.1, 17.3, .3, .3), camera.position.y, camera.position.z);
@@ -722,16 +722,16 @@ Object.assign(CUES[2], { story: 'windWalk', 'Brrr! I have cold feet, but I have 
       s.dizzy = s.add(new THREE.Mesh(bake(many(5, i => [[G.star, i % 2 ? '#ffffff' : '#ffe14d', Math.cos(i * 1.257) * 1.15, 0, Math.sin(i * 1.257) * 1.15, .5]]), false), fireMat)); s.dizzy.visible = false;
       // His anger: a crown of flames between his horns.
       s.rage = s.add(new THREE.Mesh(bake(many(7, i => { const a = i / 7 * 6.283, r = i ? .34 : 0, h = i ? .62 : 1; return [[G.cone, '#ff4a1f', Math.cos(a) * r, h * .5, Math.sin(a) * r, .36, h, .36, Math.sin(a) * .25, 0, -Math.cos(a) * .25], [G.cone, '#ffd23f', Math.cos(a) * r * 1.12, h * .32, Math.sin(a) * r * 1.12 + .05, .24, h * .62, .24, Math.sin(a) * .25, 0, -Math.cos(a) * .25]]; }), false), fireMat)); dragon.userData.head.add(s.rage); s.rage.position.set(0, 1.32, .05);
-      s.sword = 0; if (!calmMotion) { camNow.set(...(n ? [-.4, 1.5, 11] : [-.6, 1.1, 8])); lookNow.set(0, 1.75, 0); }
+      s.sword = 0; if (!calmMotion) { camNow.set(...(n ? [0, 1.5, 12.8] : [-.6, 1.1, 8])); lookNow.set(0, 1.75, 0); }
     },
     step(s, t, dt) {
       const u = hero.userData, d = dragon.userData, k = s.k, [fx, fz] = s.f, m = s.m, n = s.n, cam = (w, p, sp) => s.cam(...(n ? p : w), sp);
       // Camera
-      if (s.hit(.02)) cam([[-.2, 1.7, 9], [0, 1.75, 0]], [[-.1, 2.1, 12.6], [0, 1.7, 0]], 1.4);
-      if (s.hit(POP - .1)) cam([[-1.5, 1.35, 5.6], [-1.7, 1.55, 0]], [[-.7, 1.6, 8.4], [-.6, 1.6, 0]], 3.4);
-      if (s.hit(SWING)) cam([[.9, 1.8, 7.6], [.7, 1.75, 0]], [[.1, 2, 11.6], [.1, 1.7, 0]], 2.6);
-      if (s.hit(FLY)) cam([[1, 2.1, 9], [1, 2.2, 0]], [[.2, 2.2, 13], [.2, 2.1, 0]], 5);
-      if (s.hit(LAND + .15)) cam([[1.2, 1.55, 6.2], [1.35, 1.45, 0]], [[.3, 1.9, 10.4], [.2, 1.45, 0]], 1.8);
+      if (s.hit(.02)) cam([[-.2, 1.7, 9], [0, 1.75, 0]], [[.3, 2.1, 14.4], [.4, 1.7, 0]], 1.4);
+      if (s.hit(POP - .1)) cam([[-1.5, 1.35, 5.6], [-1.7, 1.55, 0]], [[-.1, 1.7, 10.6], [0, 1.65, 0]], 3.4);
+      if (s.hit(SWING)) cam([[.9, 1.8, 7.6], [.7, 1.75, 0]], [[.45, 2, 13.4], [.5, 1.7, 0]], 2.6);
+      if (s.hit(FLY)) cam([[1, 2.1, 9], [1, 2.2, 0]], [[.45, 2.2, 14.6], [.5, 2.1, 0]], 5);
+      if (s.hit(LAND + .15)) cam([[1.2, 1.55, 6.2], [1.35, 1.45, 0]], [[.6, 1.9, 12], [.6, 1.45, 0]], 1.8);
 
       // ---- Leo ----
       const steps = [1.05, 1.4, 1.75], block = back(k(.32, .52)) * (1 - k(COOL + .02, COOL + .22)), wind = k(WIND, WIND + .28) * (1 - k(SWING, SWING + .06)), sw = Math.max(0, Math.min(1, (t - SWING) / .2)), swing = 1 - (1 - sw) ** 3, after = t >= SWING ? 1 - k(SWING + .75, SWING + 1.25) : 0;
@@ -753,7 +753,7 @@ Object.assign(CUES[2], { story: 'windWalk', 'Brrr! I have cold feet, but I have 
 
       // The shield dome
       const dv = block > .03; s.dome.visible = s.rim.visible = dv; if (dv) { const q = block * (1 + Math.sin(t * 33) * .015 * heat); for (const o of [s.dome, s.rim]) { o.position.set(hero.position.x + fx * .1, 1.12, hero.position.z + fz * .1); o.rotation.y = Math.atan2(fx, fz) * .5; // half turned to us, or we would see only its edge
-        o.scale.setScalar(q); } domeMat.opacity = .3 + .14 * heat * (.5 + .5 * Math.sin(t * 9)); }
+        o.scale.setScalar(q); } domeMat.opacity = (n ? .2 : .3) + .14 * heat * (.5 + .5 * Math.sin(t * 9)); }
       if (s.hit(COOL + .05)) burst(hero.position.x + fx, 1.3, hero.position.z + fz, ['#6fd6ff', '#fff'], 14, 4);
       if (s.hit(.34)) Sound.fx('shield');
 

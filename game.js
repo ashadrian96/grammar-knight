@@ -914,6 +914,7 @@ function results(title, text, stars, right, asked, coins, miss, next, fn) {
 function winner() {
   hero.position.set(0, 0, 0); hero.rotation.set(0, 0, 0); hero.visible = true; hero.children[1].scale.setScalar(1.3); redden(hero, false); gates.visible = false; $('hint').hidden = true;
   for (let i = live.length - 1; i >= 0; i--) { const e = live[i]; if (e.type !== 'deco' || Math.abs(e.x) < 10 && Math.abs(R.d - e.w) < 14 && R.d - e.w > -3) drop(i); }
+  if (R.party) { hero.position.x = .75; princess.visible = true; princess.position.set(-.75, 0, -.2); princess.rotation.set(0, .1, 0); princess.scale.setScalar(1); feel(princess, 'joy'); } // the end of the story: Aria is with him
   setCam('win'); for (let i = 0; i < 24; i++) bit(rnd(-1.6, 1.6), rnd(3, 4.4), rnd(-.8, .8), rnd(-1.2, 1.2), rnd(.5, 3), 0, pick(['#ffe14d', '#ffd23f', '#fff7c2']), rnd(.1, .2), rnd(1.4, 2.4), 3);
 }
 function chapterDone() {

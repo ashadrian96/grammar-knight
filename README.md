@@ -91,6 +91,7 @@ Colour marks in sentences: `[who]` blue, `~verb~` orange, `{when}` purple, `^wro
 - The textures, skies, trees, plants and rocks come from Poly Haven (polyhaven.com). They are CC0: free to use, also in school, with no credit needed. The far castle was made for this game.
 
 - `real/scans.js` (3D rocks and stumps, scanned by Poly Haven, CC0) and `real/high.js` (how high each point of the roads is) are made by `tools/build_scans.py`.
+- `tools/build_seamless.py` makes the snowy road picture join itself, so that no line shows where it repeats.
 
 ## Characters
 - Sir Leo's face and hair: `tools/build_anime.py` makes `real/leo.js` (his own locks of hair are in `tools/leo_hair.py`); `anime.js` lights and moves them. His body has its own joints: `RIG.leo` in `models.js` and `H_build_leo_body`, `_leg`, `_arm`, `_helm` in `cast_heroes.py` use the same numbers.
