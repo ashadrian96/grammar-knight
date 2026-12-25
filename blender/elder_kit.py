@@ -40,8 +40,8 @@ def E_kit(J, ty=(1.09, 1.21, 1.24, 1.38)):  # J: joints of the right side and th
             if t: n = max(10, int(20 * K.q)); add(H_It(H_tube([tuple(f(a, e(a), o)) for a in [H_mix(a0, a1, i / n) for i in range(n if full else n + 1)]], t, n, 5, closed=full, up=f.axis), tcol, 180), w)
     K.sleeve = sleeve
     def cap(o, r, M, t0, t1, bn, col, trim=None, nu=18, nv=4, bump=None, tcol=H_GOLD, k=1.05):  # a plate like a piece of an egg
-        add(H_It(H_cap(o, r, M, t0, t1, 0, 2 * pi, max(12, int(nu * K.q)), nv, .009, bump=bump), col, 55), bn)
-        if trim: add(H_It(H_tube([tuple(o + M @ (Vector((r[0] * math.sin(t1) * math.sin(a), r[1] * math.cos(t1), r[2] * math.sin(t1) * math.cos(a))) * k)) for a in [i * pi / 10 for i in range(20)]], trim, max(12, int(20 * K.q)), 5, closed=True), tcol, 180), bn)
+        add(H_It(H_cap(o, r, M, t0, t1, 0, 2 * pi, max(12, int(nu * min(1, K.q * 1.3))), nv, .009, bump=bump), col, 55), bn)
+        if trim: add(H_It(H_tube([tuple(o + M @ (Vector((r[0] * math.sin(t1) * math.sin(a), r[1] * math.cos(t1), r[2] * math.sin(t1) * math.cos(a))) * k)) for a in [i * pi / 10 for i in range(20)]], trim, max(12, int(20 * min(1, K.q * 1.3))), 5, closed=True), tcol, 180), bn)
     K.cap = cap
     def fur(P, r, n, seg, nt, w, seed=5, ref=(0, 1, 0), closed=True, spots=4, sq=.85, L=.05):  # white fur: a lumpy roll with small tufts, and now and then a black tail
         rd = random.Random(seed); T0 = H_tube(P, r, n, seg, sq, up=ref, closed=closed, half=False); T0.normal_update(); add(H_It(T0, H_FUR, 180), w)
