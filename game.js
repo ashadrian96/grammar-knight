@@ -677,14 +677,16 @@ function ask() {
   $('quiz').className = ''; $('quiz').hidden = false; $('tip').hidden = true; $('answers').hidden = false; $('q').innerHTML = paint(g.q.s); $('keyWhen').hidden = !g.q.s.includes('{');
   $('answers').innerHTML = g.words.map(w => `<button>${esc(w)}</button>`).join(''); [...$('answers').children].forEach((b, i) => b.onclick = () => { b.blur(); if (mode !== 'run' || R.phase !== 'ask') return; if (R.lane !== i) goLane(i); else if (R.safe || R.chose) dash(); else choose(); });
   if (R.clue && !R.safe) { R.clue--; R.shut = pick([0, 1, 2].filter(i => g.words[i] !== g.q.a)); $('answers').children[R.shut].className = 'crossed'; sign(R.shut, g.words[R.shut], 'bad'); hint('Magic clue: one gate is closed!', 1.6); }
-  R.chose = false; $('goBtn').hidden = !R.safe; $('goBtn').classList.remove('gone'); if (R.safe) { R.asked--; $('quiz').className = 'safe'; $('slowmo').style.opacity = 0; if (!R.teach) hint('Safe gate: no clock! Choose, then go.', 9); }
-  mark(); Sound.say(plain(g.q.s).replace('_', ', blank, ')); if (!P.asked && !R.safe) { P.asked = 1; hint('Run to the gate with the right word!', 3); } else if (!R.safe && R.shut < 0 && (P.up || 0) < 3) { P.up = (P.up || 0) + 1; hint(TOUCH ? 'Swipe up to go fast!' : 'Press ↑ to go fast!', 4); }
+  R.chose = false; R.still = R.told = 0; $('goBtn').hidden = !R.safe; $('goBtn').classList.remove('gone'); if (R.safe) { R.asked--; $('quiz').className = 'safe'; $('slowmo').style.opacity = 0; if (!R.teach) hint('Safe gate: no clock! Choose, then go.', 9); }
+  mark(); Sound.say(plain(g.q.s).replace('_', ', blank, ')); if (!P.asked && !R.safe) { P.asked = 1; hint('Run to the gate with the right word!', 3); } 
 }
 function mark() { [...$('answers').children].forEach((b, i) => b.classList.toggle('on', i === R.lane)); gateBits.forEach((b, i) => { b.door.material.opacity = i === R.lane ? .75 : .3; }); }
 // The Go button comes when the pupil has chosen a word, so nobody runs before looking at the answers. It goes away in a dash.
-function choose() { R.chose = true; if (R.live) liveDid('pick'); $('goBtn').hidden = false; $('goBtn').classList.remove('gone'); }
+function choose() { if (!R.chose && !R.safe) { if (R.shut < 0 && (P.up || 0) < 3) { P.up = (P.up || 0) + 1; hint(byTouch ? 'Swipe up to go fast!' : 'Press ↑ to go fast!', 4); } else if (R.told) $('hint').hidden = true; } R.chose = true; R.still = 0; if (R.live) liveDid('pick'); $('goBtn').hidden = false; $('goBtn').classList.remove('gone'); }
 $('goBtn').onclick = () => { $('goBtn').blur(); dash(); };
-function dash() { runOn(); if (mode !== 'run' || R.phase !== 'ask' || R.dash) return; R.dash = true; if (R.live) liveDid('go'); $('goBtn').classList.add('gone'); R.bonus = Math.round(Math.min(R.q, QT[R.std]) * 10); Sound.fx('dash'); }
+// At a gate with a clock nobody can go before he has chosen a word. A tap on the word in front of him is a choice too.
+function pickHint() { R.told = 1; hint('Choose a word! ' + (byTouch ? 'Tap it.' : 'Press 1, 2 or 3.'), 2); }
+function dash() { runOn(); if (mode !== 'run' || R.phase !== 'ask' || R.dash) return; if (!R.safe && !R.chose) return pickHint(); R.dash = true; if (R.live) liveDid('go'); $('goBtn').classList.add('gone'); R.bonus = Math.round(Math.min(R.q, QT[R.std]) * 10); Sound.fx('dash'); }
 // The chapter is not finished yet, so the road goes on to one more gate.
 function moreGate() { R.n--; R.next = segment(); const k = NEED - R.chRight; $('tip').innerHTML += `<small>${k > 0 ? `Grumble is still strong! ${k} more right ${k > 1 ? 'answers' : 'answer'} to go.` : 'Grumble is still flying. Hit him one more time!'}</small>`; }
 function judge() {
@@ -732,7 +734,7 @@ function hud() {
 // You can always change lanes, also in a dash. A new lane stops the dash.
 function goLane(l) { l = Math.max(0, Math.min(2, l)); if (l === R.lane || R.over > 0 || notNow('move')) return; didIt('move'); R.lane = l; R.dash = false; Sound.fx('lane'); if (R.phase === 'ask') { mark(); choose(); } }
 // Nothing is on the road between a question and its gate, so there up means go.
-function jump() { if (R.phase === 'ask') { if (!R.safe && R.over <= 0) P.up = 3; return dash(); } if (notNow('jump')) return; if (R.y <= .01 && R.over <= 0) { didIt('jump'); R.vy = 11.6; R.y = .02; R.slide = 0; Sound.fx('jump'); } }
+function jump() { if (R.phase === 'ask') { if (R.still < (R.chose ? byTouch ? .25 : 0 : .4)) return; /* he was still jumping, or the thumb slipped */ if (!R.safe && !R.chose) return pickHint(); if (!R.safe && R.over <= 0) P.up = 3; return dash(); } if (notNow('jump')) return; if (R.y <= .01 && R.over <= 0) { didIt('jump'); R.vy = 11.6; R.y = .02; R.slide = 0; Sound.fx('jump'); } }
 function duck() { if (R.over > 0 || notNow('duck')) return; didIt('duck'); if (R.y > .05) R.vy = -16; if (R.slide <= 0) Sound.fx('slide'); R.slide = .75; }
 const act = { left: () => goLane(R.lane - 1), right: () => goLane(R.lane + 1), up: jump, down: duck, sword, shield };
 
@@ -811,6 +813,7 @@ function runStep(dt) {
   const goal = topSpeed() * (R.road ? MP.pace() : 1); let want = 1, left = R.gate.w - R.d; stop -= dt;
   // With friends: 3, 2, 1, go! Everybody starts together.
   if (R.hold > 0) { if (R.turns) R.hold -= dt; else { R.from = R.from || performance.now(); R.hold = 3 - (performance.now() - R.from) / 1000; } const n = Math.ceil(R.hold); if (n <= 0) { $('turn').hidden = true; hint('Go!', .9); Sound.fx('faster'); } else if (n !== R.count) { R.count = n; $('turnNum').textContent = n; Sound.fx('tick'); } }
+  if (R.phase === 'ask') { R.still += dt; if (R.still > 2 && !R.chose && !R.safe && !R.told && $('hint').hidden && !R.live) pickHint(); } // R.still: how long he has been in this lane
   if (R.back > 0) { const b = Math.min(R.back, dt * 34); R.back -= b; R.d -= b; left += b; }
   if (R.phase === 'ask' && R.safe) { want = R.dash ? 1.7 : Math.max(0, Math.min(.7, (left - 14) / 12)); R.step += dt * 7; } else if (R.phase === 'ask') { R.q -= dt * (R.dash ? 0 : 1); want = R.dash ? 1.7 : Math.max(0, left) / Math.max(.02, R.q) / R.sp; } else if (R.phase === 'told' && R.miss.length && $('quiz').className === 'bad') want = R.wait > 1 ? .08 : 1;
   // First run: stop where the right move, made now, always works.
@@ -932,26 +935,37 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 addEventListener('keydown', e => {
   const k = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ' ': 'sword', x: 'sword', f: 'shield', c: 'shield' }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
   if (e.repeat && e.key === 'Enter' && mode !== 'run') return e.preventDefault(); // a held key presses a button only once
-  if (mode === 'run') { if (k) { e.preventDefault(); if (!e.repeat) act[k](); } else if (e.key === 'Enter') { e.preventDefault(); dash(); } else if (/^[123]$/.test(e.key)) goLane(+e.key - 1); else if (e.key === 'Escape' || e.key === 'p') pause(); else if (e.key === 'h' || e.key === 'H') hideTutorial(); }
+  if (mode === 'run') { if (k) { e.preventDefault(); if (!e.repeat) act[k](); } else if (e.key === 'Enter') { e.preventDefault(); if (R.phase === 'ask' && !R.safe && !R.chose) choose(); /* the first Enter takes the word in front of him, the second one goes */ else dash(); } else if (/^[123]$/.test(e.key)) { const l = +e.key - 1; if (R.phase === 'ask' && l === R.lane && !R.chose) choose(); else goLane(l); } else if (e.key === 'Escape' || e.key === 'p') pause(); else if (e.key === 'h' || e.key === 'H') hideTutorial(); }
   else if (mode === 'show') { if (/^(Enter| |Escape)$/.test(e.key) && !e.repeat) { e.preventDefault(); endShow(); } }
   else if (!$('gfx').hidden && e.key === 'Escape') gfxBack();
   else if (mode === 'pause' && e.key === 'Escape') $('goOn').click();
   else if (mode === 'scene' && (e.key === 'Enter' || e.key === ' ') && !e.target.closest('button') && !$('nextBtn').hidden) { e.preventDefault(); if (!e.repeat) nextLine(); }
 });
 // Swipe to move. Tap the right side for the sword and the left side for the shield, the same sides as the two buttons. A mouse click is always the sword. One finger can make several moves without lifting, if each one has a new direction.
-let sw = null;
-// One hand can hold the shield button while the other hand swipes. A swipe that starts on an answer does not also choose that answer.
-let swiped = false;
-addEventListener('pointerdown', e => { if (mode === 'show') return endShow(); if (mode !== 'run') return; Sound.start(); swiped = false; if (sw && !e.isPrimary && !(sw.btn && !sw.dir)) return; sw = { id: e.pointerId, x: e.clientX, y: e.clientY, dir: '', btn: !!e.target.closest('button') }; });
+// Each finger is followed on its own, so one thumb can rest or swipe while the other one taps. A swipe that starts on an answer does not also choose that answer.
+// A thumb draws a curve: "right" often ends in "up". So a finger that is still moving gives a turn to the side only after a short rest (SWIPE.rest). Back the other way works at once.
+const fingers = new Map(), SWIPE = { far: 26, near: 12, rest: 160, tap: 400 }, /* px, px, ms, ms */ wayOf = (x, y) => Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'), acrossWay = d => d === 'left' || d === 'right';
+let swiped = false, helped = -1e9;
+addEventListener('pointerdown', e => { if (mode === 'show') return endShow(); if (mode !== 'run') return; Sound.start(); swiped = false; if (e.isPrimary) fingers.clear(); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp, at: e.timeStamp, dir: '', btn: e.target.closest('button') }); });
 // During a run a tap is only for the game. Without this, some phones zoom in on two quick taps.
 addEventListener('touchstart', e => { if (mode === 'run' && e.cancelable && !e.target.closest('button')) e.preventDefault(); }, { passive: false });
 // The second tap of a double tap must not press a button on the screen that has just opened.
-addEventListener('click', e => { if (e.isTrusted && e.detail && e.timeStamp - shownAt < 350) { e.stopPropagation(); e.preventDefault(); return; } if (swiped && mode === 'run' && e.target.closest('#answers,#hideTut')) { e.stopPropagation(); e.preventDefault(); } swiped = false; }, true);
+addEventListener('click', e => { if (e.isTrusted && Math.abs(e.timeStamp - helped) < 400) { e.stopPropagation(); e.preventDefault(); return; } if (e.isTrusted && e.detail && e.timeStamp - shownAt < 350) { e.stopPropagation(); e.preventDefault(); return; } if (swiped && mode === 'run' && e.target.closest('#answers,#hideTut')) { e.stopPropagation(); e.preventDefault(); } swiped = false; }, true);
 addEventListener('pointermove', e => {
-  if (!sw || e.pointerId !== sw.id || mode !== 'run') return; const x = e.clientX - sw.x, y = e.clientY - sw.y; if (Math.max(Math.abs(x), Math.abs(y)) < 26) return;
-  const d = Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : (y > 0 ? 'down' : 'up'); sw.x = e.clientX; sw.y = e.clientY; if (d !== sw.dir) { sw.dir = d; act[d](); }
+  const f = fingers.get(e.pointerId); if (!f || mode !== 'run') return; const x = e.clientX - f.x, y = e.clientY - f.y; if (Math.max(Math.abs(x), Math.abs(y)) < SWIPE.far) return;
+  const d = wayOf(x, y), took = e.timeStamp - f.at; f.x = e.clientX; f.y = e.clientY; f.at = e.timeStamp; if (d === f.dir || f.dir && acrossWay(d) !== acrossWay(f.dir) && took < SWIPE.rest) return; f.dir = d; act[d]();
 });
-addEventListener('pointerup', e => { if (!sw || e.pointerId !== sw.id) return; swiped = !!sw.dir; if (!sw.dir && !sw.btn && mode === 'run' && !(R.safe && R.phase === 'ask')) (e.pointerType !== 'mouse' && e.clientX < innerWidth / 2 ? shield : sword)(); sw = null; }); addEventListener('pointercancel', e => { if (sw && e.pointerId === sw.id) sw = null; });
+addEventListener('pointerup', e => {
+  const f = fingers.get(e.pointerId); if (!f) return; fingers.delete(e.pointerId); swiped = !!f.dir; if (f.dir || mode !== 'run') return;
+  const x = e.clientX - f.x, y = e.clientY - f.y, a = Math.abs(x), b = Math.abs(y), mouse = e.pointerType === 'mouse';
+  // The browser makes no click for a second finger, so an answer gets it here.
+  if (f.btn) { if (!e.isPrimary && f.btn.closest('#answers,#goBtn') && Math.max(a, b) < SWIPE.far) { helped = e.timeStamp; f.btn.click(); } return; }
+  // A short quick swipe is still a swipe. A smear in no clear direction is a tap. In a question a short "up" does not start the dash.
+  if (!mouse && Math.max(a, b) >= SWIPE.near) { const d = wayOf(x, y); if (Math.max(a, b) >= 1.5 * Math.min(a, b)) { if (d !== 'up' || R.phase !== 'ask') act[d](); return; } }
+  // A thumb that only rested on the glass does nothing when it goes up.
+  if (R.safe && R.phase === 'ask' || !mouse && e.timeStamp - f.t > SWIPE.tap && !R.coach) return; (!mouse && e.clientX < innerWidth / 2 ? shield : sword)();
+});
+addEventListener('pointercancel', e => fingers.delete(e.pointerId));
 $('shieldBtn').addEventListener('pointerdown', shield); $('swordBtn').addEventListener('pointerdown', sword);
 // ---------- Main loop ----------
 function update(dt) {
