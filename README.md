@@ -16,7 +16,7 @@ Based on the grammar lists in the Dokumen Kurikulum Tahun 1 (KP2027) and the DSK
 
 ## Play
 
-- **Online:** [ashadrian96.github.io/grammar-knight](https://ashadrian96.github.io/grammar-knight/). The menu opens after about 1 MB. The other models and pictures follow while you are in the menu. The voices and music of a chapter come when it is needed. They are then kept on the device: the next visit downloads only what has changed.
+- **Online:** [grammar-knight.pages.dev](https://grammar-knight.pages.dev/). The menu opens after about 1 MB. The other models and pictures follow while you are in the menu. The voices and music of a chapter come when it is needed. They are then kept on the device: the next visit downloads only what has changed.
 - **Shortcut:** press **Add to desktop** in the menu (**Add to home screen** on a phone or tablet). After one full visit it also opens without internet, but playing with friends needs it. Opened from its own icon, the game also fetches the voices of all five chapters for its players: leave it open for a few minutes with internet. In a normal browser tab, a chapter that was never opened has no voices without internet, only the words.
 - **Volume:** press the speaker in the menu, or use the slider in the pause screen. It changes music, effects and voices together.
 - **Graphics:** press the gear in the menu, or **Graphics** in the pause screen. Choose Auto, Low, Medium, High or Ultra, or turn single effects on and off.
@@ -52,9 +52,9 @@ A new player's very first game starts with a short run: five obstacles that teac
 
 A wrong answer costs a heart, and Wizard Moss explains the rule. The last gate brings back that rule in a new sentence (the last two gates, if two rules were wrong). In the endless run, every fourth question does this. A chapter ends after at least four right answers, with three of the last four right, so extra gates come if they are needed. After the third mistake, one wrong gate closes. In the story, obstacles never take the last two hearts. In the endless run alone, one road takes at most one heart and never the last one, every second right answer in a row gives a heart back, and a second wrong answer in a row costs two. Chapter 5 ends only with a right answer.
 
-Each topic is matched to KP2027 (Standard 1) and DSKP KSSR (Standard 2 and 3), with page numbers: [syllabus-match.html](https://ashadrian96.github.io/grammar-knight/syllabus-match.html).
+Each topic is matched to KP2027 (Standard 1) and DSKP KSSR (Standard 2 and 3), with page numbers: [syllabus-match.html](https://grammar-knight.pages.dev/syllabus-match.html).
 
-Teachers: open [teacher-guide.html](https://ashadrian96.github.io/grammar-knight/teacher-guide.html). It prints on two pages.
+Teachers: open [teacher-guide.html](https://grammar-knight.pages.dev/teacher-guide.html). It prints on two pages.
 
 ## Change the game
 

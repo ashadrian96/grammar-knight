@@ -404,7 +404,7 @@ $('tForm').onsubmit = async e => {
 };
 
 // Share: a code to scan, the phone's own share menu, WhatsApp, or the link. Nothing about the player is sent. If the address of the game changes, the code picture in index.html must change too.
-const LINK = 'https://ashadrian96.github.io/grammar-knight/', INVITE = 'Play Grammar Knight! Run, answer the questions and save Princess Aria.';
+const LINK = 'https://grammar-knight.pages.dev/', INVITE = 'Play Grammar Knight! Run, answer the questions and save Princess Aria.';
 $('waBtn').href = 'https://wa.me/?text=' + encodeURIComponent(INVITE + ' ' + LINK); $('sendBtn').hidden = !navigator.share;
 $('shareBtn').onclick = () => { $('shareNote').textContent = ''; show('share'); };
 $('sendBtn').onclick = () => navigator.share({ title: 'Grammar Knight', text: INVITE, url: LINK }).catch(() => {}); // he closed the menu: nothing to do
