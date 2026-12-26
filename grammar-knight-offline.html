@@ -8960,7 +8960,7 @@ function ask() {
 function mark() { [...$('answers').children].forEach((b, i) => b.classList.toggle('on', i === R.lane && (R.chose || !!R.safe || R.shut !== i))); gateBits.forEach((b, i) => { b.door.material.opacity = i === R.lane ? .75 : .3; }); }
 // The Go button comes when the pupil has chosen a word, so nobody runs before looking at the answers. It goes away in a dash.
 // He only stands in front of a gate: that is his answer too, after a short look at the words (LOOKT seconds). The clock does not get faster then, and a gate that is closed is never taken for him.
-const LOOKT = .8; function stand() { R.chose = true; R.stood = 1; if (R.told) $('hint').hidden = true; mark(); $('goBtn').hidden = false; $('goBtn').classList.remove('gone'); }
+const LOOKT = .8; function standHere() { R.chose = true; R.stood = 1; if (R.told) $('hint').hidden = true; mark(); $('goBtn').hidden = false; $('goBtn').classList.remove('gone'); }
 function choose() { if ((!R.chose || R.stood) && !R.safe) { if (R.shut < 0 && (P.up || 0) < 3) { P.up = (P.up || 0) + 1; hint(byTouch ? 'Swipe up to go fast!' : 'Press ↑ to go fast!', 4); } else if (R.told) $('hint').hidden = true; } R.chose = true; R.stood = R.still = 0; R.haste = 1; /* a new lane ends the faster run at once */ mark(); if (R.live) liveDid('pick'); $('goBtn').hidden = false; $('goBtn').classList.remove('gone'); }
 $('goBtn').onclick = () => { $('goBtn').blur(); dash(); };
 // At a gate with a clock nobody can go before he has chosen a word. A tap on the word in front of him is a choice too.
@@ -9108,7 +9108,7 @@ function runStep(dt) {
   const goal = topSpeed() * (R.road ? MP.pace() : 1); let want = 1, left = R.gate.w - R.d; stop -= dt; const still = stop > 0 || stopN > 0, go = still ? 0 : dt; stopN--;
   // With friends: 3, 2, 1, go! Everybody starts together.
   if (R.hold > 0) { if (R.turns) R.hold -= dt; else { R.from = R.from || performance.now(); R.hold = 3 - (performance.now() - R.from) / 1000; } const n = Math.ceil(R.hold); if (n <= 0) { $('turn').hidden = true; hint('Go!', .9); Sound.fx('faster'); } else if (n !== R.count) { R.count = n; $('turnNum').textContent = n; Sound.fx('tick'); } }
-  if (R.phase === 'ask') { R.still += dt; if (!R.chose && !R.safe && R.still > LOOKT && R.shut !== R.lane) stand(); if (R.still > 2 && !R.chose && !R.safe && !R.told && $('hint').hidden && !R.live) pickHint(); } // R.still: how long he has been in this lane
+  if (R.phase === 'ask') { R.still += dt; if (!R.chose && !R.safe && R.still > LOOKT && R.shut !== R.lane) standHere(); if (R.still > 2 && !R.chose && !R.safe && !R.told && $('hint').hidden && !R.live) pickHint(); } // R.still: how long he has been in this lane
   if (R.back > 0) { const b = Math.min(R.back, dt * 34); R.back -= b; R.d -= b; left += b; }
   if (R.phase === 'ask' && R.safe) { want = R.dash ? 1.7 : Math.max(0, Math.min(.7, (left - 14) / 12)); R.step += dt * 7; } else if (R.phase === 'ask') { R.haste = lerp(R.haste, R.chose && !R.stood && R.still > 1.2 && !P.slow && (!R.road || R.turns) ? 1.5 : 1, Math.min(1, dt * 5)); /* he has chosen and stays there: a little faster */ R.q -= dt * (R.dash ? 0 : R.haste); want = R.dash ? 1.7 : R.haste * Math.max(0, left) / Math.max(.02, R.q) / R.sp; } else if (R.phase === 'told' && R.miss.length && $('quiz').className === 'bad') want = R.wait > 1 ? .08 : 1;
   // First run: stop where the right move, made now, always works.
