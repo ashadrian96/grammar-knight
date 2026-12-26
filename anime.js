@@ -108,8 +108,8 @@ function poseBody(u) {
     onBone(b['ha' + s], bV.copy(r['palm' + s])); if (s === 'R' ? !u.sword : !u.shield) ; else if (s === 'R') { bV.sub(a.position).applyQuaternion(bR.copy(a.quaternion).invert()); if (u.staff) bV.add(u.sword.position).sub(HANDY.set(0, -u.rig.hand, .02)); if (!u.laser) u.sword.position.copy(bV); }
     else strapShield(u, bV, m, Math.max(still, own) * (1 - Math.min(1, gk * 2)), gk);
     // The leg. Running: it reaches less than the old stiff leg, and the heel comes up behind when the knee swings through.
-    const l = u['l' + s], lx = l.rotation.x, sp = dt > 0 ? (r.was[s] - lx) / Math.max(dt, .008) : 0; r.was[s] = lx; const k = .16 + 1.5 * clamp01(sp / 8) + .85 * Math.max(0, -lx - .25) * (Math.abs(sp) < 2 ? 1 : .3) + .45 * Math.max(0, lx); r.knee[s] += (Math.min(1.85, k) - r.knee[s]) * Math.min(1, dt * 20); let kn = r.knee[s] + .55 * m.low; const G = m.leg[s], th = lerp((lx < 0 ? lx * .84 : lx * .66) - .3 * m.low, G[0], mw); kn = lerp(kn, G[1], mw);
-    qLG.setFromAxisAngle(AXX, th - .06 * go * (1 - mw)).multiply(bR.setFromAxisAngle(AXZ, side * (G[3] * mw - .035))); if (mw > .01) qLG.multiply(bR.setFromAxisAngle(AXY, side * G[4] * mw)); let toe = 0, flat = lerp(Math.max(-.75, Math.min(.5, -(th + kn) * .6)), G[2], mw);
+    const l = u['l' + s], lx = l.rotation.x, sp = dt > 0 ? (r.was[s] - lx) / Math.max(dt, .008) : 0; r.was[s] = lx; const k = .16 + 1.5 * clamp01(sp / 8) + .85 * Math.max(0, -lx - .25) * (Math.abs(sp) < 2 ? 1 : .3) + .45 * Math.max(0, lx); r.knee[s] += (Math.min(1.85, k) - r.knee[s]) * Math.min(1, dt * 20); let kn = r.knee[s] + .55 * m.low; const G = m.leg[s], lw = mw + m.lw * (1 - mw), th = lerp((lx < 0 ? lx * .84 : lx * .66) - .3 * m.low, G[0], lw); kn = lerp(kn, G[1], lw);
+    qLG.setFromAxisAngle(AXX, th - .06 * go * (1 - lw)).multiply(bR.setFromAxisAngle(AXZ, side * (G[3] * lw - .035))); if (lw > .01) qLG.multiply(bR.setFromAxisAngle(AXY, side * G[4] * lw)); let toe = 0, flat = lerp(Math.max(-.75, Math.min(.5, -(th + kn) * .6)), G[2], lw);
     const sf = still > .999 ? 1 : s === 'L' ? smooth(0, .6, still) : smooth(.35, 1, still), hop = .16 * sf * (1 - sf); // one foot closes after the other
     if (sf > .01) { // Standing: the feet stay where they are, and the legs reach for them
       const F = (r.C.feet || STANDFEET)[s === 'L' ? 0 : 1], j = at['ft' + s], l1 = r.len['th' + s], l2 = r.len['sh' + s]; onBone(b.hips, bV.copy(b['th' + s].position)); bW.set(F[0] * r.wide, j[1] + hop, j[2] + F[1] * r.k).sub(bV); const d = Math.min(l1 + l2 - .002, bW.length()), bend = Math.PI - Math.acos((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2)), lead = Math.acos((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d));
@@ -237,6 +237,77 @@ const COMBOEND = [0, 1.05, 1.05, 1.05, 1, 1.35], COMBOBACK = [0, 1, 1, 1, .95, 1
 const LEAP = (() => { const row = (y, legL, legR) => stance([y, 0, 0, 0, 0], [0, 0, 0], legL, legR, [-.6, -.7, 0, -.4, -.4, .8], [.5, -.8, 0, .3, 0, .9], [.6, .7, .1], 0); return [
   [0, row(-.06, [-.7, 1.2, -.4, .02, 0], [-.2, 1, -.2, .02, 0])], [.13, row(.02, [-1.1, 1.3, -.1, .04, 0], [.3, .35, .6, .02, 0])], [.34, row(.36, [-1.25, 1.55, .3, .06, 0], [.1, 1.45, .6, .04, 0])],
   [.5, row(.2, [-1.05, .95, 0, .06, 0], [.3, 1.1, .6, .06, 0])], [.6, row(-.1, [-1.15, 1.35, -.2, .08, 0], [.45, .75, .4, .08, 0])], [.76, row(-.2, [-1.3, 1.65, -.35, .1, 0], [.5, 1, .5, .1, 0])], [1.1, row(-.16, [-1.15, 1.5, -.35, .08, 0], [.4, 1, .5, .08, 0])]]; })();
+// ---------- Sir Leo's own combo. The others keep the table above ----------
+// Each swing ends in a shape that can be read from behind in one frame: 1 low across to his shield side, 2 one long flat line to his sword side, 3 straight up, 4 high up over his shield side, 5 a whirl in the air and a blow into a kneel.
+// After the fifth he runs on, flicks the blade clean and lifts it to the sky, just before he can swing again.
+const LEO5 = [null,
+  [ // 1. The falling cut: wound up high behind his shoulder, then right across his body
+    [0, swing5([0, .2], [0, .3, .05], [.75, -.1, .05], [.4, .8, .4], [.45, .8, -.3])],
+    [.17, swing5([-.06, .5], [-.16, .7, .2], [.75, .6, -.2], [.5, .9, 0], [.4, .8, -.55], [-.5, -.6, .4], [-.35, -.1, .9], [-.02, -.05])],
+    [.32, swing5([.1, 0], [.16, .05, .04], [.65, .2, .75], [.4, .35, .9], [.4, .75, .5], undefined, undefined, [.03, -.06])],
+    [.44, swing5([.18, -.42], [.34, -.45, -.12], [.2, -.3, .92], [-.1, -.25, 1], [-.1, -.05, 1], [-.55, -.75, .1], [0, -.3, .95], [.06, -.08])],
+    [.6, swing5([.22, -.6], [.42, -.8, -.2], [-.5, -.3, .8], [-.97, -.3, .2], [-1, -.32, -.12], [-.5, -.8, .3], [.3, -.1, .95], [.08, -.1])],
+    [.95, swing5([.2, -.58], [.4, -.8, -.2], [-.52, -.32, .78], [-.98, -.32, .12], [-1, -.34, -.2], [-.5, -.8, .3], [.3, -.1, .95], [.06, -.09])],
+    [1.5, swing5([.08, -.2], [.18, -.25, -.05], [.2, -.8, .4], [-.15, -.2, .95], [.05, .75, .65])]],
+  [ // 2. The long line: the back of the hand first, flat, until sword arm and shield arm are one line
+    [0, swing5([.2, -.58], [.4, -.8, -.18], [-.5, -.3, .8], [-.97, -.28, .15], [-1, -.25, -.12], [-.5, -.8, .3], [.3, -.1, .95], [.04, -.09])],
+    [.16, swing5([.16, -.64], [.34, -.86, -.08], [-.5, -.1, .85], [-.98, .1, .2], [-.95, .35, -.15], [-.5, -.8, .3], [.1, -.2, .95], [.02, -.1])],
+    [.32, swing5([.12, -.1], [.24, -.1, 0], [.35, -.1, .95], [-.1, .02, 1], [-.4, .12, .9], undefined, undefined, [.03, -.09])],
+    [.44, swing5([.12, .35], [.24, .4, .02], [.85, -.04, .6], [.78, 0, .66], [.72, .02, .72], [-.75, -.6, .15], [-.75, -.3, .55], [.03, -.1])],
+    [.6, swing5([.14, .58], [.26, .82, -.05], [1, -.02, -.08], [1, .02, -.04], [1, 0, -.22], [-.86, -.42, .3], [-.9, -.12, .42], [.02, -.11])],
+    [.95, swing5([.14, .6], [.26, .86, -.07], [1, -.08, -.14], [1, -.04, -.1], [1, -.08, -.34], [-.86, -.42, .3], [-.9, -.12, .42], [.02, -.1])],
+    [1.5, swing5([.04, .18], [.1, .2, -.02], [.65, -.75, -.1], [.5, -.1, .8], [.7, .6, .2])]],
+  [ // 3. The rising cut: down on his heels, then all of him goes up behind the blade
+    [0, swing5([.16, .58], [.28, .8, -.12], [1, -.2, -.14], [1, -.16, -.1], [1, -.15, -.34], [-.8, -.5, .3], [-.8, -.3, .5], [0, -.1])],
+    [.17, swing5([.28, .56], [.4, .76, -.3], [.78, -.7, -.25], [.66, -.74, -.1], [.8, -.3, -.55], [-.6, -.6, .5], [-.4, -.2, .9], [0, -.16])],
+    [.32, swing5([.16, .12], [.22, .15, -.12], [.66, -.5, .62], [.55, -.25, .85], [.62, -.15, .8], undefined, undefined, [.03, -.09])],
+    [.44, swing5([-.04, -.2], [-.04, -.25, .08], [.5, .3, .85], [.3, .75, .6], [.26, .82, .5], [-.65, -.75, -.1], [-.55, -.6, .4], [.05, .0])],
+    [.6, swing5([-.12, -.42], [-.2, -.5, .26], [.38, .93, .2], [.2, 1, 0], [.06, 1, -.12], [-.6, -.8, -.3], [-.5, -.8, .2], [.03, .05])],
+    [.95, swing5([-.12, -.42], [-.2, -.52, .28], [.36, .95, .12], [.18, 1, -.06], [0, 1, -.22], [-.6, -.8, -.3], [-.5, -.8, .2], [.02, .05])],
+    [1.5, swing5([0, -.1], [.02, -.12, .05], [.5, -.25, .7], [.1, .8, .55], [.25, .95, .1])]],
+  [ // 4. The crossing cut: he drops low on his sword side, then the blade tears up across his whole body to high above his shield. It ends wound up the other way, ready for the turn.
+    [0, swing5([-.06, -.25], [-.1, -.3, .2], [.4, .85, .2], [.2, .98, .1], [.1, .98, .05], undefined, undefined, [0, 0])],
+    [.1, swing5([.1, .25], [.16, .4, -.05], [.95, .15, .1], [.9, .2, .2], [.9, .4, -.1], [-.5, -.7, .35], [-.2, -.2, .95], [0, 0])],
+    [.2, swing5([.24, .5], [.36, .7, -.26], [.85, -.6, -.1], [.8, -.6, 0], [.85, -.45, -.3], [-.45, -.75, .4], [-.1, -.2, .97], [0, 0])],
+    [.32, swing5([.18, .05], [.24, .05, -.08], [.5, -.45, .8], [.3, -.25, .95], [.3, -.1, .95], [-.5, -.8, .3], [-.1, -.35, .93], [.05, 0])],
+    [.43, swing5([.06, -.4], [.1, -.45, .02], [-.1, .15, 1], [-.4, .3, .85], [-.5, .5, .7], [-.5, -.85, .1], [-.2, -.6, .75], [.08, 0])],
+    [.58, swing5([-.02, -.65], [-.04, -.85, .1], [-.55, .4, .7], [-.88, .55, .1], [-.8, .75, -.1], [-.5, -.85, -.1], [-.3, -.75, .55], [.08, 0])],
+    [.95, swing5([-.02, -.66], [-.05, -.88, .12], [-.58, .45, .65], [-.88, .6, .02], [-.76, .8, -.22], [-.5, -.85, -.1], [-.3, -.75, .55], [.05, 0])],
+    [1.5, swing5([.04, -.2], [.1, -.2, 0], [.2, -.6, .7], [0, .3, .95], [.3, .9, .2])]],
+  [ // 5. One full turn in the air with the arm stretched out, over the top, and down into a kneel. Then the flick, and the blade to the sky.
+    [0, swing5([.04, -.6], [.06, -.75, .05], [-.4, .3, .8], [-.7, .4, .5], [-.6, .7, .3], undefined, undefined, [.04, -.04])],
+    [.12, swing5([.1, .25], [.14, .4, 0], [.94, -.3, .2], [.96, -.28, .1], [1, -.12, -.1], [-.7, -.55, .4], [-.4, -.2, .85])],
+    [.3, swing5([0, .2], [0, .35, .06], [.96, -.2, -.05], [.98, -.14, -.05], [1, .02, -.2], [-.7, -.55, .4], [-.35, -.1, .9])],
+    [.41, swing5([-.14, .2], [-.24, .3, .14], [.62, .8, .05], [.35, .95, -.1], [.25, .95, -.4], [-.65, -.5, .5], [-.4, -.1, .9])],
+    [.48, swing5([.06, .05], [.06, .05, .04], [.58, .5, .7], [.4, .6, .75], [.38, .8, .55], [-.7, -.55, .3], [-.5, -.15, .85])],
+    [.56, swing5([.26, -.15], [.4, -.2, -.08], [.6, -.35, .75], [.6, -.45, .68], [.7, -.2, .75], [-.75, -.5, .2], [-.6, -.15, .78])],
+    [.68, swing5([.32, -.2], [.5, -.3, -.14], [.78, -.55, .4], [.84, -.5, .25], [.98, -.2, .12], [-.75, -.5, .2], [-.62, -.15, .78])],
+    [1.0, swing5([.3, -.16], [.46, -.25, -.12], [.8, -.56, .32], [.86, -.5, .2], [.98, -.18, .05], [-.7, -.6, .2], [-.6, -.2, .78])],
+    [1.35, swing5([.12, -.05], [.18, -.05, 0], [.82, -.55, .25], [.8, -.1, .5], [.85, .3, .3])],
+    [1.62, swing5([.06, -.16], [.1, -.3, .06], [.8, -.2, .5], [.5, .6, .6], [.45, .88, .15])],
+    [1.86, swing5([.1, .22], [.16, .44, -.06], [.9, -.4, .05], [.88, -.46, .06], [.8, -.6, -.05])],
+    [2.6, swing5([.06, .2], [.1, .4, -.05], [.88, -.46, 0], [.86, -.48, .04], [.8, -.58, -.12])],
+    [3.0, swing5([0, .12], [-.02, .22, .08], [.9, .15, .3], [.85, .45, .25], [.86, .5, 0])],
+    [3.3, swing5([-.06, .02], [-.14, .04, .22], [.5, .86, .1], [.3, .95, .05], [.12, 1, -.02])],
+    [3.8, swing5([-.06, 0], [-.13, 0, .22], [.48, .88, .08], [.28, .96, .02], [.06, 1, -.1])],
+    [4.4, swing5([.0, 0], [.02, .02, 0], [.45, -.8, .1], [.35, .1, .95], [.63, .74, 0])]]];
+// His legs under the swings: wide and low, laid over the run while the blade is on its way. [when, shield side, sword side], each [thigh (- is forward), knee, foot, out, twist]
+const LEOLEGS = (() => { const row = (t, L, R) => [t, [...L, ...R]]; return [null,
+  [row(0, [-.3, .7, -.3, .12, 0], [.1, .7, .2, .12, 0]), row(.17, [-.5, .9, -.4, .16, 0], [.2, .8, .3, .2, 0]), row(.46, [.78, .68, .6, .3, 0], [-1.32, 1.68, -.36, .34, 0]), row(1, [.78, .68, .6, .3, 0], [-1.32, 1.68, -.36, .34, 0])],
+  [row(0, [.78, .68, .6, .3, 0], [-1.32, 1.68, -.36, .34, 0]), row(.2, [.1, 1.3, .1, .36, 0], [-1.05, 1.75, -.7, .36, 0]), row(.48, [-1.25, 1.7, -.45, .42, 0], [.62, .85, .5, .5, .2]), row(1, [-1.25, 1.7, -.45, .42, 0], [.62, .85, .5, .5, .2])],
+  [row(0, [-1.25, 1.7, -.45, .42, 0], [.62, .85, .5, .5, .2]), row(.18, [-1.35, 2.0, -.65, .4, 0], [-.2, 2.0, .2, .5, .2]), row(.48, [-.3, .35, -.05, .14, 0], [.45, .25, .7, .16, 0]), row(1, [-.3, .35, -.05, .14, 0], [.45, .25, .7, .16, 0])],
+  [row(0, [-.3, .4, -.1, .14, 0], [.4, .35, .6, .16, 0]), row(.2, [-1.2, 1.8, -.6, .4, 0], [-.05, 1.8, .3, .48, .2]), row(.48, [.68, .5, .65, .36, 0], [-.95, 1.1, -.15, .34, 0]), row(1, [.68, .5, .65, .36, 0], [-.95, 1.1, -.15, .34, 0])]]; })();
+const LEOLEAP = LEAP.map(([t, p]) => { p = p.slice(); if (t >= .6) p.splice(8, 10, -1.42, 1.72, -.3, .4, 0, 0.5, 1.12, .8, .42, 0); else if (t >= .13) { p[11] = p[16] = .12; } return [t, p]; }); // the kneel is wider
+// How much of the leg pose there is: it comes with the swing and goes before the run needs the legs again
+function comboLegs(m, st, r, dt) {
+  const L = st.legs[m.step], to = L && m.cut > .01 ? .85 * smooth(.02, .2, m.ct) * (1 - smooth(.72, 1.05, m.ct)) * Math.min(1, m.cut * 1.5) : 0; m.lw += (to - m.lw) * Math.min(1, dt * 24); if (m.step) m.y += (.03 * (1 - m.w) - Math.min(0, m.C[21])) * m.cut * r.k1; /* the legs decide, not the table */ if (m.step === 5 && m.ct > 1) m.y += .16 * m.w * (1 - m.w) * r.k1; /* up from the kneel: no foot goes into the road */ if (m.lw < .004) { m.lw = 0; m.G.length = 0; return; }
+  if (L) { along(L, m.ct, m.GN); const k = m.G.length ? Math.min(1, dt * 28) : 1; for (let i = 0; i < 10; i++) m.G[i] = m.G[i] === undefined ? m.GN[i] : m.G[i] + (m.GN[i] - m.G[i]) * k; }
+  const w = m.lw * (1 - m.w), k = w / (w + m.w || 1); let reach = 0; for (const [s, j] of [['L', 0], ['R', 5]]) { const g = m.G; reach = Math.max(reach, (r.len['th' + s] * Math.cos(g[j]) + r.len['sh' + s] * Math.cos(g[j] + g[j + 1])) * Math.cos(g[j + 3]) + .16 * Math.max(0, Math.sin(g[j] + g[j + 1] + g[j + 2]))); for (let i = 0; i < 5; i++) m.leg[s][i] += (g[j + i] - m.leg[s][i]) * k; }
+  m.y += (reach - .9 * r.k + .12) * w - Math.max(0, m.C[21]) * m.cut * r.k1 * Math.min(1, w * 1.18) - .03 * w * m.cut * r.k1 + .2 * w * (1 - w) * r.k1; // the feet decide how low he is, and halfway between two poses he needs a little more room
+  if (m.step === 4) m.y -= .1 * smooth(.16, .32, m.ct) * (1 - smooth(.46, .62, m.ct)) * w; // he pushes off the road through the middle of the crossing cut
+}
+// turn: how far round he is in the leap (0 to 1). He is all the way round before the blade comes down. reach: how straight the sword arm gets
+ROLES.leo = { combo: { big: 1, low: 0, jump: 1, spin: 1, turn: t => { t = clamp01((t - .02) / .42); return t * t * (3 - 2 * t) * .5 + t * .5; }, moves: LEO5, legs: LEOLEGS, leap: LEOLEAP, end: [0, 1.05, 1.05, 1.05, 1, 3.85], back: [0, .9, .9, .9, .9, .55], reach: .1 } };
 // The run: the sword arm swings less than the shield arm, because the sword is heavy. The blade stands up and out, beside him. [arm back, arm in front]: upper arm, forearm, blade
 const RUNARM = [[.4, -.78, -.46, .32, -.32, .9, .64, .74, .02], [.44, -.88, .08, .24, .12, .97, .62, .74, -.22]];
 const GUARD = { L: [-.28, -.55, .78, .93, .2, .32], R: [.5, -.78, -.38, .4, -.62, .68], b: [.7, .7, -.12] };
@@ -247,27 +318,27 @@ function along(K, x, out) {
 }
 const smooth = (a, b, x) => { x = clamp01((x - a) / (b - a)); return x * x * (3 - 2 * x); }, aX = new THREE.Vector3(), aY = new THREE.Vector3(), aZ = new THREE.Vector3(), aM = new THREE.Matrix4();
 // An arm from two directions: where the upper arm points and where the forearm points
-function armTo(M) { const d = M.d; aY.set(-d[0], -d[1], -d[2]).normalize(); aX.set(d[3], d[4], d[5]).normalize(); M.e = Math.max(.32, Math.acos(Math.max(-1, Math.min(1, -aX.dot(aY))))); aZ.copy(aX).addScaledVector(aY, -aX.dot(aY)); if (aZ.lengthSq() < 1e-4) aZ.set(0, 0, 1).addScaledVector(aY, -aY.z); aZ.normalize(); aX.crossVectors(aY, aZ); M.q.setFromRotationMatrix(aM.makeBasis(aX, aY, aZ)); }
+function armTo(M) { const d = M.d; aY.set(-d[0], -d[1], -d[2]).normalize(); aX.set(d[3], d[4], d[5]).normalize(); M.e = Math.max(M.min || .32, Math.acos(Math.max(-1, Math.min(1, -aX.dot(aY))))); aZ.copy(aX).addScaledVector(aY, -aX.dot(aY)); if (aZ.lengthSq() < 1e-4) aZ.set(0, 0, 1).addScaledVector(aY, -aY.z); aZ.normalize(); aX.crossVectors(aY, aZ); M.q.setFromRotationMatrix(aM.makeBasis(aX, aY, aZ)); }
 // Lays one more pose of an arm over what is there already. w: how much of it.
 function over(M, w, d, at = 0) { if (w < .001) return; const W = w + M.w * (1 - w), k = w / W; for (let i = 0; i < 6; i++) M.d[i] += (d[at + i] - M.d[i]) * k; M.w = W; }
 function overBlade(m, w, d, at = 0) { if (w < .001) return; const W = w + m.bw * (1 - w), k = w / W; for (let i = 0; i < 3; i++) m.bd[i] += (d[at + i] - m.bd[i]) * k; m.bw = W; }
 const NOCOMBO = { big: 1, low: 0, jump: 1 }; // ROLES.<id>.combo: how much he turns, how deep his knees are, how high he leaps, spin: he turns once in the leap, snap: the arm waits, then shoots
 function actMix(u, r, dt) {
-  const m = r.m || (r.m = { P: SLIDE[0][1].slice(), N: [], C: [], w: 0, touch: 1, sat: 0, cut: 0, from: 0, tt: 9, tr: 0, run: 0, A: [], kick: 0, lean: 0, land: 9, ct: 9, was: 0, wasY: 0, hits: 0, v0: 11.6, step: 0, len: SLASH, C0: [], leap: 0, out: 0, spin: 0, h: [0, 0, 0], c: [0, 0, 0], leg: { L: [], R: [] }, L: { d: [0, -1, 0, 0, -1, 0], q: new THREE.Quaternion(), e: 0, w: 0 }, R: { d: [0, -1, 0, 0, -1, 0], q: new THREE.Quaternion(), e: 0, w: 0, b: new THREE.Vector3(0, 1, 0) }, bd: [0, 1, 0], bw: 0 });
+  const m = r.m || (r.m = { P: SLIDE[0][1].slice(), N: [], C: [], w: 0, touch: 1, sat: 0, cut: 0, from: 0, tt: 9, tr: 0, run: 0, A: [], kick: 0, lean: 0, land: 9, ct: 9, was: 0, wasY: 0, hits: 0, v0: 11.6, step: 0, len: SLASH, C0: [], leap: 0, out: 0, spin: 0, lw: 0, G: [], GN: [], h: [0, 0, 0], c: [0, 0, 0], leg: { L: [], R: [] }, L: { d: [0, -1, 0, 0, -1, 0], q: new THREE.Quaternion(), e: 0, w: 0 }, R: { d: [0, -1, 0, 0, -1, 0], q: new THREE.Quaternion(), e: 0, w: 0, b: new THREE.Vector3(0, 1, 0) }, bd: [0, 1, 0], bw: 0 });
   const o = u.act, on = m.on = !!o && (T - o.t < .1 || mode === 'pause'), gk = u.gk || 0, air = on && o.y > 0, to = (k, v, sp) => { m[k] += (v - m[k]) * Math.min(1, dt * sp); }, P = m.P, mix = i => P[i] * m.w;
   // A new swing starts whenever game.js starts one: it goes on from the place where the last one is now
   const st = r.C.combo || NOCOMBO, sl = on && o.sl; if (on && !u.laser && o.cut > m.was + .01) { m.from = m.cut; for (let i = 0; i < 22; i++) m.C0[i] = m.C[i] || 0; m.step = COMBOS[o.step] ? o.step : 0; m.len = m.step && o.len || SLASH; m.ct = m.out = 0; m.leap = m.step === 5 && !air && !sl ? 1 : 0; m.spin = m.leap && st.spin ? 1 : 0; } m.was = on ? o.cut : 0; if (!on || air || sl || gk > .3) m.leap = 0;
   // Which move is it?
   if (air) { if (m.wasY <= 0) m.v0 = Math.max(8, o.vy); m.land = 0; } else m.land += dt; m.wasY = on ? o.y : 0;
   const up = air ? (m.v0 - o.vy) / 31 : 1, ground = on && !air && !sl && (m.sat && (m.land = .06), m.land < .28); let touch = 1; m.sat = sl; if (on && o.trip > m.tr + .01) m.tt = 0; m.tr = on ? o.trip : 0; const trip = on && !air && !sl && m.tt < .62, leap = m.leap && !trip && m.ct < 1.02; m.tt += dt; // up: seconds since the take-off. After a slide he gets up with the same push as after a jump.
-  if (air) { along(JUMP, Math.max(-1, Math.min(1, -o.vy / m.v0)), m.N); touch = 1 - smooth(.03, .1, up); } else if (sl) { along(SLIDE, 1 - (o.left === undefined ? .4 : o.left / .75), m.N); const j = /* the stones shake him */ Math.sin(T * 31) * .6 + Math.sin(T * 47) * .4; m.N[0] += Math.abs(j) * .018; m.N[5] += j * .035; m.N[9] -= j * .05; m.N[19] += j * .05; m.N[31] += j * .06; touch = 0; } else if (trip) { along(TRIP, m.tt, m.N); } else if (leap) { along(LEAP, m.ct, m.N); if (m.N[0] > 0) m.N[0] *= st.jump; touch = 1 - smooth(.12, .22, m.ct) + smooth(.5, .6, m.ct); } else if (ground) along(LAND, m.land, m.N);
+  if (air) { along(JUMP, Math.max(-1, Math.min(1, -o.vy / m.v0)), m.N); touch = 1 - smooth(.03, .1, up); } else if (sl) { along(SLIDE, 1 - (o.left === undefined ? .4 : o.left / .75), m.N); const j = /* the stones shake him */ Math.sin(T * 31) * .6 + Math.sin(T * 47) * .4; m.N[0] += Math.abs(j) * .018; m.N[5] += j * .035; m.N[9] -= j * .05; m.N[19] += j * .05; m.N[31] += j * .06; touch = 0; } else if (trip) { along(TRIP, m.tt, m.N); } else if (leap) { along(st.leap || LEAP, m.ct, m.N); if (m.N[0] > 0) m.N[0] *= st.jump; touch = 1 - smooth(.12, .22, m.ct) + smooth(.5, .6, m.ct); } else if (ground) along(LAND, m.land, m.N);
   if (air || sl || ground || trip || leap) { const k = m.w < .02 ? 1 : Math.min(1, dt * (sl ? 16 : leap ? 40 : 26)); for (let i = 0; i < P.length; i++) P[i] += (m.N[i] - P[i]) * k; } to('w', air || sl || trip || leap || (ground && m.land < .17) ? 1 : 0, air && up < .1 ? 34 : sl ? 15 : air || leap ? 22 : 13); if (m.w < .004) m.w = 0; m.touch = air ? touch : m.touch + (touch - m.touch) * Math.min(1, dt * 22);
   // The cut. It starts again whenever game.js starts it, and he needs a moment to come back from it.
   // The cut (0) and the five swings of the combo. He needs a moment to come back from it.
   const C = m.C, five = m.step; if (!five) { along(CUT, Math.min(1.72, m.ct), C); C[20] = C[21] = 0; m.cut = m.ct < 1.38 ? lerp(m.from, 1, smooth(0, .14, m.ct)) : 1 - smooth(1.38, 2.05, m.ct); if (m.ct > .7 && m.ct < 1.38 && (sl || gk > .3)) m.ct = 1.38; m.ct += dt / SLASH * (sl || gk > .3 ? 1.6 : on && m.ct < .5 ? 1.5 : 1); /* on the road the swing starts quicker */ }
   else {
-    const end = COMBOEND[five], k = m.from > .05 ? smooth(0, .24, m.ct) : 1; along(COMBOS[five], st.snap && m.ct > .16 && m.ct < .62 ? .16 + .46 * smooth(.16, .62, m.ct) : m.ct, C); if (k < 1) for (let i = 0; i < 22; i++) C[i] = lerp(m.C0[i], C[i], k);  // from the last pose into this one
-    if (gk > .3 || !on || ((sl || air) && m.ct > .62)) m.out = 1; if (m.out) m.cut *= Math.exp(-dt * 15); else m.cut = m.ct < end ? lerp(m.from, 1, smooth(0, .2, m.ct)) : 1 - smooth(end, end + COMBOBACK[five], m.ct); if (m.cut < .003) m.cut = 0; m.ct += dt / m.len; if (m.ct > 9) m.ct = 9;
+    const end = (st.end || COMBOEND)[five], k = m.from > .05 ? smooth(0, .24, m.ct) : 1; along((st.moves || COMBOS)[five], st.snap && m.ct > .16 && m.ct < .62 ? .16 + .46 * smooth(.16, .62, m.ct) : m.ct, C); if (k < 1) for (let i = 0; i < 22; i++) C[i] = lerp(m.C0[i], C[i], k);  // from the last pose into this one
+    if (gk > .3 || !on || ((sl || air) && m.ct > .62)) m.out = 1; if (m.out) m.cut *= Math.exp(-dt * 15); else m.cut = m.ct < end ? lerp(m.from, 1, smooth(0, .2, m.ct)) : 1 - smooth(end, end + (st.back || COMBOBACK)[five], m.ct); if (m.cut < .003) m.cut = 0; m.ct += dt / m.len; if (m.ct > 9) m.ct = 9;
   } const cw = m.cut, big = five ? st.big : 1;
   // Block: a hit pushes him back. Lane: he leans in and out again.
   if (on && o.hits > m.hits) m.kick = 1; m.hits = on ? o.hits : 0; m.kick *= Math.exp(-dt * 9); to('lean', on ? o.lean * 1.45 : 0, 13); const L = m.lean, bk = on ? gk : gk * .5; m.low = (bk + (five ? cw * st.low : 0)) * (1 - m.w);
@@ -275,13 +346,13 @@ function actMix(u, r, dt) {
   for (let i = 0; i < 5; i++) { m.leg.L[i] = P[8 + i]; m.leg.R[i] = P[13 + i]; }
   // How high his hips can be with these bent knees, so that the lower foot is just on the road
   let reach = 0; for (const s of 'LR') { const G = m.leg[s]; reach = Math.max(reach, r.len['th' + s] * Math.cos(G[0]) + r.len['sh' + s] * Math.cos(G[0] + G[1]) + .16 * Math.max(0, Math.sin(G[0] + G[1] + G[2]))); }
-  m.y = m.w * lerp(sl && r.C.seat ? Math.max(P[0] * r.k, r.C.seat - r.at.hips[1]) : P[0] * r.k, reach - .9 * r.k, m.touch) - (.075 * m.low + .03 * cw * (1 - m.w)) * r.k1; m.z = mix(1) * r.k1 - .1 * m.kick; if (five) { m.y += C[21] * cw * r.k1; m.z += C[20] * cw * r.k1; } if (r.C.act) r.C.act(u, r, m, dt);
+  m.y = m.w * lerp(sl && r.C.seat ? Math.max(P[0] * r.k, r.C.seat - r.at.hips[1]) : P[0] * r.k, reach - .9 * r.k, m.touch) - (.075 * m.low + .03 * cw * (1 - m.w)) * r.k1; m.z = mix(1) * r.k1 - .1 * m.kick; if (five) { m.y += C[21] * cw * r.k1; m.z += C[20] * cw * r.k1; } if (st.legs) comboLegs(m, st, r, dt); if (r.C.act) r.C.act(u, r, m, dt);
   if (r.C.move) r.C.move(u, r, m, dt); // his own way of moving: may change m.h, m.c (turns of hips and chest), m.y, m.low (deeper knees)
   // The arms: the run, the big move, the cut and the block, each on top of the one before
   m.L.w = m.R.w = m.bw = 0; to('run', on && o.run ? 1 : 0, 12); if (!u.staff && !u.laser) { const f = .5 - .5 * Math.max(-1, Math.min(1, (u.lL.rotation.x - u.lR.rotation.x) / 2.1)); for (let i = 0; i < 9; i++) m.A[i] = lerp((r.C.runArm || RUNARM)[0][i], (r.C.runArm || RUNARM)[1][i], f); over(m.R, m.run, m.A); overBlade(m, m.run, m.A, 6); if (r.C.runArmL) { for (let i = 0; i < 6; i++) m.A[i] = lerp(r.C.runArmL[0][i], r.C.runArmL[1][i], 1 - f); over(m.L, m.run, m.A); } } over(m.L, m.w, P, 18); over(m.R, m.w, P, 24); overBlade(m, m.w, P, 30); over(m.R, cw, C, 5); overBlade(m, cw, C, 11); over(m.L, cw * .9, C, 14); over(m.L, gk, GUARD.L); over(m.R, gk * .9, GUARD.R); overBlade(m, gk * .9, GUARD.b);
-  armTo(m.L); armTo(m.R); m.R.b.fromArray(m.bd).normalize(); m.front = Math.max(gk, P[33] * m.w);
+  m.R.min = st.reach ? lerp(.32, st.reach, five ? cw : 0) : .32; armTo(m.L); armTo(m.R); m.R.b.fromArray(m.bd).normalize(); m.front = Math.max(gk, P[33] * m.w);
   // The whole knight: game.js turns the old stiff body, here the bones do that work. (His head belongs to headLife().)
-  if (on && T === o.t) { const g = u.g; g.scale.set(1, 1, 1); g.rotation.x = .16 * o.run * (1 - m.w); g.rotation.z = L; if (!o.spin) g.rotation.y = -L * .9 + (m.spin && m.ct < .56 ? 6.2832 * smooth(.08, .56, m.ct) : 0); g.position.y = air ? o.y * (o.mate ? 1 : smooth(.015, .15, up)) : o.bob * (1 - m.w) * (1 - .6 * bk); if (u.cape) u.cape.rotation.x += (sl ? .45 : air ? -.35 * o.vy / m.v0 : 0) * m.w; }
+  if (on && T === o.t) { const g = u.g; g.scale.set(1, 1, 1); g.rotation.x = .16 * o.run * (1 - m.w); g.rotation.z = L; if (!o.spin) g.rotation.y = -L * .9 + (m.spin && m.ct < .56 ? 6.2832 * (st.turn ? st.turn(m.ct) : smooth(.08, .56, m.ct)) : 0); g.position.y = air ? o.y * (o.mate ? 1 : smooth(.015, .15, up)) : o.bob * (1 - m.w) * (1 - m.lw) * (1 - .6 * bk); if (u.cape) u.cape.rotation.x += (sl ? .45 : air ? -.35 * o.vy / m.v0 : 0) * m.w; }
   return m;
 }
 // The sword wrist, in the run and in the scenes. The blade is heavy: it follows the hand a little late, runs on a little too far and comes back. The forearm rolls it to the side,
