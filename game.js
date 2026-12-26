@@ -280,7 +280,7 @@ addEventListener('resize', resize);
 
 // ---------- Screens ----------
 let mode = 'menu', lastFocus = null;
-const SCREENS = ['menu', 'players', 'map', 'shop', 'board', 'share', 'gfx', 'servers', 'room', 'turns', 'addhow', 'scene', 'hud', 'pause', 'result'];
+const SCREENS = ['menu', 'players', 'map', 'shop', 'board', 'share', 'news', 'gfx', 'servers', 'room', 'turns', 'addhow', 'scene', 'hud', 'pause', 'result'];
 let shownAt = 0; function show(...ids) { shownAt = performance.now(); if (ids[0] !== 'menu') comeIn(); SCREENS.forEach(s => $(s).hidden = !ids.includes(s)); }
 function flash() { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = calmMotion ? .4 : 1; f.offsetWidth; f.style.transition = 'opacity .6s'; f.style.opacity = 0; }
 const setPressed = (box, i) => [...box.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
@@ -362,6 +362,7 @@ $('whoBtn').onclick = () => openPlayers();
 const needPlayer = f => () => DB.cur ? f() : openPlayers(f);
 $('playBtn').onclick = needPlayer(() => { if (P.open === 0) startStory(0); else { drawMap(); show('map'); } });
 $('endBtn').onclick = needPlayer(() => { newRun(false, pick([0, 1, 2, 3, 4].filter(n => (!n || hasSet('w' + n)) && REAL.ok[n]).concat(0))); }); // in a world that is here already: the next ones come while he runs
+$('newsBtn').innerHTML = svg('M6 2h9l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm2 8v2h8v-2zm0 4v2h8v-2zm0-8v2h4V6z') + 'Patch notes'; $('newsBtn').onclick = () => { show('news'); const i = document.querySelector('#news .in'); i.scrollTop = 0; i.focus({ preventScroll: true }); }; // the notes are in index.html
 $('charBtn').onclick = needPlayer(() => openShop(0)); $('shopBtn').onclick = needPlayer(() => openShop(1)); $('boardBtn').onclick = () => { bTab = P.std; drawBoard(); show('board'); };
 
 // The best stars of each chapter and Standard (P.stars, for example { '1-0': 3 }: Standard 1, first chapter). 15 stars in one Standard give a gold frame on the leaderboard.
@@ -793,15 +794,17 @@ function ask() {
   comboOff();
   const g = R.gate; R.phase = 'ask'; R.asked++; R.dash = false; R.q = R.qt = Math.max(QT[R.std], 2 + .8 * (plain(g.q.s) + ' ' + g.words.join(' ')).split(' ').length) * (P.slow ? 1.6 : 1); R.tick = 4; R.shut = -1; Sound.calm(true); Sound.tempo(.72); Sound.fx('slow'); Sound.fx('ask'); $('hint').hidden = true; $('slowmo').style.opacity = 1;
   $('quiz').className = ''; $('quiz').hidden = false; $('tip').hidden = true; $('answers').hidden = false; $('q').innerHTML = paint(g.q.s); $('keyWhen').hidden = !g.q.s.includes('{');
-  $('answers').innerHTML = g.words.map(w => `<button>${esc(w)}</button>`).join(''); [...$('answers').children].forEach((b, i) => b.onclick = () => { b.blur(); if (mode !== 'run' || R.phase !== 'ask') return; if (R.lane !== i) goLane(i); else if (R.safe || R.chose) dash(); else choose(); });
+  $('answers').innerHTML = g.words.map(w => `<button>${esc(w)}</button>`).join(''); [...$('answers').children].forEach((b, i) => b.onclick = () => { b.blur(); if (mode !== 'run' || R.phase !== 'ask') return; if (R.lane !== i) goLane(i); else if (R.safe || R.chose && !R.stood) dash(); else choose(); });
   // A magic clue closes one wrong gate. So does Moss, once, after the third wrong answer in a chapter.
   if ((R.clue || R.help) && !R.safe) { const moss = R.help; if (moss) R.help = 0; else R.clue--; R.shut = pick([0, 1, 2].filter(i => g.words[i] !== g.q.a)); $('answers').children[R.shut].className = 'crossed'; sign(R.shut, g.words[R.shut], 'bad'); hint(moss ? 'Moss helps: one gate is closed!' : 'Magic clue: one gate is closed!', 1.6); }
-  R.chose = false; R.still = R.told = R.idle = 0; R.haste = 1; $('goBtn').hidden = !R.safe; $('goBtn').classList.remove('gone'); if (R.safe) { R.asked--; $('quiz').className = 'safe'; $('slowmo').style.opacity = 0; if (!R.teach) hint('Safe gate: no clock! Choose, then go.', 9); }
+  R.chose = false; R.stood = R.still = R.told = R.idle = 0; R.haste = 1; $('goBtn').hidden = !R.safe; $('goBtn').classList.remove('gone'); if (R.safe) { R.asked--; $('quiz').className = 'safe'; $('slowmo').style.opacity = 0; if (!R.teach) hint('Safe gate: no clock! Choose, then go.', 9); }
   mark(); Sound.say(plain(g.q.s).replace('_', ', blank, ')); if (!P.asked && !R.safe) { P.asked = 1; hint('Run to the gate with the right word!', 3); } 
 }
-function mark() { [...$('answers').children].forEach((b, i) => b.classList.toggle('on', i === R.lane && (R.chose || !!R.safe))); gateBits.forEach((b, i) => { b.door.material.opacity = i === R.lane ? .75 : .3; }); }
+function mark() { [...$('answers').children].forEach((b, i) => b.classList.toggle('on', i === R.lane && (R.chose || !!R.safe || R.shut !== i))); gateBits.forEach((b, i) => { b.door.material.opacity = i === R.lane ? .75 : .3; }); }
 // The Go button comes when the pupil has chosen a word, so nobody runs before looking at the answers. It goes away in a dash.
-function choose() { if (!R.chose && !R.safe) { if (R.shut < 0 && (P.up || 0) < 3) { P.up = (P.up || 0) + 1; hint(byTouch ? 'Swipe up to go fast!' : 'Press ↑ to go fast!', 4); } else if (R.told) $('hint').hidden = true; } R.chose = true; R.still = 0; R.haste = 1; /* a new lane ends the faster run at once */ mark(); if (R.live) liveDid('pick'); $('goBtn').hidden = false; $('goBtn').classList.remove('gone'); }
+// He only stands in front of a gate: that is his answer too, after a short look at the words (LOOKT seconds). The clock does not get faster then, and a gate that is closed is never taken for him.
+const LOOKT = .8; function stand() { R.chose = true; R.stood = 1; if (R.told) $('hint').hidden = true; mark(); $('goBtn').hidden = false; $('goBtn').classList.remove('gone'); }
+function choose() { if ((!R.chose || R.stood) && !R.safe) { if (R.shut < 0 && (P.up || 0) < 3) { P.up = (P.up || 0) + 1; hint(byTouch ? 'Swipe up to go fast!' : 'Press ↑ to go fast!', 4); } else if (R.told) $('hint').hidden = true; } R.chose = true; R.stood = R.still = 0; R.haste = 1; /* a new lane ends the faster run at once */ mark(); if (R.live) liveDid('pick'); $('goBtn').hidden = false; $('goBtn').classList.remove('gone'); }
 $('goBtn').onclick = () => { $('goBtn').blur(); dash(); };
 // At a gate with a clock nobody can go before he has chosen a word. A tap on the word in front of him is a choice too.
 function pickHint() { R.told = 1; hint('Choose a word! ' + (byTouch ? 'Tap it.' : 'Press 1, 2 or 3.'), 2); }
@@ -931,7 +934,7 @@ function liveShow(k, now, side = 0) {
 }
 function liveStep() {
   if (R.hold > 0 || R.over > 0 || !R.road && R.phase !== 'run') return liveShow('');
-  if (R.phase === 'ask') { const k = R.dash ? '' : !R.chose && !knows('pick') ? 'pick' : R.chose && !knows('go') ? 'go' : ''; return liveShow(k, false); }
+  if (R.phase === 'ask') { const k = R.dash ? '' : (!R.chose || R.stood) && !knows('pick') ? 'pick' : R.chose && !knows('go') ? 'go' : ''; return liveShow(k, false); }
   if (R.phase !== 'run') return liveShow('');
   // The nearest thing in this lane
   let e = null; for (const x of live) { const z = x.w - R.d; if (!LIVEFOR[x.type] || x.gone || z < .8 || z > R.sp * SOON || Math.abs(x.x - (R.lane - 1) * LANE) > 1.4) continue; if (!e || x.w < e.w) e = x; }
@@ -948,9 +951,9 @@ function runStep(dt) {
   const goal = topSpeed() * (R.road ? MP.pace() : 1); let want = 1, left = R.gate.w - R.d; stop -= dt; const still = stop > 0 || stopN > 0, go = still ? 0 : dt; stopN--;
   // With friends: 3, 2, 1, go! Everybody starts together.
   if (R.hold > 0) { if (R.turns) R.hold -= dt; else { R.from = R.from || performance.now(); R.hold = 3 - (performance.now() - R.from) / 1000; } const n = Math.ceil(R.hold); if (n <= 0) { $('turn').hidden = true; hint('Go!', .9); Sound.fx('faster'); } else if (n !== R.count) { R.count = n; $('turnNum').textContent = n; Sound.fx('tick'); } }
-  if (R.phase === 'ask') { R.still += dt; if (R.still > 2 && !R.chose && !R.safe && !R.told && $('hint').hidden && !R.live) pickHint(); } // R.still: how long he has been in this lane
+  if (R.phase === 'ask') { R.still += dt; if (!R.chose && !R.safe && R.still > LOOKT && R.shut !== R.lane) stand(); if (R.still > 2 && !R.chose && !R.safe && !R.told && $('hint').hidden && !R.live) pickHint(); } // R.still: how long he has been in this lane
   if (R.back > 0) { const b = Math.min(R.back, dt * 34); R.back -= b; R.d -= b; left += b; }
-  if (R.phase === 'ask' && R.safe) { want = R.dash ? 1.7 : Math.max(0, Math.min(.7, (left - 14) / 12)); R.step += dt * 7; } else if (R.phase === 'ask') { R.haste = lerp(R.haste, R.chose && R.still > 1.2 && !P.slow && (!R.road || R.turns) ? 1.5 : 1, Math.min(1, dt * 5)); /* he has chosen and stays there: a little faster */ R.q -= dt * (R.dash ? 0 : R.haste); want = R.dash ? 1.7 : R.haste * Math.max(0, left) / Math.max(.02, R.q) / R.sp; } else if (R.phase === 'told' && R.miss.length && $('quiz').className === 'bad') want = R.wait > 1 ? .08 : 1;
+  if (R.phase === 'ask' && R.safe) { want = R.dash ? 1.7 : Math.max(0, Math.min(.7, (left - 14) / 12)); R.step += dt * 7; } else if (R.phase === 'ask') { R.haste = lerp(R.haste, R.chose && !R.stood && R.still > 1.2 && !P.slow && (!R.road || R.turns) ? 1.5 : 1, Math.min(1, dt * 5)); /* he has chosen and stays there: a little faster */ R.q -= dt * (R.dash ? 0 : R.haste); want = R.dash ? 1.7 : R.haste * Math.max(0, left) / Math.max(.02, R.q) / R.sp; } else if (R.phase === 'told' && R.miss.length && $('quiz').className === 'bad') want = R.wait > 1 ? .08 : 1;
   // First run: stop where the right move, made now, always works.
   if (R.phase === 'run' && R.tut.length) { const t = R.tut[0], z = t.w - R.d; if (z < -1) R.tut.shift(); else if (R.coach || z < (t.k === 'sword' ? 4 : .6 + R.sp * .36) + R.sp / 10 && !(t.k === 'move' && R.lane !== 1)) { want = 0; if (!R.coach) { coach(R.coach = t.k); comboOff(); if (t.k === 'sword') HA.rest = 0; } R.step += dt * 7; } }
   if (R.teach && R.phase === 'ask') { R.look += dt; coach(R.dash ? '' : R.chose || R.look > 7 ? 'go' : 'pick'); }
@@ -1096,7 +1099,7 @@ addEventListener('storage', e => { if (e.key === KEY && e.newValue) { adopt(e.ne
 addEventListener('keydown', e => {
   const k = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ArrowDown: 'down', s: 'down', ' ': 'sword', x: 'sword', f: 'shield', c: 'shield' }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
   if (e.repeat && e.key === 'Enter' && mode !== 'run') return e.preventDefault(); // a held key presses a button only once
-  if (mode === 'run') { if (k) { e.preventDefault(); if (!e.repeat) { act[k](); if (k === 'sword' && mode === 'run') { HA.held = -1; HA.heldT = 0; } } } else if (e.key === 'Enter') { e.preventDefault(); if (R.phase === 'ask' && !R.safe && !R.chose) choose(); /* the first Enter takes the word in front of him, the second one goes */ else dash(); } else if (/^[123]$/.test(e.key)) { const l = +e.key - 1; if (R.phase === 'ask' && l === R.lane && !R.chose) choose(); else goLane(l); } else if (e.key === 'Escape' || e.key === 'p') pause(); else if (e.key === 'h' || e.key === 'H') hideTutorial(); }
+  if (mode === 'run') { if (k) { e.preventDefault(); if (!e.repeat) { act[k](); if (k === 'sword' && mode === 'run') { HA.held = -1; HA.heldT = 0; } } } else if (e.key === 'Enter') { e.preventDefault(); if (R.phase === 'ask' && !R.safe && (!R.chose || R.stood)) choose(); /* the first Enter takes the word in front of him, the second one goes */ else dash(); } else if (/^[123]$/.test(e.key)) { const l = +e.key - 1; if (R.phase === 'ask' && l === R.lane && (!R.chose || R.stood)) choose(); else goLane(l); } else if (e.key === 'Escape' || e.key === 'p') pause(); else if (e.key === 'h' || e.key === 'H') hideTutorial(); }
   else if (mode === 'show') { if (/^(Enter| |Escape)$/.test(e.key) && !e.repeat) { e.preventDefault(); endShow(); } }
   else if (!$('gfx').hidden && e.key === 'Escape') gfxBack();
   else if (mode === 'pause' && e.key === 'Escape') $('goOn').click();
