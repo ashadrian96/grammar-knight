@@ -237,7 +237,7 @@ const COMBOEND = [0, 1.05, 1.05, 1.05, 1, 1.35], COMBOBACK = [0, 1, 1, 1, .95, 1
 const LEAP = (() => { const row = (y, legL, legR) => stance([y, 0, 0, 0, 0], [0, 0, 0], legL, legR, [-.6, -.7, 0, -.4, -.4, .8], [.5, -.8, 0, .3, 0, .9], [.6, .7, .1], 0); return [
   [0, row(-.06, [-.7, 1.2, -.4, .02, 0], [-.2, 1, -.2, .02, 0])], [.13, row(.02, [-1.1, 1.3, -.1, .04, 0], [.3, .35, .6, .02, 0])], [.34, row(.36, [-1.25, 1.55, .3, .06, 0], [.1, 1.45, .6, .04, 0])],
   [.5, row(.2, [-1.05, .95, 0, .06, 0], [.3, 1.1, .6, .06, 0])], [.6, row(-.1, [-1.15, 1.35, -.2, .08, 0], [.45, .75, .4, .08, 0])], [.76, row(-.2, [-1.3, 1.65, -.35, .1, 0], [.5, 1, .5, .1, 0])], [1.1, row(-.16, [-1.15, 1.5, -.35, .08, 0], [.4, 1, .5, .08, 0])]]; })();
-// ---------- Sir Leo's own combo. The others keep the table above ----------
+// ---------- The combo that everybody uses. (The table above is only for somebody without ROLES.<id>.combo) ----------
 // Each swing ends in a shape that can be read from behind in one frame: 1 low across to his shield side, 2 one long flat line to his sword side, 3 straight up, 4 high up over his shield side, 5 a whirl in the air and a blow into a kneel.
 // After the fifth he runs on, flicks the blade clean and lifts it to the sky, just before he can swing again.
 const LEO5 = [null,
@@ -307,6 +307,7 @@ function comboLegs(m, st, r, dt) {
   if (m.step === 4) m.y -= .1 * smooth(.16, .32, m.ct) * (1 - smooth(.46, .62, m.ct)) * w; // he pushes off the road through the middle of the crossing cut
 }
 // turn: how far round he is in the leap (0 to 1). He is all the way round before the blade comes down. reach: how straight the sword arm gets
+const FIVE = o => ({ ...ROLES.leo.combo, ...o }); // the same five swings for the others: ROLES.<id>.combo = FIVE({ what is different for him })
 ROLES.leo = { combo: { big: 1, low: 0, jump: 1, spin: 1, turn: t => { t = clamp01((t - .02) / .42); return t * t * (3 - 2 * t) * .5 + t * .5; }, moves: LEO5, legs: LEOLEGS, leap: LEOLEAP, end: [0, 1.05, 1.05, 1.05, 1, 3.85], back: [0, .9, .9, .9, .9, .55], reach: .1 } };
 // The run: the sword arm swings less than the shield arm, because the sword is heavy. The blade stands up and out, beside him. [arm back, arm in front]: upper arm, forearm, blade
 const RUNARM = [[.4, -.78, -.46, .32, -.32, .9, .64, .74, .02], [.44, -.88, .08, .24, .12, .97, .62, .74, -.22]];

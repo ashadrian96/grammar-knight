@@ -33,7 +33,7 @@ function moveMask(o, f, dt) {
 }
 const nW = new THREE.Vector3(), nK = new THREE.Vector3(), nI = new THREE.Matrix4(), nS = new THREE.Vector3();
 ROLES.ninja = {
-  combo: { big: 1.1, low: 0, jump: 1.2, spin: 1 }, // light: he turns once in the air
+  combo: FIVE({ big: 1.05, jump: 1.25 }), // light: he turns once in the air
   look: { size: .5, y: .06, z: 0, eyes: 1.25 }, quick: 1.9, sling: [-.03, -.1, -.415], feet: [[-.17, -.13, -.42], [.17, .14, .30]], thumb: 1.92,
   rig: { leg: [.13, 1.0453], body: 1.05, arm: [.2552, 1.5739], hand: .64, head: 1.655, cape: [1.62, -.215, .74], shield: .74, slide: -.12 },
   // No mouth to see: the brows and the eyes do all of it

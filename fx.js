@@ -306,10 +306,10 @@ const trLine = (px, py, pz, dx, dy, dz, w, k0, k1) => { trU.set(dx, dy, dz); trR
 
 // The crescents, seen from behind him: from the direction a, through b. to: how far round. r: how wide. y: how high. T: how long.
 const v3 = (...p) => new THREE.Vector3(...p).normalize(), CRESCENT = [0, { a: v3(.8, .6, .1), b: v3(-.1, .42, -1), to: 3.3, r: 1.95, y: 1.35, T: .3 }, { a: v3(-.98, -.16, .1), b: v3(.05, .42, -1), to: 3.3, r: 2.1, y: 1.2, T: .3 }, { a: v3(.15, -1, -.1), b: v3(1, .1, -.25), to: 3, r: 2, y: 1.6, T: .3 }, 0, { a: v3(.9, .1, .5), b: v3(-.45, .12, -.95), to: 6.6, r: 2.6, y: 1.2, T: .46 }];
-// Sir Leo's own light: thin, white-hot and gone quickly. His sword is on the left of the picture, so his crescents start there and go the same way as the blade.
+// The light of the five swings of LEO5 (anime.js): thin, white-hot and gone quickly. The sword is on the left of the picture, so his crescents start there and go the same way as the blade.
 // in: how thick (part of r), wait: seconds until the blade is there. The fifth has two lights: the ring of his turn is drawn by the blade itself, and the crescent is the blow.
 const CRESCENT_LEO = [0, { a: v3(-.62, .85, .1), b: v3(.5, .3, -.8), to: 2.75, r: 1.95, y: 1.15, T: .2, wait: .07, in: .2 }, { a: v3(.98, -.02, .1), b: v3(-.02, .16, -1), to: 3.05, r: 2.05, y: 1.05, T: .2, wait: .06, in: .2 }, { a: v3(-.55, -.75, .3), b: v3(-.4, .3, -.85), to: 2.7, r: 2.05, y: 1.5, T: .2, wait: .07, in: .2 }, { a: v3(-.86, -.5, .1), b: v3(-.42, .72, -.55), to: 2.75, r: 1.9, y: 1.25, T: .2, wait: .06, in: .2 }, { a: v3(.1, 1, .1), b: v3(-.55, .1, -.8), to: 2.35, r: 2.5, y: 1.05, T: .24, wait: .2, in: .24 }];
-const slim = () => P.eq.char === 'leo';
+const slim = () => hero && hero.userData.bones && hero.userData.bones.C.combo; // everybody who has the five swings of LEO5
 const arcs = [0, 1].map(() => ({ c: 0, t: 9 })); // two, so that the last one can fade while the next one starts
 // swing() calls this at the start of each swing.
 function comboSwing(step) { TR.step = step; TR.at = 0; TR.hit = 0; const C = (slim() ? CRESCENT_LEO : CRESCENT)[step]; if (C && !(hero && hero.userData.laser)) { arcs.reverse(); arcs[0].c = C; arcs[0].t = -(C.wait || 0); } TR.tint = TRAILTINT[P.eq.char] || '#ffb81c'; }
@@ -326,7 +326,7 @@ function moveTrail(dt) {
   const thin = slim(), life = thin ? step >= 5 && TR.at < .24 ? .13 : .075 : (low ? .1 : .13) + (step >= 5 ? .07 : step * .006), hx = hero.position.x; for (const s of trS) s.age += dt;
   if (on && dt > 0) {
     TR.at += dt; hero.updateMatrixWorld(); const g = u.sword.geometry; if (u.edge === undefined) { if (!g.boundingBox) g.computeBoundingBox(); u.edge = g.boundingBox.max.y > .3 ? g.boundingBox.max.y : 0; } // his blade is posed now
-    if (u.edge) { const s = trS.pop(); trS.unshift(s); s.age = 0; s.a.set(0, u.edge * (u.staff ? .55 : thin ? .84 : .3), 0).applyMatrix4(u.sword.matrixWorld); s.b.set(0, u.edge * (thin ? 1.06 : step >= 5 ? 1.4 : 1.04 + step * .045), 0).applyMatrix4(u.sword.matrixWorld); s.a.x -= hx; s.b.x -= hx; }
+    if (u.edge) { const s = trS.pop(); trS.unshift(s); s.age = 0; s.a.set(0, u.edge * (thin ? .84 : u.staff ? .55 : .3), 0).applyMatrix4(u.sword.matrixWorld); s.b.set(0, u.edge * (thin ? 1.06 : step >= 5 ? 1.4 : 1.04 + step * .045), 0).applyMatrix4(u.sword.matrixWorld); s.a.x -= hx; s.b.x -= hx; }
     if (step >= 5 && !TR.hit && HA.slash < HA.len * .48) { TR.hit = 1; SHOCK.t = 0; SHOCK.x = hx; for (let i = 0, n = low ? 6 : 14; i < n; i++) { const q = (i / (n - 1) - .5) * 2; bit(hx + q * 1.2, .2, -1.2, q * 5, rnd(1.2, 3), -rnd(3, 7), i % 2 ? '#e8dcc0' : TR.tint, rnd(.16, .3), rnd(.35, .6), 6); } if (!calmMotion) shake = Math.max(shake, .22); }
   }
   trW = 0; let n = 0; while (n < TR_N && trS[n].age < life) n++; const sub = low ? 2 : TR_SUB, top = thin ? 1 : step >= 5 ? .82 : .6 + step * .03;

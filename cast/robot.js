@@ -72,7 +72,7 @@ function roboLife(u, r, dt) {
   const w = r.fin ? r.fin.w[6] : 0, t = L.th || (L.th = (() => { const d = new THREE.Vector3(...at.haL).sub(new THREE.Vector3(...at.faL)).normalize(), z = new THREE.Vector3(0, 0, 1).addScaledVector(d, -d.z).normalize(), x = d.clone().cross(z); if (x.x > 0) x.negate(); const v = (i, j, k2) => new THREE.Vector3().addScaledVector(x, i).addScaledVector(d, -j).addScaledVector(z, k2).normalize(), q = (p, o) => new THREE.Quaternion().setFromUnitVectors(p, o), A2 = q(v(-.022, -.032, .026), v(-.042, -.016, .018)); return { A: A2, B: A2.clone().invert().multiply(q(v(-.016, -.032, .008), v(-.020, -.028, -.020))) }; })()); b.tmAL.quaternion.identity().slerp(t.A, w); b.tmBL.quaternion.identity().slerp(t.B, w);
 }
 Object.assign(ROLES.robot = {}, {
-  combo: { big: .95, low: 0, jump: .9, snap: 1 }, // he waits a moment, then the arm shoots
+  combo: FIVE({ big: .95, jump: .9, snap: 1 }), // he waits a moment, then the arm shoots
   plainFace: true, headSize: .7,
   rig: { leg: [.152, .93], body: .98, arm: [.35, 1.45], hand: .61, head: 1.60, cape: [1.53, -.31, .92], shield: .84, slide: -.12 },
   back: [0, -.08, -.42], strap: .05, clear: { leg: .19, torso: [[1.33, .32], [.98, .32]], head: [.30, .46] },

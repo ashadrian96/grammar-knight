@@ -1954,7 +1954,7 @@ const COMBOEND = [0, 1.05, 1.05, 1.05, 1, 1.35], COMBOBACK = [0, 1, 1, 1, .95, 1
 const LEAP = (() => { const row = (y, legL, legR) => stance([y, 0, 0, 0, 0], [0, 0, 0], legL, legR, [-.6, -.7, 0, -.4, -.4, .8], [.5, -.8, 0, .3, 0, .9], [.6, .7, .1], 0); return [
   [0, row(-.06, [-.7, 1.2, -.4, .02, 0], [-.2, 1, -.2, .02, 0])], [.13, row(.02, [-1.1, 1.3, -.1, .04, 0], [.3, .35, .6, .02, 0])], [.34, row(.36, [-1.25, 1.55, .3, .06, 0], [.1, 1.45, .6, .04, 0])],
   [.5, row(.2, [-1.05, .95, 0, .06, 0], [.3, 1.1, .6, .06, 0])], [.6, row(-.1, [-1.15, 1.35, -.2, .08, 0], [.45, .75, .4, .08, 0])], [.76, row(-.2, [-1.3, 1.65, -.35, .1, 0], [.5, 1, .5, .1, 0])], [1.1, row(-.16, [-1.15, 1.5, -.35, .08, 0], [.4, 1, .5, .08, 0])]]; })();
-// ---------- Sir Leo's own combo. The others keep the table above ----------
+// ---------- The combo that everybody uses. (The table above is only for somebody without ROLES.<id>.combo) ----------
 // Each swing ends in a shape that can be read from behind in one frame: 1 low across to his shield side, 2 one long flat line to his sword side, 3 straight up, 4 high up over his shield side, 5 a whirl in the air and a blow into a kneel.
 // After the fifth he runs on, flicks the blade clean and lifts it to the sky, just before he can swing again.
 const LEO5 = [null,
@@ -2024,6 +2024,7 @@ function comboLegs(m, st, r, dt) {
   if (m.step === 4) m.y -= .1 * smooth(.16, .32, m.ct) * (1 - smooth(.46, .62, m.ct)) * w; // he pushes off the road through the middle of the crossing cut
 }
 // turn: how far round he is in the leap (0 to 1). He is all the way round before the blade comes down. reach: how straight the sword arm gets
+const FIVE = o => ({ ...ROLES.leo.combo, ...o }); // the same five swings for the others: ROLES.<id>.combo = FIVE({ what is different for him })
 ROLES.leo = { combo: { big: 1, low: 0, jump: 1, spin: 1, turn: t => { t = clamp01((t - .02) / .42); return t * t * (3 - 2 * t) * .5 + t * .5; }, moves: LEO5, legs: LEOLEGS, leap: LEOLEAP, end: [0, 1.05, 1.05, 1.05, 1, 3.85], back: [0, .9, .9, .9, .9, .55], reach: .1 } };
 // The run: the sword arm swings less than the shield arm, because the sword is heavy. The blade stands up and out, beside him. [arm back, arm in front]: upper arm, forearm, blade
 const RUNARM = [[.4, -.78, -.46, .32, -.32, .9, .64, .74, .02], [.44, -.88, .08, .24, .12, .97, .62, .74, -.22]];
@@ -2261,6 +2262,7 @@ Object.assign(window, { girlChain, moveChain, girlTail, girlLife, girlHand });
 
 // ---------- Lady Rosa ----------
 ROLES.rosa = {
+  combo: FIVE({ jump: 1.05 }),
   look: { size: .51, y: .055, z: 0, fringe: '.79, .90' /* where the shadow of the hair falls on the forehead */ }, freeHair: true,
   rig: { leg: [.112, 1.045], body: 1.05, arm: [.215, 1.545], hand: .63, head: 1.64, cape: [1.60, -.2, .66], shield: .70, slide: -.12 },
   feet: [[-.12, .05, -.35], [.15, -.02, .28]],
@@ -2362,7 +2364,7 @@ ROLES.princess = (() => {
 // KING AURUM: what is special about him: size, feelings, arm poses, way of moving, and his beard. See cast/README.md
 (() => { // private names: nothing in this file can clash with another file
 ROLES.gold = {
-  combo: { big: 1.05, low: .08, jump: .8 },
+  combo: FIVE({ big: .95, jump: .85 }),
   look: { size: .54, y: .06, z: 0, eyes: .9, fringe: .82 }, freeHair: true,
   rig: { leg: [.15, 1.02], body: 1.05, arm: [.335, 1.565], hand: .65, head: 1.665, cape: [1.6, -.17, .92], shield: .8, slide: -.1 },
   feet: [[-.125, -.02, -.34], [.165, .07, .46]], clear: { leg: .2, torso: [[1.4, .34], [1.1, .34]], head: [.38, .5] }, belly: [[1.12, .02, .36]], back: [-.03, -.1, -.47], strap: .03,
@@ -2408,7 +2410,7 @@ function elderBeard(u, r, dt, o = {}) {
 // The shapes come from blender/cast_wizardbody.py (real/wizard_body.js), the face, hair and beard from tools/build_elders.py (real/wizard.js).
 // About 70, wise and kind and a little clumsy: slightly bent, he leans on his staff, strokes his beard, and his robe, sleeves, hair and beard follow late.
 ROLES.wizard = {
-  combo: { big: .8, low: .05, jump: .8 },
+  combo: FIVE({ big: .85, jump: .85 }),
   look: { size: .56, y: .06, z: 0, eyes: 1.1, shade: '.76, .76, .92' }, freeHair: true,
   rig: { leg: [.10, .96], body: .98, arm: [.232, 1.468], hand: .6, head: 1.545, cape: [1.5, -.17, .84], shield: .72, slide: -.12 },
   feet: [[-.115, -.02, -.22], [.15, .05, .34]], back: [-.02, -.10, -.42], clear: { leg: .18, torso: [[1.3, .28], [1.0, .3]], head: [.34, .42] },
@@ -2439,13 +2441,13 @@ const MOSS = {
   up: { p: [.52, 1.70, .16], d: [.10, 1, .04], g: -.10 }, a_proud: { p: [.52, 1.70, .16], d: [.10, 1, .04], g: -.10 }, point: { p: [.36, 1.28, .46], d: [.0, .42, .9], g: -.35 },
   jump: { p: [.55, 1.52, .20], d: [.05, 1, .14], g: .02 }, slide: { p: [.50, 1.22, .24], d: [.10, .46, .88], g: .02 }, trip: { p: [.44, 1.18, .46], d: [.04, 1, -.12], g: .02 }, block: { p: [.52, 1.14, .26], d: [.04, 1, .06], g: .0 },
   cut: [[0, [.44, 1.60, -.02, .34, .86, -.42]], [.22, [.50, 1.62, .22, .46, .84, .30]], [.5, [.40, 1.36, .44, .22, .36, .92]], [.8, [.24, 1.16, .46, -.50, -.02, .86]], [1.15, [.20, 1.14, .44, -.62, .04, .78]], [1.72, [.36, 1.08, .20, .06, .40, .90]]],
-  // The five swings of the combo: [time, [hand, where the crystal points, grip]]. The last one: the staff turns once beside him in the leap, then the crystal comes down.
+  // The five swings of the combo: [time, [hand, where the crystal points, grip]]. The same five as everybody's (LEO5 in anime.js), made for a staff.
   combo: [null,
-    [[0, [.46, 1.40, .06, .30, .90, .20, -.4]], [.2, [.52, 1.62, .04, .42, .82, -.42, -.5]], [.38, [.42, 1.42, .42, .36, .60, .75, -.5]], [.5, [.28, 1.22, .50, -.15, .10, .98, -.5]], [.62, [.20, 1.12, .50, -.60, -.20, .78, -.5]], [.95, [.18, 1.10, .48, -.68, -.22, .70, -.5]], [1.5, [.36, 1.08, .22, .0, .36, .92, -.3]]],
-    [[0, [.18, 1.12, .48, -.66, -.10, .74, -.5]], [.18, [.16, 1.24, .48, -.72, .34, .62, -.6]], [.36, [.34, 1.24, .50, -.25, .20, .95, -.7]], [.48, [.46, 1.22, .48, .35, .06, .94, -.75]], [.62, [.54, 1.20, .42, .82, -.05, .55, -.75]], [.95, [.55, 1.16, .38, .88, -.12, .42, -.75]], [1.5, [.44, 1.06, .16, .20, .36, .90, -.3]]],
-    [[0, [.55, 1.14, .36, .85, -.15, .45, -.75]], [.18, [.58, 1.00, .10, .62, -.52, -.25, -.6]], [.34, [.50, 1.02, .34, .42, -.45, .75, -.6]], [.46, [.42, 1.28, .50, .10, .30, .94, -.6]], [.6, [.36, 1.62, .42, -.22, .92, .28, -.6]], [.95, [.36, 1.68, .36, -.30, .94, .10, -.6]], [1.5, [.44, 1.20, .20, .05, .55, .85, -.3]]],
-    [[0, [.38, 1.58, .32, -.18, .92, .35, -.6]], [.2, [.54, 1.32, -.10, .10, .22, .97, -.4]], [.36, [.44, 1.32, .30, .02, .12, 1, -.5]], [.46, [.32, 1.32, .58, -.05, .08, 1, -.7]], [.66, [.32, 1.33, .59, -.05, .10, 1, -.7]], [.95, [.36, 1.24, .42, .0, .24, .96, -.5]], [1.5, [.43, 1.06, .16, .08, .40, .91, -.2]]],
-    [[0, [.36, 1.28, .48, .02, .10, 1, -.5]], [.1, [.52, 1.42, .28, .22, -.66, .70, -.2]], [.2, [.58, 1.58, .16, .30, -.75, -.58, -.1]], [.3, [.56, 1.72, .14, .26, .25, -.93, -.2]], [.4, [.50, 1.78, .16, .14, .90, -.38, -.4]], [.5, [.42, 1.66, .38, .04, .82, .56, -.5]], [.6, [.32, 1.26, .54, -.05, .05, 1, -.6]], [.74, [.28, 1.08, .54, -.10, -.26, .96, -.6]], [1.35, [.28, 1.10, .52, -.10, -.20, .97, -.6]], [1.95, [.42, 1.05, .16, .08, .40, .91, -.2]]]]
+    [[0, [.46, 1.40, .06, .30, .90, .20, -.4]], [.17, [.52, 1.66, -.02, .42, .82, -.42, -.5]], [.32, [.44, 1.52, .38, .40, .70, .55, -.5]], [.44, [.22, 1.26, .52, -.10, .05, 1, -.5]], [.6, [-.04, 1.10, .46, -.95, -.25, .15, -.5]], [.95, [-.06, 1.08, .44, -.98, -.26, .02, -.5]], [1.5, [.44, 1.06, .16, .10, .42, .90, -.3]]],
+    [[0, [-.04, 1.10, .46, -.95, -.22, .10, -.5]], [.16, [-.06, 1.24, .46, -.95, .30, -.05, -.6]], [.32, [.24, 1.26, .54, -.30, .10, .95, -.6]], [.44, [.52, 1.26, .42, .72, .02, .70, -.65]], [.6, [.70, 1.26, .08, 1, .02, -.18, -.65]], [.95, [.70, 1.24, .02, 1, -.05, -.28, -.65]], [1.5, [.44, 1.06, .16, .10, .42, .90, -.3]]],
+    [[0, [.68, 1.18, .02, 1, -.12, -.28, -.65]], [.17, [.58, .98, .06, .80, -.32, -.50, -.6]], [.32, [.52, 1.04, .38, .60, -.18, .78, -.6]], [.44, [.44, 1.40, .46, .28, .80, .50, -.6]], [.6, [.38, 1.80, .20, .06, 1, -.10, -.6]], [.95, [.36, 1.82, .14, .0, 1, -.18, -.6]], [1.5, [.44, 1.06, .16, .10, .42, .90, -.3]]],
+    [[0, [.38, 1.78, .16, .06, 1, 0, -.6]], [.1, [.62, 1.52, .14, .85, .45, 0, -.6]], [.2, [.60, 1.04, .06, .86, -.36, -.30, -.6]], [.32, [.46, 1.14, .46, .30, -.10, .95, -.6]], [.43, [.12, 1.42, .54, -.50, .50, .70, -.6]], [.58, [-.10, 1.62, .34, -.80, .75, 0, -.6]], [.95, [-.10, 1.64, .30, -.76, .80, -.15, -.6]], [1.5, [.44, 1.06, .16, .10, .42, .90, -.3]]],
+    [[0, [.0, 1.52, .42, -.60, .70, .30, -.6]], [.12, [.66, 1.22, .20, 1, -.08, .0, -.55]], [.3, [.70, 1.30, .0, 1, .04, -.18, -.55]], [.41, [.52, 1.78, .10, .25, .95, -.35, -.5]], [.48, [.48, 1.62, .40, .36, .80, .55, -.5]], [.56, [.48, 1.18, .48, .50, -.02, .88, -.5]], [.68, [.58, 1.02, .30, .90, -.24, .36, -.55]], [1.0, [.60, 1.02, .24, .94, -.22, .26, -.55]], [1.4, [.52, 1.16, .30, .60, .60, .50, -.5]], [1.86, [.68, 1.12, .06, 1, -.12, 0, -.6]], [2.4, [.66, 1.06, .04, .95, -.25, -.05, -.6]], [3.0, [.62, 1.40, .18, .75, .65, .10, -.6]], [3.3, [.42, 1.80, .12, .12, 1, 0, -.6]], [3.8, [.40, 1.80, .10, .08, 1, -.05, -.6]], [4.4, [.43, 1.06, .16, .10, .44, .90, -.2]]]]
 };
 const LONG = 1.13; // from the place of the hand down to the tip
 function mossStaff(u, r, g, dt) {
@@ -2552,7 +2554,7 @@ function moveMask(o, f, dt) {
 }
 const nW = new THREE.Vector3(), nK = new THREE.Vector3(), nI = new THREE.Matrix4(), nS = new THREE.Vector3();
 ROLES.ninja = {
-  combo: { big: 1.1, low: 0, jump: 1.2, spin: 1 }, // light: he turns once in the air
+  combo: FIVE({ big: 1.05, jump: 1.25 }), // light: he turns once in the air
   look: { size: .5, y: .06, z: 0, eyes: 1.25 }, quick: 1.9, sling: [-.03, -.1, -.415], feet: [[-.17, -.13, -.42], [.17, .14, .30]], thumb: 1.92,
   rig: { leg: [.13, 1.0453], body: 1.05, arm: [.2552, 1.5739], hand: .64, head: 1.655, cape: [1.62, -.215, .74], shield: .74, slide: -.12 },
   // No mouth to see: the brows and the eyes do all of it
@@ -2587,7 +2589,7 @@ ROLES.ninja = {
 (() => { // private names: nothing in this file can clash with another file
 // Calm, strong and friendly: he rolls from foot to foot when he runs, his belly follows a little late, he pats it, and he bows with his paw on his fist.
 ROLES.panda = {
-  combo: { big: 1.1, low: .14, jump: .8 }, // heavy: deep knees, a low leap
+  combo: FIVE({ big: .9, jump: .8 }), // heavy: deep knees, a low leap
   plainFace: true,
   rig: { leg: [.195, .76], body: .8, arm: [.372, 1.312], hand: .7, head: 1.455, cape: [1.465, -.205, 1.02], shield: .78, slide: -.12 },
   feet: [[-.15, -.03, -.22], [.195, .05, .42]], seat: .27, strap: .05, back: [-.03, -.06, -.43],
@@ -2753,7 +2755,7 @@ function roboLife(u, r, dt) {
   const w = r.fin ? r.fin.w[6] : 0, t = L.th || (L.th = (() => { const d = new THREE.Vector3(...at.haL).sub(new THREE.Vector3(...at.faL)).normalize(), z = new THREE.Vector3(0, 0, 1).addScaledVector(d, -d.z).normalize(), x = d.clone().cross(z); if (x.x > 0) x.negate(); const v = (i, j, k2) => new THREE.Vector3().addScaledVector(x, i).addScaledVector(d, -j).addScaledVector(z, k2).normalize(), q = (p, o) => new THREE.Quaternion().setFromUnitVectors(p, o), A2 = q(v(-.022, -.032, .026), v(-.042, -.016, .018)); return { A: A2, B: A2.clone().invert().multiply(q(v(-.016, -.032, .008), v(-.020, -.028, -.020))) }; })()); b.tmAL.quaternion.identity().slerp(t.A, w); b.tmBL.quaternion.identity().slerp(t.B, w);
 }
 Object.assign(ROLES.robot = {}, {
-  combo: { big: .95, low: 0, jump: .9, snap: 1 }, // he waits a moment, then the arm shoots
+  combo: FIVE({ big: .95, jump: .9, snap: 1 }), // he waits a moment, then the arm shoots
   plainFace: true, headSize: .7,
   rig: { leg: [.152, .93], body: .98, arm: [.35, 1.45], hand: .61, head: 1.60, cape: [1.53, -.31, .92], shield: .84, slide: -.12 },
   back: [0, -.08, -.42], strap: .05, clear: { leg: .19, torso: [[1.33, .32], [.98, .32]], head: [.30, .46] },
@@ -4123,10 +4125,10 @@ const trLine = (px, py, pz, dx, dy, dz, w, k0, k1) => { trU.set(dx, dy, dz); trR
 
 // The crescents, seen from behind him: from the direction a, through b. to: how far round. r: how wide. y: how high. T: how long.
 const v3 = (...p) => new THREE.Vector3(...p).normalize(), CRESCENT = [0, { a: v3(.8, .6, .1), b: v3(-.1, .42, -1), to: 3.3, r: 1.95, y: 1.35, T: .3 }, { a: v3(-.98, -.16, .1), b: v3(.05, .42, -1), to: 3.3, r: 2.1, y: 1.2, T: .3 }, { a: v3(.15, -1, -.1), b: v3(1, .1, -.25), to: 3, r: 2, y: 1.6, T: .3 }, 0, { a: v3(.9, .1, .5), b: v3(-.45, .12, -.95), to: 6.6, r: 2.6, y: 1.2, T: .46 }];
-// Sir Leo's own light: thin, white-hot and gone quickly. His sword is on the left of the picture, so his crescents start there and go the same way as the blade.
+// The light of the five swings of LEO5 (anime.js): thin, white-hot and gone quickly. The sword is on the left of the picture, so his crescents start there and go the same way as the blade.
 // in: how thick (part of r), wait: seconds until the blade is there. The fifth has two lights: the ring of his turn is drawn by the blade itself, and the crescent is the blow.
 const CRESCENT_LEO = [0, { a: v3(-.62, .85, .1), b: v3(.5, .3, -.8), to: 2.75, r: 1.95, y: 1.15, T: .2, wait: .07, in: .2 }, { a: v3(.98, -.02, .1), b: v3(-.02, .16, -1), to: 3.05, r: 2.05, y: 1.05, T: .2, wait: .06, in: .2 }, { a: v3(-.55, -.75, .3), b: v3(-.4, .3, -.85), to: 2.7, r: 2.05, y: 1.5, T: .2, wait: .07, in: .2 }, { a: v3(-.86, -.5, .1), b: v3(-.42, .72, -.55), to: 2.75, r: 1.9, y: 1.25, T: .2, wait: .06, in: .2 }, { a: v3(.1, 1, .1), b: v3(-.55, .1, -.8), to: 2.35, r: 2.5, y: 1.05, T: .24, wait: .2, in: .24 }];
-const slim = () => P.eq.char === 'leo';
+const slim = () => hero && hero.userData.bones && hero.userData.bones.C.combo; // everybody who has the five swings of LEO5
 const arcs = [0, 1].map(() => ({ c: 0, t: 9 })); // two, so that the last one can fade while the next one starts
 // swing() calls this at the start of each swing.
 function comboSwing(step) { TR.step = step; TR.at = 0; TR.hit = 0; const C = (slim() ? CRESCENT_LEO : CRESCENT)[step]; if (C && !(hero && hero.userData.laser)) { arcs.reverse(); arcs[0].c = C; arcs[0].t = -(C.wait || 0); } TR.tint = TRAILTINT[P.eq.char] || '#ffb81c'; }
@@ -4143,7 +4145,7 @@ function moveTrail(dt) {
   const thin = slim(), life = thin ? step >= 5 && TR.at < .24 ? .13 : .075 : (low ? .1 : .13) + (step >= 5 ? .07 : step * .006), hx = hero.position.x; for (const s of trS) s.age += dt;
   if (on && dt > 0) {
     TR.at += dt; hero.updateMatrixWorld(); const g = u.sword.geometry; if (u.edge === undefined) { if (!g.boundingBox) g.computeBoundingBox(); u.edge = g.boundingBox.max.y > .3 ? g.boundingBox.max.y : 0; } // his blade is posed now
-    if (u.edge) { const s = trS.pop(); trS.unshift(s); s.age = 0; s.a.set(0, u.edge * (u.staff ? .55 : thin ? .84 : .3), 0).applyMatrix4(u.sword.matrixWorld); s.b.set(0, u.edge * (thin ? 1.06 : step >= 5 ? 1.4 : 1.04 + step * .045), 0).applyMatrix4(u.sword.matrixWorld); s.a.x -= hx; s.b.x -= hx; }
+    if (u.edge) { const s = trS.pop(); trS.unshift(s); s.age = 0; s.a.set(0, u.edge * (thin ? .84 : u.staff ? .55 : .3), 0).applyMatrix4(u.sword.matrixWorld); s.b.set(0, u.edge * (thin ? 1.06 : step >= 5 ? 1.4 : 1.04 + step * .045), 0).applyMatrix4(u.sword.matrixWorld); s.a.x -= hx; s.b.x -= hx; }
     if (step >= 5 && !TR.hit && HA.slash < HA.len * .48) { TR.hit = 1; SHOCK.t = 0; SHOCK.x = hx; for (let i = 0, n = low ? 6 : 14; i < n; i++) { const q = (i / (n - 1) - .5) * 2; bit(hx + q * 1.2, .2, -1.2, q * 5, rnd(1.2, 3), -rnd(3, 7), i % 2 ? '#e8dcc0' : TR.tint, rnd(.16, .3), rnd(.35, .6), 6); } if (!calmMotion) shake = Math.max(shake, .22); }
   }
   trW = 0; let n = 0; while (n < TR_N && trS[n].age < life) n++; const sub = low ? 2 : TR_SUB, top = thin ? 1 : step >= 5 ? .82 : .6 + step * .03;

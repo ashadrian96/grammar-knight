@@ -57,6 +57,7 @@ Object.assign(window, { girlChain, moveChain, girlTail, girlLife, girlHand });
 
 // ---------- Lady Rosa ----------
 ROLES.rosa = {
+  combo: FIVE({ jump: 1.05 }),
   look: { size: .51, y: .055, z: 0, fringe: '.79, .90' /* where the shadow of the hair falls on the forehead */ }, freeHair: true,
   rig: { leg: [.112, 1.045], body: 1.05, arm: [.215, 1.545], hand: .63, head: 1.64, cape: [1.60, -.2, .66], shield: .70, slide: -.12 },
   feet: [[-.12, .05, -.35], [.15, -.02, .28]],

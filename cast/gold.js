@@ -1,7 +1,7 @@
 // KING AURUM: what is special about him: size, feelings, arm poses, way of moving, and his beard. See cast/README.md
 (() => { // private names: nothing in this file can clash with another file
 ROLES.gold = {
-  combo: { big: 1.05, low: .08, jump: .8 },
+  combo: FIVE({ big: .95, jump: .85 }),
   look: { size: .54, y: .06, z: 0, eyes: .9, fringe: .82 }, freeHair: true,
   rig: { leg: [.15, 1.02], body: 1.05, arm: [.335, 1.565], hand: .65, head: 1.665, cape: [1.6, -.17, .92], shield: .8, slide: -.1 },
   feet: [[-.125, -.02, -.34], [.165, .07, .46]], clear: { leg: .2, torso: [[1.4, .34], [1.1, .34]], head: [.38, .5] }, belly: [[1.12, .02, .36]], back: [-.03, -.1, -.47], strap: .03,
